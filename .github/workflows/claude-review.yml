@@ -1,7 +1,8 @@
 name: Claude Review
 
 # AI code review on every PR (content review on top of the deterministic CI).
-# Requires repo secret ANTHROPIC_API_KEY (https://console.anthropic.com).
+# Auth: uses your Claude Pro/Max subscription (no metered API billing) via the
+# CLAUDE_CODE_OAUTH_TOKEN secret. Generate it locally with: claude setup-token
 on:
   pull_request:
     types: [opened, synchronize]
@@ -22,7 +23,7 @@ jobs:
       - name: Claude code review
         uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
