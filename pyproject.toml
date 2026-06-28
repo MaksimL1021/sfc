@@ -1,0 +1,37 @@
+# Root config for repo-wide Python tooling (ruff + mypy).
+# Each service has its own pyproject for runtime deps; this one only holds
+# shared linter/type-checker settings so every service is checked the same way.
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["services", "shared"]
+extend-exclude = [".venv", "alembic/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "ASYNC", # flake8-async
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+]
+ignore = ["E501"]  # line length handled by the formatter
+
+[tool.ruff.lint.isort]
+known-first-party = ["sfc_schemas"]
+
+[tool.ruff.lint.per-file-ignores]
+# Integration tests skip at module level before importing the app, so their
+# imports legitimately sit below that guard.
+"**/test_api_integration.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+exclude = ["(^|/)alembic/"]

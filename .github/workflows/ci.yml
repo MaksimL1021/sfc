@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  auth:
+    name: auth — lint, types, migration, tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: sfc
+          POSTGRES_PASSWORD: sfc
+          POSTGRES_DB: sfc_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sfc -d sfc_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql+asyncpg://sfc:sfc@localhost:5432/sfc_test
+      TEST_DATABASE_URL: postgresql+asyncpg://sfc:sfc@localhost:5432/sfc_test
+      SECRET_KEY: ci-secret-key-not-for-production-0123456789
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e shared/schemas -e "services/auth[dev]" ruff mypy
+
+      - name: Ruff lint
+        run: ruff check services shared
+
+      - name: Ruff format check
+        run: ruff format --check services shared
+
+      - name: Mypy
+        run: mypy services/auth/app services/auth/tests shared/schemas/sfc_schemas
+
+      - name: Alembic migration up/down
+        working-directory: services/auth
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+
+      - name: Pytest (unit + integration)
+        working-directory: services/auth
+        run: pytest -q
