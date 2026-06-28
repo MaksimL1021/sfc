@@ -102,3 +102,9 @@ async def test_login_with_wrong_password_is_rejected(client: AsyncClient) -> Non
         "/auth/login", json={"email": reg["email"], "password": "wrong-password"}
     )
     assert bad.status_code == 401
+
+
+async def test_health_reports_ok(client: AsyncClient) -> None:
+    r = await client.get("/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
