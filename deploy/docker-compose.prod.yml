@@ -1,0 +1,50 @@
+# Production stack for the server. Run from this deploy/ directory:
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Detached (-d) + restart: unless-stopped => keeps running after SSH disconnect
+# and after a server reboot. The auth container applies DB migrations on start.
+name: sfc
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+
+  auth:
+    build:
+      context: ..
+      dockerfile: services/auth/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Points the service at the postgres container (overrides any value in .env).
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      # Host port is configurable via AUTH_PORT in deploy/.env (default 8000).
+      - "${AUTH_PORT:-8000}:8000"
+
+volumes:
+  pgdata:
+  redisdata:
