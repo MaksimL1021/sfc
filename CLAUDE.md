@@ -87,11 +87,10 @@ HTML-макеты — папка `SOS/макеты страниц` на маши
 - **Узор карточки курса:** у каждого курса стабильное поле `pattern: 'A'..'E'` (`lib/courses.ts`); по нему
   `CourseArt.tsx` детерминированно рисует дизер-узор (порт `genpat.py` из макетов). Тот же узор
   переиспользуется на будущей странице одного курса — не менять произвольно.
-- **prettier pre-commit СЛОМАН:** `.prettierrc.json` объявляет `prettier-plugin-tailwindcss`, которого нет
-  в зависимостях → хук падает на любом `frontend/*` файле, не дойдя до проверки. Пока не починено — коммить
-  фронт через `SKIP=prettier git commit` (остальные хуки отрабатывают). Починка: либо
-  `npm i -D prettier-plugin-tailwindcss` в `frontend/landing`, либо убрать плагин из `.prettierrc.json`
-  (landing на CSS-модулях, Tailwind не используется).
+- **prettier pre-commit.** Работает «из коробки» (`pre-commit run prettier --all-files` → Passed). В
+  `.prettierrc.json` НЕ держим `prettier-plugin-tailwindcss` — landing на CSS-модулях, плагина нет в
+  зависимостях, и его наличие в конфиге роняло хук. Добавишь Tailwind — верни плагин И в `devDependencies`
+  `frontend/landing`, И в `additional_dependencies` prettier-хука в `.pre-commit-config.yaml`.
 
 ## Статус
 

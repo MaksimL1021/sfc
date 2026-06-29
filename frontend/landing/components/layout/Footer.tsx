@@ -8,9 +8,7 @@ export function Footer() {
       <div className="container">
         <div className={styles.grid}>
           <div className={`${styles.col} ${styles.brand}`}>
-            <p>
-              Платформа для подготовки к ЕГЭ по информатике. Понимание вместо зубрёжки.
-            </p>
+            <p>Платформа для подготовки к ЕГЭ по информатике. Понимание вместо зубрёжки.</p>
           </div>
           <div className={styles.col}>
             <h4>Поддержка</h4>
