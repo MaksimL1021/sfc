@@ -41,3 +41,6 @@ redisdata/
 
 # --- Worktrees (Claude Code) ---
 .claude/worktrees/
+
+# Next.js generated
+next-env.d.ts
