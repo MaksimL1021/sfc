@@ -1,0 +1,84 @@
+import { Reveal } from '@/components/common/Reveal';
+
+import { BitsArt, GraphArt, SignalArt } from './FactArts';
+import styles from './WhySection.module.css';
+
+interface Fact {
+  title: string;
+  text: string;
+  span: 'span3' | 'span2';
+  art?: 'graph' | 'signal' | 'bits';
+  last?: boolean;
+}
+
+const FACTS: Fact[] = [
+  {
+    title: 'Очень много практики.',
+    text: 'Решаешь с первого занятия. Теория — ровно чтобы понять, дальше руки в задачах. Реальных заданий формата ЕГЭ здесь больше, чем где-либо.',
+    span: 'span3',
+  },
+  {
+    title: 'Платформа, в которой удобно.',
+    text: 'Вся подготовка в одном месте: уроки, задачи, проверка, прогресс. Не десяток чатов и гугл-доков, а собранный под учёбу инструмент.',
+    span: 'span3',
+    art: 'graph',
+  },
+  {
+    title: 'Пригодится не только на ЕГЭ.',
+    text: 'Информатику разбираем так, что она остаётся с тобой и работает дальше — в вузе и в программировании. Понял один раз — пользуешься всегда.',
+    span: 'span2',
+  },
+  {
+    title: 'Не волшебная таблетка, а система.',
+    text: 'Никаких лайфхаков «сотка за неделю». Есть выстроенная система подготовки, которая приводит к результату, если работаешь ты.',
+    span: 'span2',
+    art: 'signal',
+  },
+  {
+    title: 'Актуальные материалы.',
+    text: 'Отобрано только свежее и по делу — под текущий формат КЕГЭ. Никакой воды и устаревших задач из методичек.',
+    span: 'span2',
+    art: 'bits',
+    last: true,
+  },
+];
+
+function FactArt({ kind }: { kind: NonNullable<Fact['art']> }) {
+  if (kind === 'graph') return <GraphArt />;
+  if (kind === 'signal') return <SignalArt />;
+  return <BitsArt />;
+}
+
+export function WhySection() {
+  return (
+    <section className={styles.why}>
+      <div className="container">
+        <Reveal>
+          <h2 className={styles.title}>Коротко о главном</h2>
+          <div className={styles.grid}>
+            {FACTS.map((fact) => (
+              <div
+                key={fact.title}
+                className={[
+                  styles.fact,
+                  styles[fact.span],
+                  fact.last ? styles.last : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                <h3>{fact.title}</h3>
+                <p>{fact.text}</p>
+                {fact.art && (
+                  <div className={styles.art}>
+                    <FactArt kind={fact.art} />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}

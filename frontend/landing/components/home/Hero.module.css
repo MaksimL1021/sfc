@@ -1,0 +1,51 @@
+.hero {
+  padding-block: clamp(28px, 3.4vw, 44px) clamp(52px, 7vw, 84px);
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 64px;
+  align-items: center;
+}
+.slogan {
+  font-size: var(--fs-hero);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.hl {
+  background: #eef2f0;
+  padding: 0.14em 0.18em;
+  border-radius: 8px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.sub {
+  margin-top: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 30em;
+}
+.sub p {
+  font-size: var(--fs-lead);
+  line-height: 1.6;
+  color: var(--muted-3);
+}
+.sub p:first-child {
+  color: var(--graphite);
+  font-weight: 500;
+}
+
+@media (max-width: 920px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+  .accentCol {
+    order: -1;
+    max-width: 360px;
+    margin-inline: auto;
+    width: 100%;
+  }
+}
