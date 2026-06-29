@@ -59,11 +59,7 @@ export function WhySection() {
             {FACTS.map((fact) => (
               <div
                 key={fact.title}
-                className={[
-                  styles.fact,
-                  styles[fact.span],
-                  fact.last ? styles.last : '',
-                ]
+                className={[styles.fact, styles[fact.span], fact.last ? styles.last : '']
                   .filter(Boolean)
                   .join(' ')}
               >

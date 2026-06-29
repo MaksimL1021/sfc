@@ -144,11 +144,6 @@ button:focus-visible {
   opacity: 1;
   transform: none;
 }
-@keyframes spin {
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     opacity: 1;

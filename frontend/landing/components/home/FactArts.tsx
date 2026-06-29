@@ -2,7 +2,12 @@
 
 export function GraphArt() {
   return (
-    <svg viewBox="0 0 300 92" fill="none" aria-hidden="true" style={{ width: '100%', maxWidth: 300 }}>
+    <svg
+      viewBox="0 0 300 92"
+      fill="none"
+      aria-hidden="true"
+      style={{ width: '100%', maxWidth: 300 }}
+    >
       <g stroke="#2F5A43" strokeWidth="1" opacity=".55">
         <line x1="30" y1="58" x2="82" y2="24" />
         <line x1="30" y1="58" x2="126" y2="62" />
@@ -30,7 +35,12 @@ export function GraphArt() {
 
 export function SignalArt() {
   return (
-    <svg viewBox="0 0 300 40" fill="none" aria-hidden="true" style={{ width: '100%', maxWidth: 300 }}>
+    <svg
+      viewBox="0 0 300 40"
+      fill="none"
+      aria-hidden="true"
+      style={{ width: '100%', maxWidth: 300 }}
+    >
       <path
         d="M0 28 H36 V10 H72 V28 H104 V10 H168 V28 H208 V10 H244 V28 H300"
         stroke="#2F5A43"
@@ -49,7 +59,12 @@ export function SignalArt() {
 
 export function BitsArt() {
   return (
-    <svg viewBox="0 0 240 43" fill="none" aria-hidden="true" style={{ width: '100%', maxWidth: 248 }}>
+    <svg
+      viewBox="0 0 240 43"
+      fill="none"
+      aria-hidden="true"
+      style={{ width: '100%', maxWidth: 248 }}
+    >
       <g stroke="#2F5A43" strokeWidth="1" opacity=".35">
         <rect x="60" y="0" width="11" height="11" rx="1.5" />
         <rect x="160" y="0" width="11" height="11" rx="1.5" />

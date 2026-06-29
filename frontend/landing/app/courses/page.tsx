@@ -19,8 +19,8 @@ export default function CoursesPage() {
           <div className="container">
             <h2 className={styles.secTitle}>Активные</h2>
             <div className={styles.grid}>
-              {ownedCourses.map((course, index) => (
-                <CourseCard key={course.id} course={course} owned seed={index + 1} />
+              {ownedCourses.map((course) => (
+                <CourseCard key={course.id} course={course} owned />
               ))}
             </div>
           </div>
@@ -31,13 +31,8 @@ export default function CoursesPage() {
         <div className="container">
           {showOwned && <h2 className={styles.secTitle}>Все курсы</h2>}
           <div className={styles.grid}>
-            {COURSES.map((course, index) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-                owned={showOwned && course.owned}
-                seed={index + 1}
-              />
+            {COURSES.map((course) => (
+              <CourseCard key={course.id} course={course} owned={showOwned && course.owned} />
             ))}
           </div>
         </div>
