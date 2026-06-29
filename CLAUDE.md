@@ -66,9 +66,52 @@ cd frontend/landing && npm install && npm run dev      # :3000, /api прокс�
   ходит на один origin `/api` (`lib/api.ts`), токены в localStorage (`lib/auth-api.ts`).
 - Один self-contained `.html`-макет на экран живёт ВНЕ репо (см. «Дизайн»).
 
+## Скиллы (Claude Code)
+
+Скиллы вызываются автоматически под задачу или вручную через `/<имя>`. «Включить» их насовсем
+нельзя — этот список и есть способ держать нужные на виду. Ниже — те, что установлены у автора
+(`~/.claude/skills`) и реально использовались при макетах/лендинге, отфильтрованные под наш стек.
+
+**Фронт и вёрстка**
+
+- `react-nextjs-development` — код на Next.js 14 App Router, RSC, TS; основной скилл фронта.
+- `design-taste-frontend` — anti-slop лендинги и редизайны, audit-first (наш лендинг — этот случай).
+- `frontend-design` — визуальная дизайн-направленность при новой/переделанной UI.
+- `css-animation-creator` — CSS-анимации, hover, transitions, loading (помни грабли `@keyframes`
+  в CSS Modules — keyframes держим в том же `*.module.css`).
+- `css-native` — чистый CSS, 12 принципов анимации; без JS-библиотек.
+- `accessibility` — WCAG 2.2, клавиатура, скринридеры; прогнать перед сдачей экрана.
+- `svg-illustration` — SVG-узоры/диаграммы (наши дизер-узоры `CourseArt` и геом-акцент — отсюда).
+
+**Дизайн и макеты (Figma)**
+
+- `figma-use` (+ `figma-create-new-file`) — ОБЯЗАТЕЛЬНЫЙ prerequisite перед любым `use_figma` /
+  `create_new_file`.
+- `figma-generate-design` — перенос страницы/секции код ↔ Figma.
+- `figma-generate-library` — дизайн-система/токены/компоненты в Figma.
+- `figma-code-connect` — маппинг Figma-компонентов на наши React-компоненты (`.figma.ts`).
+- `figma-generate-diagram` / `figma-use-figjam` / `figma-use-slides` — диаграммы, FigJam, Slides.
+
+  Спеки и ТЗ — всё равно в Confluence (Atlassian MCP), макеты — в `SOS/макеты страниц`.
+
+**Архитектура и утилиты**
+
+- `improve-codebase-architecture` — поиск точек рефакторинга (нужны `CONTEXT.md` + `docs/adr/`).
+- `find-skills` — найти/поставить новый скилл, когда нужного нет.
+- Встроенные команды (доступны всегда): `/code-review`, `/simplify`, `/verify`, `/run`,
+  `/security-review`, `/init`.
+
+**Не подключать в этом проекте**
+
+- `tailwind-css` — у нас CSS Modules, НЕ Tailwind (см. «Конвенции» и грабли про prettier-плагин).
+- `figma-swiftui` — нет iOS/Swift.
+
+Бэкенд (FastAPI/Python) отдельного скилла не имеет — работаем по «Конвенциям» (слои `router →
+service → repository → model`, ruff + mypy, схемы из `sfc_schemas`).
+
 ## Дизайн-система
 
-Палитра — один-в-один egesosite.ru; шрифт **Inter**; референсы **ШАД** + **Apple**. Токены — в
+Палитра — один-в-один egesosite.ru; шрифт **Inter**; референс — **ШАД**. Токены — в
 `frontend/landing/app/globals.css`:
 `--green:#2F5A43 · --graphite:#18231D · --border:#EAEAEA · --radius-course:20px · --radius-pill:50px …`
 Принципы: текст-герой, много воздуха, минимализм, тонкие 1px-линии, один абстрактный геом-акцент.
@@ -84,6 +127,14 @@ HTML-макеты — папка `SOS/макеты страниц` на маши
 - **CSS Modules + `@keyframes`:** объявляй keyframes ВНУТРИ того же `*.module.css`, где стоит `animation`.
   css-loader скоупит имя анимации; глобальный `@keyframes` (в `globals.css`) с ним НЕ совпадёт → анимация
   молча не запустится. Так было сломано вращение hero-акцента.
+- **SVG-as-`<img>` с большим `viewBox` в `stretch`-ячейке grid (Safari ≠ Chromium).** У `morse.svg`
+  только `viewBox="0 0 24 900"` без `width`/`height`. Chromium/Яндекс intrinsic-высоту такого SVG НЕ
+  учитывают → высоту строки задаёт соседний контент (список шагов). Shipping-Safari берёт высоту из
+  viewBox (900) и **раздувает строку по вертикали** → блок «Как проходит обучение» уезжал в пустые
+  отступы (в headless-WebKit/Playwright НЕ воспроизводится — там trunk-фикс). Лечение: SVG-`<img>`
+  делаем `position:absolute; inset:0` (вне потока → не влияет на размер строки) + `object-fit:contain`,
+  а его колонке задаём фикс. ширину (иначе `auto`-колонка без in-flow-контента схлопнется в 0).
+  Так починен `HowSection`.
 - **Узор карточки курса:** у каждого курса стабильное поле `pattern: 'A'..'E'` (`lib/courses.ts`); по нему
   `CourseArt.tsx` детерминированно рисует дизер-узор (порт `genpat.py` из макетов). Тот же узор
   переиспользуется на будущей странице одного курса — не менять произвольно.
