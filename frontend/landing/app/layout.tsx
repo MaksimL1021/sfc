@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 
-import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
+import { SiteFooter } from '@/components/layout/SiteFooter';
 import { StateToggle } from '@/components/dev/StateToggle';
 import { AuthProvider } from '@/lib/auth';
 
@@ -16,8 +16,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: 'SFC — подготовка к ЕГЭ по информатике',
-  description:
-    'Авторские курсы для подготовки к ЕГЭ по информатике. Понимание вместо зубрёжки.',
+  description: 'Авторские курсы для подготовки к ЕГЭ по информатике. Понимание вместо зубрёжки.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -27,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <Header />
           <main>{children}</main>
-          <Footer />
+          <SiteFooter />
           <StateToggle />
         </AuthProvider>
       </body>
