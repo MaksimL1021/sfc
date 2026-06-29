@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_expire_minutes: int = 60
     jwt_refresh_expire_minutes: int = 43_200
+    # Path prefix the service is mounted under behind the reverse proxy (e.g. "/api").
+    # Lets FastAPI generate correct docs/openapi URLs. Empty when served at root.
+    root_path: str = ""
 
 
 @lru_cache

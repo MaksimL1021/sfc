@@ -37,6 +37,8 @@ services:
     environment:
       # Points the service at the postgres container (overrides any value in .env).
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # Served under /api by the gateway → correct docs/openapi URLs.
+      ROOT_PATH: /api
     depends_on:
       postgres:
         condition: service_healthy
