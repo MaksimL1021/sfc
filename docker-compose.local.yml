@@ -1,0 +1,93 @@
+# Full LOCAL stack in Docker — postgres + redis + auth + landing + nginx gateway.
+# Build & run everything from your current branch and view the whole site on one
+# origin, exactly like production (no CORS, same `/api` base).
+#
+#   docker compose -f docker-compose.local.yml up -d --build
+#   open http://localhost:8080          # landing
+#        http://localhost:8080/api/docs # auth API docs
+#
+# Rebuild after code changes:  docker compose -f docker-compose.local.yml up -d --build
+# Logs:                        docker compose -f docker-compose.local.yml logs -f auth landing
+# Stop:                        docker compose -f docker-compose.local.yml down
+#
+# NOTE: this brings up its own postgres/redis. Stop the infra-only stack first
+# (docker compose down) so ports/volumes don't clash.
+name: sfc-local
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sfc-local-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sfc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-sfc}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sfc} -d ${POSTGRES_DB:-sfc}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: sfc-local-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  auth:
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    container_name: sfc-local-auth
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Reach the postgres container (overrides the localhost value in .env).
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      # Mounted under /api by the gateway -> correct docs/openapi URLs.
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Apply migrations, then serve.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  landing:
+    build:
+      context: frontend/landing
+      dockerfile: Dockerfile
+    container_name: sfc-local-landing
+    restart: unless-stopped
+    depends_on:
+      - auth
+
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: sfc-local-gateway
+    restart: unless-stopped
+    depends_on:
+      - landing
+      - auth
+    ports:
+      # The whole site on one origin. Override with SITE_PORT in .env if 8080 is taken.
+      - "${SITE_PORT:-8080}:80"
+    volumes:
+      - ./deploy/nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  pgdata:
+  redisdata:
