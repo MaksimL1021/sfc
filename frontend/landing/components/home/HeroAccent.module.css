@@ -118,6 +118,15 @@
   background: #fff;
 }
 
+/* Keyframes MUST live in this module: CSS Modules scope `animation` name
+   references, so a global @keyframes named `spin` would never match the
+   rewritten reference (the orbit/dots would silently never rotate). */
+@keyframes spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .orbit,
   .orbitDot,

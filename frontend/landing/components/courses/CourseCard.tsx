@@ -7,10 +7,9 @@ interface CourseCardProps {
   course: Course;
   /** Effective ownership in the current auth state (owned && logged in with courses). */
   owned: boolean;
-  seed?: number;
 }
 
-export function CourseCard({ course, owned, seed = 0 }: CourseCardProps) {
+export function CourseCard({ course, owned }: CourseCardProps) {
   return (
     <article className={styles.card}>
       <h3 className={styles.title}>{course.title}</h3>
@@ -18,27 +17,29 @@ export function CourseCard({ course, owned, seed = 0 }: CourseCardProps) {
 
       <div className={styles.band}>
         {owned ? (
-          <span className={`${styles.status} ${styles.own}`}>
-            Доступ до {course.accessUntil}
-          </span>
+          <span className={`${styles.status} ${styles.own}`}>Доступ до {course.accessUntil}</span>
         ) : course.status === 'open' ? (
           <span className={`${styles.status} ${styles.open}`}>В продаже</span>
         ) : (
           <span className={`${styles.status} ${styles.soon}`}>Скоро</span>
         )}
-        <CourseArt seed={seed} />
+        <CourseArt pattern={course.pattern} />
       </div>
 
       <div className={styles.foot}>
         {owned ? (
-          <div className={styles.actions}>
-            <a href="#" className="btn btn-primary btn-sm">
-              Продолжить
-            </a>
-            <a href="#" className="btn btn-outline btn-sm">
-              Подробнее
-            </a>
-          </div>
+          <>
+            {/* Empty price-row spacer keeps the divider + buttons level with buy cards. */}
+            <div className={styles.info} />
+            <div className={styles.actions}>
+              <a href="#" className="btn btn-primary btn-sm">
+                Продолжить
+              </a>
+              <a href="#" className="btn btn-outline btn-sm">
+                Подробнее
+              </a>
+            </div>
+          </>
         ) : (
           <>
             <div className={styles.info}>
