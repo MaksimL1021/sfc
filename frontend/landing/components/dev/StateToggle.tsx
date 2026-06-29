@@ -1,31 +1,35 @@
 'use client';
 
-import { useAuth, type AuthState } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
 
 import styles from './StateToggle.module.css';
 
-const OPTIONS: { value: AuthState; label: string }[] = [
-  { value: 'guest', label: 'Гость' },
-  { value: 'empty', label: 'Без курсов' },
-  { value: 'owner', label: 'С курсами' },
-];
-
-/** Floating preview switcher for the three UI states. Dev/QA aid only. */
+/**
+ * Dev preview for the authed course states (empty vs owner). Guest/authed is now
+ * driven by the real session, so this only shows when logged in and will be
+ * removed once a courses/access service provides real ownership.
+ */
 export function StateToggle() {
-  const { state, setState } = useAuth();
+  const { isAuthed, hasCourses, setHasCourses } = useAuth();
+  if (!isAuthed) return null;
+
   return (
-    <div className={styles.toggle} aria-label="Предпросмотр состояний">
-      <span className={styles.label}>Состояние:</span>
-      {OPTIONS.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          className={state === option.value ? styles.active : undefined}
-          onClick={() => setState(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
+    <div className={styles.toggle} aria-label="Предпросмотр состояний курсов">
+      <span className={styles.label}>Курсы (превью):</span>
+      <button
+        type="button"
+        className={!hasCourses ? styles.active : undefined}
+        onClick={() => setHasCourses(false)}
+      >
+        Без курсов
+      </button>
+      <button
+        type="button"
+        className={hasCourses ? styles.active : undefined}
+        onClick={() => setHasCourses(true)}
+      >
+        С курсами
+      </button>
     </div>
   );
 }

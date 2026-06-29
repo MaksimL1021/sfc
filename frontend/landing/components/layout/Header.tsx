@@ -15,7 +15,7 @@ const NAV = [
 
 export function Header() {
   const pathname = usePathname();
-  const { isAuthed } = useAuth();
+  const { user, logout } = useAuth();
 
   return (
     <header className={styles.header}>
@@ -36,23 +36,23 @@ export function Header() {
         </nav>
 
         <div className={styles.account}>
-          {isAuthed ? (
+          {user ? (
             <>
               <Link href="/courses" className={styles.login}>
-                Профиль
+                {user.full_name}
               </Link>
-              <Link href="/" className={styles.login}>
+              <button type="button" className={styles.logout} onClick={logout}>
                 Выйти
-              </Link>
+              </button>
             </>
           ) : (
             <>
-              <Link href="/" className={styles.login}>
+              <Link href="/login" className={styles.login}>
                 Войти
               </Link>
-              <button type="button" className="btn btn-primary btn-sm">
+              <Link href="/register" className="btn btn-primary btn-sm">
                 Регистрация
-              </button>
+              </Link>
             </>
           )}
         </div>
