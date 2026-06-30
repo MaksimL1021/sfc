@@ -39,9 +39,6 @@
 .sub p {
   font-size: var(--fs-lead);
   line-height: 1.6;
-  color: var(--muted-3);
-}
-.sub p:first-child {
   color: var(--graphite);
   font-weight: 500;
 }
