@@ -31,7 +31,7 @@
   box-decoration-break: clone;
 }
 .sub {
-  margin-top: 34px;
+  margin-top: 42px;
   display: flex;
   flex-direction: column;
   max-width: 30em;
