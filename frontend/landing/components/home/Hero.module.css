@@ -34,7 +34,6 @@
   margin-top: 34px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
   max-width: 30em;
 }
 .sub p {
