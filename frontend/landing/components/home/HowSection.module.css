@@ -86,6 +86,19 @@
 }
 .step:first-child {
   padding-top: 0;
+  position: relative;
+}
+/* The green border-top turns 90° at its right end and runs down the grid's
+   right edge to the bottom of the first step. Offsets mirror the grid's
+   padding-top and .list's padding-right so the corner meets cleanly. */
+.step:first-child::after {
+  content: '';
+  position: absolute;
+  top: calc(-1 * clamp(24px, 3vw, 40px) - 1px);
+  bottom: 0;
+  right: calc(-1 * clamp(20px, 2.6vw, 40px));
+  width: 1px;
+  background: var(--green);
 }
 .step:last-child {
   padding-bottom: 0;
@@ -126,6 +139,10 @@
     min-height: 0;
   }
   .morse {
+    display: none;
+  }
+  /* Single-column layout: the right-edge corner line no longer aligns. */
+  .step:first-child::after {
     display: none;
   }
 }

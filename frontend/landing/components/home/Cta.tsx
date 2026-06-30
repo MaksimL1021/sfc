@@ -24,7 +24,6 @@ export function Cta() {
     (course): course is Course => course !== undefined,
   );
   const rest = COURSES.length - featured.length;
-  const minPrice = Math.min(...COURSES.map((course) => course.priceFull));
 
   return (
     <section className={styles.cta}>
@@ -32,45 +31,43 @@ export function Cta() {
         <div className={styles.grid}>
           <div className={styles.pitch}>
             <h2 className={styles.title}>
-              Осталось выбрать <span className={styles.accent}>курс</span>.
+              Осталось <span className={styles.accent}>выбрать</span>
             </h2>
             <p className={styles.lead}>
-              Все программы по информатике собраны в одном разделе. Сравните, что входит и сколько
-              стоит, и выберите свой — спокойно, без давления.
+              программу под разные цели и сроки: от подготовки с нуля до интенсива перед экзаменом.
+              Выбери ту, что подойдёт именно тебе.
             </p>
             <Link href="/courses" className="btn btn-primary btn-lg">
               Смотреть все курсы
             </Link>
-            <p className={styles.meta}>
-              {COURSES.length} {plural(COURSES.length, 'курс', 'курса', 'курсов')} · от{' '}
-              {formatPrice(minPrice)}
-            </p>
           </div>
 
-          <Link href="/courses" className={styles.teaser} aria-label="Перейти в каталог курсов">
+          <div className={styles.teaser}>
             <ul className={styles.list}>
               {featured.map((course) => (
-                <li key={course.id} className={styles.row}>
-                  <span className={styles.art}>
-                    <CourseArt pattern={course.pattern} className={styles.rowArt} />
-                  </span>
-                  <span className={styles.rowText}>
-                    <span className={styles.rowTitle}>{course.title}</span>
-                    <span className={styles.rowMeta}>{formatPrice(course.priceFull)}</span>
-                  </span>
-                  <span className={styles.arrow} aria-hidden="true">
-                    →
-                  </span>
+                <li key={course.id}>
+                  <Link href={`/courses/${course.id}`} className={styles.row}>
+                    <span className={styles.art}>
+                      <CourseArt pattern={course.pattern} className={styles.rowArt} />
+                    </span>
+                    <span className={styles.rowText}>
+                      <span className={styles.rowTitle}>{course.title}</span>
+                      <span className={styles.rowMeta}>{formatPrice(course.priceFull)}</span>
+                    </span>
+                    <span className={styles.arrow} aria-hidden="true">
+                      →
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
-            <span className={styles.more}>
+            <Link href="/courses" className={styles.more}>
               и ещё {rest} {plural(rest, 'курс', 'курса', 'курсов')} в каталоге
               <span className={styles.arrow} aria-hidden="true">
                 →
               </span>
-            </span>
-          </Link>
+            </Link>
+          </div>
         </div>
       </Reveal>
     </section>
