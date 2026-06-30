@@ -31,7 +31,7 @@ export function Cta() {
         <div className={styles.grid}>
           <div className={styles.pitch}>
             <h2 className={styles.title}>
-              Осталось <span className={styles.accent}>выбрать</span> курс
+              Осталось <span className={styles.accent}>выбрать</span>
             </h2>
             <p className={styles.lead}>
               Несколько программ под разные цели и сроки: от подготовки с нуля до интенсива перед
