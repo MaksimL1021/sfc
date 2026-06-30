@@ -24,7 +24,6 @@ export function Cta() {
     (course): course is Course => course !== undefined,
   );
   const rest = COURSES.length - featured.length;
-  const minPrice = Math.min(...COURSES.map((course) => course.priceFull));
 
   return (
     <section className={styles.cta}>
@@ -32,7 +31,7 @@ export function Cta() {
         <div className={styles.grid}>
           <div className={styles.pitch}>
             <h2 className={styles.title}>
-              Осталось выбрать <span className={styles.accent}>курс</span>.
+              Осталось <span className={styles.accent}>выбрать</span> курс
             </h2>
             <p className={styles.lead}>
               Все программы по информатике собраны в одном разделе. Сравните, что входит и сколько
@@ -41,10 +40,6 @@ export function Cta() {
             <Link href="/courses" className="btn btn-primary btn-lg">
               Смотреть все курсы
             </Link>
-            <p className={styles.meta}>
-              {COURSES.length} {plural(COURSES.length, 'курс', 'курса', 'курсов')} · от{' '}
-              {formatPrice(minPrice)}
-            </p>
           </div>
 
           <Link href="/courses" className={styles.teaser} aria-label="Перейти в каталог курсов">
