@@ -25,13 +25,13 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
             <div className={styles.cell}>
               <span className={styles.tag}>разовая</span>
               <div className={styles.price}>{formatPrice(course.priceFull)}</div>
-              <p className={styles.desc}>Один платёж — доступ до даты закрытия курса.</p>
+              <p className={styles.desc}>Один платёж, доступ до даты закрытия курса.</p>
             </div>
             <div className={styles.cell}>
               <span className={styles.tag}>помесячно</span>
               <div className={styles.price}>{formatPrice(course.priceInstallment)}</div>
               <p className={styles.desc}>
-                Платишь по месяцам вручную, без автосписаний — продлеваешь сам, не дальше даты
+                Платишь по месяцам вручную, без автосписаний, продлеваешь сам, не дальше даты
                 закрытия.
               </p>
             </div>
