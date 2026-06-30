@@ -42,30 +42,32 @@ export function Cta() {
             </Link>
           </div>
 
-          <Link href="/courses" className={styles.teaser} aria-label="Перейти в каталог курсов">
+          <div className={styles.teaser}>
             <ul className={styles.list}>
               {featured.map((course) => (
-                <li key={course.id} className={styles.row}>
-                  <span className={styles.art}>
-                    <CourseArt pattern={course.pattern} className={styles.rowArt} />
-                  </span>
-                  <span className={styles.rowText}>
-                    <span className={styles.rowTitle}>{course.title}</span>
-                    <span className={styles.rowMeta}>{formatPrice(course.priceFull)}</span>
-                  </span>
-                  <span className={styles.arrow} aria-hidden="true">
-                    →
-                  </span>
+                <li key={course.id}>
+                  <Link href={`/courses/${course.id}`} className={styles.row}>
+                    <span className={styles.art}>
+                      <CourseArt pattern={course.pattern} className={styles.rowArt} />
+                    </span>
+                    <span className={styles.rowText}>
+                      <span className={styles.rowTitle}>{course.title}</span>
+                      <span className={styles.rowMeta}>{formatPrice(course.priceFull)}</span>
+                    </span>
+                    <span className={styles.arrow} aria-hidden="true">
+                      →
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
-            <span className={styles.more}>
+            <Link href="/courses" className={styles.more}>
               и ещё {rest} {plural(rest, 'курс', 'курса', 'курсов')} в каталоге
               <span className={styles.arrow} aria-hidden="true">
                 →
               </span>
-            </span>
-          </Link>
+            </Link>
+          </div>
         </div>
       </Reveal>
     </section>
