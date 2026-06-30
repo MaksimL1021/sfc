@@ -8,7 +8,7 @@ import styles from './Cta.module.css';
 
 /** Curated teaser: a spread of distinct programmes (and patterns) to peek at;
  * the rest of the catalogue stays behind the "ещё N курсов" doorway. */
-const FEATURED_IDS = ['ege-year-2027', 'python-basics', 'ege-part2-2027'];
+const FEATURED_IDS = ['ege-full-2027', 'ege-part2-2027', 'ege-intensive-2027'];
 
 /** Russian count plural: 1 курс · 2 курса · 5 курсов. */
 function plural(n: number, one: string, few: string, many: string): string {
@@ -61,12 +61,14 @@ export function Cta() {
                 </li>
               ))}
             </ul>
-            <Link href="/courses" className={styles.more}>
-              и ещё {rest} {plural(rest, 'курс', 'курса', 'курсов')} в каталоге
-              <span className={styles.arrow} aria-hidden="true">
-                →
-              </span>
-            </Link>
+            {rest > 0 && (
+              <Link href="/courses" className={styles.more}>
+                и ещё {rest} {plural(rest, 'курс', 'курса', 'курсов')} в каталоге
+                <span className={styles.arrow} aria-hidden="true">
+                  →
+                </span>
+              </Link>
+            )}
           </div>
         </div>
       </Reveal>
