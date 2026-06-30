@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+// import Image from 'next/image'; // вернуть вместе с логотипом в шапке (см. ниже)
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -22,9 +22,11 @@ export function Header() {
     <header className={styles.header}>
       <div className={`container ${styles.inner}`}>
         <div className={styles.left}>
-          <Link href="/" className={styles.brand} aria-label="На главную">
+          {/* Логотип временно скрыт (отложен, не удалён) — вернуть можно, раскомментировав блок ниже.
+              .brand абсолютно спозиционирован, поэтому на раскладку nav это не влияет. */}
+          {/* <Link href="/" className={styles.brand} aria-label="На главную">
             <Image src="/logo.svg" alt="" width={38} height={38} priority />
-          </Link>
+          </Link> */}
 
           <nav className={styles.nav}>
             {NAV.map((item) => {
