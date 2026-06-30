@@ -9,9 +9,6 @@ export default function HomePage() {
       <Hero />
       <WhySection />
       <HowSection />
-      <div className="container">
-        <hr className="rule" />
-      </div>
       <Cta />
     </>
   );
