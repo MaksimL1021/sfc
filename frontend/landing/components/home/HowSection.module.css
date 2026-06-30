@@ -7,6 +7,12 @@
   letter-spacing: -0.02em;
   margin-bottom: clamp(16px, 2.2vw, 28px);
 }
+.accent {
+  text-decoration: underline;
+  text-decoration-color: var(--green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
 .grid {
   position: relative;
   display: grid;
@@ -18,15 +24,6 @@
   align-items: stretch;
   border-top: 1px solid var(--green);
   padding-top: clamp(24px, 3vw, 40px);
-}
-.grid::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 1px;
-  height: 33%;
-  background: var(--green);
 }
 .aside {
   align-self: stretch;

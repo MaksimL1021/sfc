@@ -1,11 +1,19 @@
 .why {
   padding-block: clamp(56px, 7vw, 96px);
+  /* keep the heading clear of the 74px sticky header when scrolled to via #why */
+  scroll-margin-top: 74px;
 }
 .title {
   font-size: var(--fs-h2);
   font-weight: 700;
   letter-spacing: -0.02em;
   margin-bottom: clamp(16px, 2.2vw, 28px);
+}
+.accent {
+  text-decoration: underline;
+  text-decoration-color: var(--green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 /* gap:1px + border-coloured background shows through → continuous shared lines */
 .grid {

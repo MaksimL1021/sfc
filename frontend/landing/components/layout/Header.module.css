@@ -7,8 +7,9 @@
   -webkit-backdrop-filter: saturate(150%) blur(10px);
   border-bottom: 1px solid var(--border);
 }
-/* left edge aligns with content column, right edge hugs the screen */
+/* nav aligns with the content column (like body text); logo hugs the left edge */
 .header :global(.container) {
+  position: relative;
   max-width: none;
   padding-left: max(32px, calc((100% - var(--maxw)) / 2 + 32px));
   padding-right: 16px;
@@ -19,6 +20,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 32px;
+}
+.left {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+.brand {
+  position: absolute;
+  left: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.brand img {
+  border-radius: 9px;
+  display: block;
 }
 .nav {
   display: flex;

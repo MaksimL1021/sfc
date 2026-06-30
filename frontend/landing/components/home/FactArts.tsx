@@ -57,6 +57,58 @@ export function SignalArt() {
   );
 }
 
+export function PracticeArt() {
+  // abstract geometric figures (circle / triangle / diamond), each with a green
+  // core — a lineup of different task types, lots of geometry to practise on
+  return (
+    <svg
+      viewBox="0 0 300 92"
+      fill="none"
+      aria-hidden="true"
+      style={{ width: '100%', maxWidth: 300 }}
+    >
+      <g stroke="#2F5A43" strokeWidth="1.2" fill="none" strokeLinejoin="round">
+        <circle cx="45" cy="50" r="21" opacity=".75" />
+        <rect x="95" y="30" width="40" height="40" rx="3" opacity=".6" />
+        <rect x="167" y="32" width="36" height="36" rx="3" opacity=".7" transform="rotate(45 185 50)" />
+        <path d="M255 28 L274 39 L274 61 L255 72 L236 61 L236 39 Z" opacity=".65" />
+      </g>
+      <g fill="#2F5A43">
+        <circle cx="45" cy="50" r="3.5" />
+        <circle cx="115" cy="50" r="3.5" />
+        <circle cx="185" cy="50" r="3.5" />
+        <circle cx="255" cy="50" r="3.5" />
+      </g>
+    </svg>
+  );
+}
+
+export function ReachArt() {
+  // a path through a milestone node that keeps going beyond it (works further)
+  return (
+    <svg
+      viewBox="0 0 252 54"
+      fill="none"
+      aria-hidden="true"
+      style={{ width: '100%', maxWidth: 252 }}
+    >
+      <path d="M8 42 L116 28" stroke="#2F5A43" strokeWidth="1.5" strokeLinecap="round" opacity=".8" />
+      <path
+        d="M116 28 L232 13"
+        stroke="#2F5A43"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeDasharray="4 6"
+        opacity=".5"
+      />
+      <g stroke="#2F5A43" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <path d="M232 13 L221 9 M232 13 L226 21" />
+      </g>
+      <circle cx="116" cy="28" r="4.5" fill="#2F5A43" />
+    </svg>
+  );
+}
+
 export function BitsArt() {
   return (
     <svg
