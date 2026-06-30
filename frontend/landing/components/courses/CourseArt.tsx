@@ -53,9 +53,11 @@ function field(p: CoursePattern, u: number, w: number): number {
   }
 }
 
-/** `compact` lets a parent box drive the size (e.g. the home teaser rows); the
- * default keeps the card-band sizing CourseCard relies on. */
-export function CourseArt({ pattern, compact = false }: { pattern: CoursePattern; compact?: boolean }) {
+/**
+ * @param className when provided, drives sizing from CSS (used by the course-page
+ *   hero at a larger scale); when omitted, the card's default inline sizing applies.
+ */
+export function CourseArt({ pattern, className }: { pattern: CoursePattern; className?: string }) {
   const salt = pattern.charCodeAt(0);
   const rects = [];
   for (let j = 0; j < ROWS; j += 1) {
@@ -94,9 +96,10 @@ export function CourseArt({ pattern, compact = false }: { pattern: CoursePattern
       fill="none"
       aria-hidden="true"
       preserveAspectRatio="xMidYMid meet"
+      className={className}
       style={
-        compact
-          ? { width: '100%', height: '100%', display: 'block' }
+        className
+          ? undefined
           : { width: '46%', maxWidth: 185, height: 'auto', alignSelf: 'flex-end', flex: 'none' }
       }
     >

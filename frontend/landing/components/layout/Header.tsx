@@ -28,7 +28,10 @@ export function Header() {
 
           <nav className={styles.nav}>
             {NAV.map((item) => {
-              const isActive = item.href === '/' ? pathname === '/' : pathname === item.href;
+              const isActive =
+                item.href === '/'
+                  ? pathname === '/'
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
                 <Link
                   key={item.href}

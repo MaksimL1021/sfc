@@ -52,7 +52,7 @@ export function Cta() {
               {featured.map((course) => (
                 <li key={course.id} className={styles.row}>
                   <span className={styles.art}>
-                    <CourseArt pattern={course.pattern} compact />
+                    <CourseArt pattern={course.pattern} className={styles.rowArt} />
                   </span>
                   <span className={styles.rowText}>
                     <span className={styles.rowTitle}>{course.title}</span>

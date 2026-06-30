@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { formatPrice, type Course } from '@/lib/courses';
 
 import { CourseArt } from './CourseArt';
@@ -35,9 +37,9 @@ export function CourseCard({ course, owned }: CourseCardProps) {
               <a href="#" className="btn btn-primary btn-sm">
                 Продолжить
               </a>
-              <a href="#" className="btn btn-outline btn-sm">
+              <Link href={`/courses/${course.id}`} className="btn btn-outline btn-sm">
                 Подробнее
-              </a>
+              </Link>
             </div>
           </>
         ) : (
@@ -48,9 +50,9 @@ export function CourseCard({ course, owned }: CourseCardProps) {
               </span>
             </div>
             <div className={styles.actions}>
-              <a href="#" className="btn btn-primary btn-sm">
+              <Link href={`/courses/${course.id}`} className="btn btn-primary btn-sm">
                 Подробнее
-              </a>
+              </Link>
               {course.status === 'soon' ? (
                 <button type="button" className="btn btn-outline btn-sm" disabled>
                   Купить
