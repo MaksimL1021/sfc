@@ -41,7 +41,9 @@ export function HowSection() {
   return (
     <section className={styles.how}>
       <Reveal className="container">
-        <h2 className={styles.title}>Как проходит обучение</h2>
+        <h2 className={styles.title}>
+          Как проходит <span className={styles.accent}>обучение</span>
+        </h2>
         <div className={styles.grid}>
           <div className={styles.aside}>
             <div className={styles.figure}>

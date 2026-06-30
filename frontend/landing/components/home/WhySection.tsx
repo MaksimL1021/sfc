@@ -1,13 +1,13 @@
 import { Reveal } from '@/components/common/Reveal';
 
-import { BitsArt, GraphArt, SignalArt } from './FactArts';
+import { BitsArt, GraphArt, PracticeArt, ReachArt, SignalArt } from './FactArts';
 import styles from './WhySection.module.css';
 
 interface Fact {
   title: string;
   text: string;
   span: 'span3' | 'span2';
-  art?: 'graph' | 'signal' | 'bits';
+  art?: 'graph' | 'signal' | 'bits' | 'practice' | 'reach';
   last?: boolean;
 }
 
@@ -16,6 +16,7 @@ const FACTS: Fact[] = [
     title: 'Очень много практики.',
     text: 'Решаешь с первого занятия. Теория — ровно чтобы понять, дальше руки в задачах. Реальных заданий формата ЕГЭ здесь больше, чем где-либо.',
     span: 'span3',
+    art: 'practice',
   },
   {
     title: 'Платформа, в которой удобно.',
@@ -27,10 +28,11 @@ const FACTS: Fact[] = [
     title: 'Пригодится не только на ЕГЭ.',
     text: 'Информатику разбираем так, что она остаётся с тобой и работает дальше — в вузе и в программировании. Понял один раз — пользуешься всегда.',
     span: 'span2',
+    art: 'reach',
   },
   {
-    title: 'Не волшебная таблетка, а система.',
-    text: 'Никаких лайфхаков «сотка за неделю». Есть выстроенная система подготовки, которая приводит к результату, если работаешь ты.',
+    title: 'Система, которая ведёт к результату.',
+    text: 'Подготовка выстроена по шагам: от базы к разбору сложных задач формата ЕГЭ. Двигаешься по программе — и уверенно растёшь к высокому баллу.',
     span: 'span2',
     art: 'signal',
   },
@@ -46,15 +48,19 @@ const FACTS: Fact[] = [
 function FactArt({ kind }: { kind: NonNullable<Fact['art']> }) {
   if (kind === 'graph') return <GraphArt />;
   if (kind === 'signal') return <SignalArt />;
+  if (kind === 'practice') return <PracticeArt />;
+  if (kind === 'reach') return <ReachArt />;
   return <BitsArt />;
 }
 
 export function WhySection() {
   return (
-    <section className={styles.why}>
+    <section id="why" className={styles.why}>
       <div className="container">
         <Reveal>
-          <h2 className={styles.title}>Коротко о главном</h2>
+          <h2 className={styles.title}>
+            Коротко о <span className={styles.accent}>главном</span>
+          </h2>
           <div className={styles.grid}>
             {FACTS.map((fact) => (
               <div

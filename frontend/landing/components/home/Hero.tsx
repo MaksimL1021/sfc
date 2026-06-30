@@ -1,4 +1,5 @@
 import { HeroAccent } from './HeroAccent';
+import { ScrollHint } from './ScrollHint';
 import styles from './Hero.module.css';
 
 export function Hero() {
@@ -21,6 +22,7 @@ export function Hero() {
           <HeroAccent />
         </div>
       </div>
+      <ScrollHint />
     </section>
   );
 }

@@ -1,5 +1,3 @@
-import Link from 'next/link';
-
 import styles from './Footer.module.css';
 
 export function Footer() {
@@ -7,9 +5,6 @@ export function Footer() {
     <footer className={styles.footer} id="footer">
       <div className="container">
         <div className={styles.grid}>
-          <div className={`${styles.col} ${styles.brand}`}>
-            <p>Платформа для подготовки к ЕГЭ по информатике. Понимание вместо зубрёжки.</p>
-          </div>
           <div className={styles.col}>
             <h4>Поддержка</h4>
             <ul>
@@ -52,15 +47,6 @@ export function Footer() {
         </div>
         <div className={styles.bottom}>
           <span className={styles.copy}>© 2026</span>
-          <nav>
-            <Link href="/">Главная</Link>
-            <Link href="/courses">Курсы</Link>
-            <a href="#footer">Контакты</a>
-          </nav>
-          <div className={styles.acc}>
-            <Link href="/">Войти</Link>
-            <Link href="/">Регистрация</Link>
-          </div>
         </div>
       </div>
     </footer>
