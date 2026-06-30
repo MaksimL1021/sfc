@@ -18,13 +18,6 @@ export function CourseCard({ course, owned }: CourseCardProps) {
       <p className={styles.desc}>{course.desc}</p>
 
       <div className={styles.band}>
-        {owned ? (
-          <span className={`${styles.status} ${styles.own}`}>Доступ до {course.accessUntil}</span>
-        ) : course.status === 'open' ? (
-          <span className={`${styles.status} ${styles.open}`}>В продаже</span>
-        ) : (
-          <span className={`${styles.status} ${styles.soon}`}>Скоро</span>
-        )}
         <CourseArt pattern={course.pattern} />
       </div>
 
