@@ -53,7 +53,11 @@ function field(p: CoursePattern, u: number, w: number): number {
   }
 }
 
-export function CourseArt({ pattern }: { pattern: CoursePattern }) {
+/**
+ * @param className when provided, drives sizing from CSS (used by the course-page
+ *   hero at a larger scale); when omitted, the card's default inline sizing applies.
+ */
+export function CourseArt({ pattern, className }: { pattern: CoursePattern; className?: string }) {
   const salt = pattern.charCodeAt(0);
   const rects = [];
   for (let j = 0; j < ROWS; j += 1) {
@@ -92,7 +96,12 @@ export function CourseArt({ pattern }: { pattern: CoursePattern }) {
       fill="none"
       aria-hidden="true"
       preserveAspectRatio="xMidYMid meet"
-      style={{ width: '46%', maxWidth: 185, height: 'auto', alignSelf: 'flex-end', flex: 'none' }}
+      className={className}
+      style={
+        className
+          ? undefined
+          : { width: '46%', maxWidth: 185, height: 'auto', alignSelf: 'flex-end', flex: 'none' }
+      }
     >
       {rects}
     </svg>
