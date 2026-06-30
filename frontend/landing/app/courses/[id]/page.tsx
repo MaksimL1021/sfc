@@ -11,7 +11,7 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: { params: { id: string } }): Metadata {
   const course = getCourse(params.id);
   if (!course) return {};
-  return { title: `${course.title} — SFC`, description: course.desc };
+  return { title: `${course.title}, SFC`, description: course.desc };
 }
 
 export default function Page({ params }: { params: { id: string } }) {
