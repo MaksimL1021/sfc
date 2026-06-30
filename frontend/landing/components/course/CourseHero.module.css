@@ -25,32 +25,6 @@
   color: var(--muted-3);
   max-width: 30em;
 }
-.meta {
-  margin-top: clamp(24px, 2.8vw, 36px);
-}
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--muted-3);
-  white-space: nowrap;
-}
-.status::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--green);
-  flex: none;
-}
-.statusMuted {
-  color: var(--muted-2);
-}
-.statusMuted::before {
-  background: var(--muted-2);
-}
 .artCol {
   display: flex;
   justify-content: flex-end;

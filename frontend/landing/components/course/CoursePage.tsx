@@ -24,7 +24,7 @@ export function CoursePage({ course }: { course: Course }) {
 
   return (
     <>
-      <CourseHero course={course} detail={detail} state={state} />
+      <CourseHero course={course} detail={detail} />
       {detail.hasVideo && <CourseVideo title={detail.videoTitle} />}
       <CourseShort detail={detail} />
       <CourseHow steps={detail.how} pattern={course.pattern} />
