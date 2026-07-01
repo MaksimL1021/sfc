@@ -113,6 +113,15 @@ button:focus-visible {
 .btn-outline:hover {
   background: var(--green-tint);
 }
+/* White pill for use on green / dark surfaces (e.g. the pricing action bar) */
+.btn-white {
+  background: var(--white);
+  color: var(--green);
+}
+.btn-white:hover {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-soft);
+}
 .btn-sm {
   padding: 11px 24px;
   font-size: 15px;

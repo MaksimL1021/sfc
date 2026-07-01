@@ -47,7 +47,10 @@ export function DotArc({ pattern, className }: { pattern?: CoursePattern; classN
     for (let i = 0; i <= 180; i += 1) {
       const th = (2 * Math.PI * i) / 180;
       const rr = baseR * shape(th + tw);
-      d += `${i === 0 ? 'M' : 'L'}${(cx + rr * Math.cos(th)).toFixed(1)} ${(cy + rr * Math.sin(th)).toFixed(1)} `;
+      d += `${i === 0 ? 'M' : 'L'}${(cx + rr * Math.cos(th)).toFixed(1)} ${(
+        cy +
+        rr * Math.sin(th)
+      ).toFixed(1)} `;
     }
     // Edges → centre gradient: outer rings stay clearly visible but light, with
     // contrast rising steadily inward (bolder + thicker) so the centre reads as
@@ -116,26 +119,99 @@ export function DotArc({ pattern, className }: { pattern?: CoursePattern; classN
   );
 }
 
-/** «Коротко о курсе» accent — a dotted ring with two short signal lines + end dots. */
+/**
+ * «Коротко о курсе» accent — the ШАД «Интенсивы» left-column motif in brand green:
+ * three "comet" signals up top (thin line → growing-dot cluster of varying count)
+ * and, below, a broken ring built from three concentric tracks (inner thickest →
+ * outer thinnest) filled in a checkerboard, with a gap on the upper-left. 1:1 with
+ * the ШАД broken-ring. Deterministic (no RNG → identical SSR/CSR); decorative.
+ */
 export function DashedRing({ className }: { className?: string }) {
+  const cx = 190;
+  const cy = 382;
+  const rad = (deg: number): number => (deg * Math.PI) / 180;
+  const at = (r: number, deg: number): string =>
+    `${(cx + r * Math.cos(rad(deg))).toFixed(1)} ${(cy + r * Math.sin(rad(deg))).toFixed(1)}`;
+  const tile = (rIn: number, rOut: number, a0: number, a1: number): string =>
+    `M${at(rOut, a0)} A${rOut} ${rOut} 0 0 1 ${at(rOut, a1)} L${at(
+      rIn,
+      a1,
+    )} A${rIn} ${rIn} 0 0 0 ${at(rIn, a0)} Z`;
+
+  // Three concentric tracks, inner thickest → outer thinnest, radially adjacent
+  // (thin gap between). Present arc runs clockwise from ~11 to ~8 o'clock, leaving a
+  // ~90° gap on the upper-left. (SVG y-down: 0°=right, +ve = clockwise, 270°=top.)
+  const tracks: [number, number][] = [
+    [150, 163], // inner — thickest
+    [166, 175], // middle — medium
+    [178, 184], // outer — thinnest
+  ];
+  const START = 242;
+  const END = 515;
+  const N = 12;
+  const ANG_GAP = 1.5;
+  const step = (END - START) / N;
+  // Checkerboard fill: even columns light the inner + outer tracks (middle dark →
+  // a white gap between them), odd columns light only the middle track.
+  const cells: string[] = [];
+  for (let c = 0; c < N; c += 1) {
+    const a0 = START + c * step;
+    const a1 = a0 + (step - ANG_GAP);
+    for (let t = 0; t < tracks.length; t += 1) {
+      if ((c + t) % 2 === 0) cells.push(tile(tracks[t][0], tracks[t][1], a0, a1));
+    }
+  }
+
   return (
-    <svg viewBox="0 0 300 360" fill="none" aria-hidden="true" className={className}>
-      <circle
-        cx="150"
-        cy="232"
-        r="112"
-        fill="none"
+    <svg
+      viewBox="0 0 400 600"
+      fill="none"
+      aria-hidden="true"
+      preserveAspectRatio="xMinYMin meet"
+      className={className}
+    >
+      {/* comet signals — thin lines ending in growing-dot clusters of varying
+          count (3 / 1 / 2), staggered, so the column doesn't read as one dot per line */}
+      {/* line 1 — long, 3-dot cluster */}
+      <line
+        x1="6"
+        y1="40"
+        x2="232"
+        y2="40"
         stroke={GREEN}
-        strokeWidth="2"
+        strokeWidth="1.7"
         strokeLinecap="round"
-        strokeDasharray="1.5 13"
       />
-      <g stroke={GREEN} strokeWidth="2" strokeLinecap="round" strokeDasharray="1.5 11">
-        <line x1="16" y1="54" x2="150" y2="54" />
-        <line x1="52" y1="90" x2="150" y2="90" />
-      </g>
-      <circle cx="150" cy="54" r="6" fill={GREEN} />
-      <circle cx="150" cy="90" r="5" fill={GREEN} />
+      <circle cx="244" cy="40" r="2.6" fill={GREEN} />
+      <circle cx="256" cy="40" r="3.7" fill={GREEN} />
+      <circle cx="272" cy="40" r="7" fill={GREEN} />
+      {/* line 2 — short, single head */}
+      <line
+        x1="150"
+        y1="76"
+        x2="196"
+        y2="76"
+        stroke={GREEN}
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <circle cx="210" cy="76" r="6" fill={GREEN} />
+      {/* line 3 — medium, 2-dot cluster */}
+      <line
+        x1="92"
+        y1="110"
+        x2="178"
+        y2="110"
+        stroke={GREEN}
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <circle cx="190" cy="110" r="2.6" fill={GREEN} />
+      <circle cx="206" cy="110" r="6" fill={GREEN} />
+      {/* three-track checkerboard broken ring — the ШАД motif */}
+      {cells.map((d, idx) => (
+        <path key={idx} d={d} fill={GREEN} />
+      ))}
     </svg>
   );
 }
