@@ -24,8 +24,7 @@
      поэтому по масштабу страница выглядит одинаково на всех экранах (нет прыжка полей
      между ноутбуком и монитором). Текстовые блоки внутри всё равно ограничены по ch/em. */
   --gutter: clamp(22px, 5.5vw, 108px);
-  --font:
-    var(--font-inter), 'SF Pro Text', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
+  --font: var(--font-inter), 'SF Pro Text', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
     Arial, sans-serif;
   --fs-hero: clamp(42px, 6vw, 76px);
   --fs-h2: clamp(28px, 3.4vw, 42px);
@@ -114,6 +113,15 @@ button:focus-visible {
 }
 .btn-outline:hover {
   background: var(--green-tint);
+}
+/* White pill for use on green / dark surfaces (e.g. the pricing action bar) */
+.btn-white {
+  background: var(--white);
+  color: var(--green);
+}
+.btn-white:hover {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-soft);
 }
 .btn-sm {
   padding: 11px 24px;

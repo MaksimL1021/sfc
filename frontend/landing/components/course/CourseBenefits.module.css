@@ -1,0 +1,60 @@
+.benefits {
+  padding-block: clamp(36px, 5vw, 72px);
+}
+.body {
+  margin-top: clamp(36px, 4.5vw, 64px);
+  display: grid;
+  grid-template-columns: minmax(150px, 0.82fr) minmax(0, 2.5fr);
+  gap: clamp(24px, 4vw, 72px);
+  align-items: start;
+}
+.accentCol {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: 2px;
+}
+.accent {
+  width: 100%;
+  max-width: clamp(210px, 24vw, 280px);
+  height: auto;
+}
+
+/* Six strong points in two columns, separated by air (no rules) */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(34px, 4vw, 52px) clamp(32px, 4vw, 64px);
+}
+.label {
+  font-size: clamp(19px, 1.9vw, 25px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.18;
+  color: var(--graphite);
+  margin-bottom: 10px;
+}
+.desc {
+  color: var(--muted-3);
+  line-height: 1.55;
+  font-size: clamp(15px, 1.2vw, 17px);
+  max-width: 42ch;
+}
+
+@media (max-width: 900px) {
+  .body {
+    grid-template-columns: 1fr;
+    gap: clamp(28px, 5vw, 40px);
+  }
+  .accentCol {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
