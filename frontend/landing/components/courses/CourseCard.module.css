@@ -41,6 +41,13 @@
   margin-top: 20px;
   min-height: 92px;
 }
+.bandArt {
+  width: 46%;
+  max-width: 185px;
+  height: auto;
+  align-self: flex-end;
+  flex: none;
+}
 .foot {
   padding-top: 18px;
   border-top: 1px solid var(--border);

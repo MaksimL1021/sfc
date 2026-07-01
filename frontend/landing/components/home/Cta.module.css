@@ -58,19 +58,14 @@
 .art {
   width: 58px;
   height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
 }
-.rowArt {
+.morphArt {
   display: block;
   width: 100%;
   height: 100%;
 }
-.row:hover .art {
-  transform: scale(1.06);
-}
+/* The morph itself (dots travelling into the shape on `.morph-host:hover`) is
+   the shared `.morph-dot` primitive in globals.css; the row is a `.morph-host`. */
 .rowText {
   min-width: 0;
   display: flex;
@@ -158,12 +153,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .art,
   .arrow,
   .more {
     transition: none;
   }
-  .row:hover .art,
   .row:hover .arrow,
   .more:hover .arrow {
     transform: none;
