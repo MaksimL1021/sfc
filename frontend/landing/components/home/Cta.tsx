@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Reveal } from '@/components/common/Reveal';
 import { CourseMorphArt } from '@/components/courses/CourseMorphArt';
 import { courseShape } from '@/components/courses/morphShapes';
-import { COURSES, formatPrice, type Course } from '@/lib/courses';
+import { COURSES, type Course } from '@/lib/courses';
 
 import styles from './Cta.module.css';
 
@@ -32,11 +32,11 @@ export function Cta() {
         <div className={styles.grid}>
           <div className={styles.pitch}>
             <h2 className={styles.title}>
-              Осталось <span className={styles.accent}>выбрать</span>
+              <span className={styles.accent}>Ближе</span> к делу
             </h2>
             <p className={styles.lead}>
-              программу под разные цели и сроки: от подготовки с нуля до интенсива перед экзаменом.
-              Выбери ту, что подойдёт именно тебе.
+              Здесь программы под разные цели и сроки: от подготовки с нуля до интенсива перед
+              экзаменом. Выбери свою.
             </p>
             <Link href="/courses" className="btn btn-primary btn-lg">
               Смотреть все курсы
@@ -59,7 +59,6 @@ export function Cta() {
                       </span>
                       <span className={styles.rowText}>
                         <span className={styles.rowTitle}>{course.title}</span>
-                        <span className={styles.rowMeta}>{formatPrice(course.priceFull)}</span>
                       </span>
                       <span className={styles.arrow} aria-hidden="true">
                         →

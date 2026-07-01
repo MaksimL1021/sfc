@@ -81,11 +81,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rowMeta {
-  font-size: 13px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
 .arrow {
   color: var(--muted-2);
   font-size: 18px;
