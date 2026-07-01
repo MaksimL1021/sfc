@@ -24,7 +24,7 @@
      острого стыка 90° между строками (вогнутый угол через border-radius невозможен). */
   display: inline-block;
   width: fit-content;
-  background: #eef2f0;
+  background: var(--highlight);
   padding: 0.16em 0.26em;
   border-radius: 14px;
 }
