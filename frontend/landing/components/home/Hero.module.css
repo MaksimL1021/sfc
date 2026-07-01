@@ -17,18 +17,16 @@
 .slogan {
   font-size: var(--fs-hero);
   font-weight: 700;
-  /* tuned so consecutive highlight bands just meet: any lower clips the "у"
-     descender under the next line's fill, any higher opens a white gap between
-     the bands. Safe window ≈ 1.32–1.49 for Inter at this padding. */
-  line-height: 1.4;
+  line-height: 1.34;
   letter-spacing: -0.02em;
-}
-.hl {
+  /* Единая скруглённая плашка за всем слоганом. fit-content + принудительный <br>
+     подгоняют коробку под самую широкую строку, поэтому все углы скруглены и нет
+     острого стыка 90° между строками (вогнутый угол через border-radius невозможен). */
+  display: inline-block;
+  width: fit-content;
   background: #eef2f0;
-  padding: 0.14em 0.18em;
-  border-radius: 8px;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+  padding: 0.16em 0.26em;
+  border-radius: 14px;
 }
 .sub {
   margin-top: 42px;
