@@ -7,12 +7,11 @@
   -webkit-backdrop-filter: saturate(150%) blur(10px);
   border-bottom: 1px solid var(--border);
 }
-/* nav aligns with the content column (like body text); logo hugs the left edge */
+/* Шапка использует тот же центрированный .container, что и страница: левый край nav
+   и правый край блока аккаунта совпадают с контентом на любом экране (симметричные поля).
+   position:relative оставлен под (сейчас скрытый) абсолютный логотип. */
 .header :global(.container) {
   position: relative;
-  max-width: none;
-  padding-left: max(32px, calc((100% - var(--maxw)) / 2 + 32px));
-  padding-right: 16px;
 }
 .inner {
   height: 74px;
