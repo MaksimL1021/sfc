@@ -2,8 +2,9 @@ import Link from 'next/link';
 
 import { formatPrice, type Course } from '@/lib/courses';
 
-import { CourseArt } from './CourseArt';
 import styles from './CourseCard.module.css';
+import { CourseMorphArt } from './CourseMorphArt';
+import { courseShape } from './morphShapes';
 
 interface CourseCardProps {
   course: Course;
@@ -13,12 +14,16 @@ interface CourseCardProps {
 
 export function CourseCard({ course, owned }: CourseCardProps) {
   return (
-    <article className={styles.card}>
+    <article className={`${styles.card} morph-host`}>
       <h3 className={styles.title}>{course.title}</h3>
       <p className={styles.desc}>{course.desc}</p>
 
       <div className={styles.band}>
-        <CourseArt pattern={course.pattern} />
+        <CourseMorphArt
+          pattern={course.pattern}
+          shape={courseShape(course.id)}
+          className={styles.bandArt}
+        />
       </div>
 
       <div className={styles.foot}>

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 
 import { Reveal } from '@/components/common/Reveal';
-import { CourseArt } from '@/components/courses/CourseArt';
+import { CourseMorphArt } from '@/components/courses/CourseMorphArt';
+import { courseShape } from '@/components/courses/morphShapes';
 import { COURSES, formatPrice, type Course } from '@/lib/courses';
 
 import styles from './Cta.module.css';
@@ -44,22 +45,29 @@ export function Cta() {
 
           <div className={styles.teaser}>
             <ul className={styles.list}>
-              {featured.map((course) => (
-                <li key={course.id}>
-                  <Link href={`/courses/${course.id}`} className={styles.row}>
-                    <span className={styles.art}>
-                      <CourseArt pattern={course.pattern} className={styles.rowArt} />
-                    </span>
-                    <span className={styles.rowText}>
-                      <span className={styles.rowTitle}>{course.title}</span>
-                      <span className={styles.rowMeta}>{formatPrice(course.priceFull)}</span>
-                    </span>
-                    <span className={styles.arrow} aria-hidden="true">
-                      →
-                    </span>
-                  </Link>
-                </li>
-              ))}
+              {featured.map((course) => {
+                const shape = courseShape(course.id);
+                return (
+                  <li key={course.id}>
+                    <Link href={`/courses/${course.id}`} className={`${styles.row} morph-host`}>
+                      <span className={styles.art}>
+                        <CourseMorphArt
+                          pattern={course.pattern}
+                          shape={shape}
+                          className={styles.morphArt}
+                        />
+                      </span>
+                      <span className={styles.rowText}>
+                        <span className={styles.rowTitle}>{course.title}</span>
+                        <span className={styles.rowMeta}>{formatPrice(course.priceFull)}</span>
+                      </span>
+                      <span className={styles.arrow} aria-hidden="true">
+                        →
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
             {rest > 0 && (
               <Link href="/courses" className={styles.more}>

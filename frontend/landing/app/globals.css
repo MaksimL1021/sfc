@@ -13,6 +13,7 @@
   --muted-3: #555555;
   --error: #c0392b;
   --green-tint: rgba(47, 90, 67, 0.08);
+  --highlight: #eef2f0;
   --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.05);
   --shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.08);
   --radius-card: 30px;
@@ -143,6 +144,33 @@ button:focus-visible {
   color: var(--muted-2);
   border-color: var(--border-soft);
   background: #fff;
+}
+
+/* Morph art: a course's pattern dots travel/scale/recolour into a themed shape
+   when the host (.morph-host) is hovered. Per-dot vars (--tx/--ty/--s/--o0/--o1/
+   --c1/--di) are set inline by CourseMorphArt. Shared by the Cta teaser and the
+   catalogue cards. Scale is taken about the SVG origin (0,0) — no transform-box —
+   so it stays correct under browser zoom. */
+.morph-dot {
+  fill: var(--green);
+  transform-origin: 0 0;
+  opacity: var(--o0, 1);
+  transition:
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s ease,
+    fill 0.4s ease;
+  transition-delay: var(--di, 0ms);
+}
+.morph-host:hover .morph-dot {
+  transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--s, 1));
+  opacity: var(--o1, 1);
+  fill: var(--c1, var(--green));
+}
+@media (prefers-reduced-motion: reduce) {
+  .morph-dot {
+    transition: none;
+    transition-delay: 0ms;
+  }
 }
 
 /* Reveal-on-scroll (progressive: visible without JS) */

@@ -8,7 +8,9 @@ export function Hero() {
       <div className={`container ${styles.grid}`}>
         <div>
           <h1 className={styles.slogan}>
-            <span className={styles.hl}>Для тех, кому реально надо.</span>
+            Для тех, кому
+            <br />
+            реально надо.
           </h1>
           <div className={styles.sub}>
             <p>
