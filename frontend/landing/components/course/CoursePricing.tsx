@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+
 import { Reveal } from '@/components/common/Reveal';
 import { formatPrice, type BuyState, type Course } from '@/lib/courses';
 
@@ -9,12 +13,26 @@ import styles from './CoursePricing.module.css';
 /**
  * «Тарифы и оплата» — asymmetric ШАД composition. «Разом» is a green hero (huge
  * price + white buy button + a white checker-fan bled off the right), «Помесячно»
- * a clean white panel. Hovering the monthly panel swaps the two colour schemes
- * (pure CSS via :has()) and the fan "continues" across the gap onto whichever panel
- * turned green. One buy intent. Owner sees a full-width access panel; «soon»
- * disables the button. The green hero is the page's single deliberate colour-block.
+ * a clean white panel. Pointing at a panel makes it the active (green) one and it
+ * STAYS active after the cursor leaves — a sticky selection driven by `active` state,
+ * not hover. «Разом» is active on load. Switching swaps the two colour schemes, the
+ * fan "continues" across the gap onto whichever panel is green, and the puck flies
+ * between the CTAs on the switch. One buy intent. Owner sees a full-width access
+ * panel; «soon» disables the button. The green panel is the page's single deliberate
+ * colour-block.
  */
 export function CoursePricing({ course, state }: { course: Course; state: BuyState }) {
+  // Sticky selection: the panel last pointed at stays active even after the cursor
+  // leaves. «Разом» (hero) is active on load.
+  const [active, setActive] = useState<'hero' | 'alt'>('hero');
+  // Gate for the puck's return-flight: it must not play on initial mount (it would
+  // fly into the default «Разом» panel unprompted). Armed the first time «Помесячно»
+  // is selected; until then the puck carries no animation. See `.armed` in the CSS.
+  const [armed, setArmed] = useState(false);
+  const gridClassName = [styles.grid, armed && styles.armed, active === 'alt' && styles.altActive]
+    .filter(Boolean)
+    .join(' ');
+
   if (state === 'owner') {
     return (
       <section className={styles.pricing}>
@@ -44,9 +62,9 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
       <Reveal className="container">
         <SectionHead>Тарифы и оплата</SectionHead>
 
-        <div className={styles.grid}>
-          {/* Разом — green by default; schemes swap while the monthly panel is hovered */}
-          <div className={styles.hero}>
+        <div className={gridClassName}>
+          {/* Разом — active (green) on load; pointing at it re-selects it and it sticks */}
+          <div className={styles.hero} onPointerEnter={() => setActive('hero')}>
             <CheckerFan pattern={course.pattern} className={styles.fanHero} />
             <div className={styles.heroInner}>
               <span className={styles.tag}>Разом</span>
@@ -62,8 +80,16 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
             </div>
           </div>
 
-          {/* Помесячно — white by default; turns green and grows the fan on hover */}
-          <div className={styles.alt}>
+          {/* Помесячно — white until selected; pointing at it makes it the active
+              panel (green, fan, expanded) and it stays selected after the cursor
+              leaves. First selection also arms the puck's return-flight (see `armed`). */}
+          <div
+            className={styles.alt}
+            onPointerEnter={() => {
+              setActive('alt');
+              setArmed(true);
+            }}
+          >
             <CheckerFan pattern={course.pattern} className={styles.fanAlt} />
             <div className={styles.altInner}>
               <span className={styles.tag}>Помесячно</span>
