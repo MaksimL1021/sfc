@@ -26,7 +26,15 @@ preserved (excluded from rsync).
 
 ## Gateway (nginx)
 
-`nginx/sfc.conf` is the gateway config. Install once on the server:
+`nginx/sfc.conf` is the gateway config. It is NOT deployed by CD, so re-install it
+on the server whenever `nginx/sfc.conf` changes (a stale copy makes `/api/*` 404
+into the Next.js app):
+
+```bash
+~/sfc/deploy/install-gateway.sh   # cp + nginx -t + graceful reload
+```
+
+First-time install only (sets this as the default_server and drops the distro default):
 
 ```bash
 sudo cp deploy/nginx/sfc.conf /etc/nginx/conf.d/sfc.conf
