@@ -68,7 +68,7 @@
 }
 
 /* swap the schemes while the monthly panel is hovered */
-.grid:has(.alt:hover) .hero {
+.grid.altActive .hero {
   flex-grow: 1;
   --price-fs: clamp(34px, 3.6vw, 52px);
   --p-bg: #ffffff;
@@ -83,7 +83,7 @@
   --btn-bg: var(--green);
   --btn-fg: #ffffff;
 }
-.grid:has(.alt:hover) .alt {
+.grid.altActive .alt {
   flex-grow: 1.4;
   --price-fs: clamp(48px, 5.6vw, 82px);
   --p-bg: #2f5a43;
@@ -103,6 +103,10 @@
 .fanAlt {
   position: absolute;
   top: 50%;
+  /* Both accents hang the SAME distance off their panel's edge, so the panel clips
+     each one identically → the visible arc is the same size on the left («Помесячно»)
+     and the right («Разом»). Keep this shared: split values make one circle smaller. */
+  --fan-offset: -112px;
   width: clamp(300px, 32vw, 430px);
   height: auto;
   pointer-events: none;
@@ -113,19 +117,19 @@
   fill: #ffffff;
 }
 .fanHero {
-  right: -84px;
+  right: var(--fan-offset);
   transform: translateY(-50%) scaleX(-1);
   opacity: 0.45;
 }
 .fanAlt {
-  left: -84px;
+  left: var(--fan-offset);
   transform: translateY(-50%);
   opacity: 0;
 }
-.grid:has(.alt:hover) .fanHero {
+.grid.altActive .fanHero {
   opacity: 0;
 }
-.grid:has(.alt:hover) .fanAlt {
+.grid.altActive .fanAlt {
   opacity: 0.45;
 }
 
@@ -143,7 +147,7 @@
 /* on hover the fan flows onto «Помесячно» from the left, so its text mirrors
    «Разом»: everything right-aligned (tag, price, sub) with the list bullets flipped
    to the right of the text — a true mirror, clear of the fan */
-.grid:has(.alt:hover) .altInner {
+.grid.altActive .altInner {
   align-items: flex-end;
   text-align: right;
 }
@@ -237,7 +241,7 @@
     box-shadow 0.18s ease,
     transform 0.28s cubic-bezier(0.4, 0, 1, 1) 0s;
 }
-.grid:has(.alt:hover) .hero .buyBtn {
+.grid.altActive .hero .buyBtn {
   transform: scale(0);
   transition:
     background-color 0.3s ease,
@@ -245,7 +249,7 @@
     box-shadow 0.18s ease,
     transform 0.28s cubic-bezier(0.4, 0, 1, 1) 0s;
 }
-.grid:has(.alt:hover) .alt .buyBtn {
+.grid.altActive .alt .buyBtn {
   transform: scale(1);
   transition:
     background-color 0.3s ease,
@@ -254,9 +258,13 @@
     transform 0.3s cubic-bezier(0, 0, 0.2, 1) 0.52s;
 }
 
-/* ── flight puck: the CTA gathers into a point that flies across (no line), both
-   ways — forward on hover, back on un-hover. (The back anim also plays once on
-   load, but the block is below the fold, so it's never seen.) ──────────────── */
+/* ── flight puck: the CTA gathers into a point that flies across (no line) — forward
+   when «Помесячно» becomes the active panel, back when «Разом» is re-selected. The
+   puck rests with NO animation; the return flight is gated by `.armed` (added by JS
+   the first time «Помесячно» is selected) so it never fires on initial mount. Without
+   this gate a page load with «Разом» active in view would show the puck flying in
+   unprompted, because in CSS the resting state on mount is indistinguishable from the
+   resting state after switching back. ─────────────────────────────────────────── */
 .puck {
   position: absolute;
   z-index: 6;
@@ -270,10 +278,12 @@
   background: var(--green);
   box-shadow: 0 0 0 3px var(--white);
   opacity: 0;
-  animation: puckBack 0.55s cubic-bezier(0.5, 0, 0.5, 1) 0.12s;
 }
-.grid:has(.alt:hover) .puck {
+.grid.altActive .puck {
   animation: puckFwd 0.55s cubic-bezier(0.5, 0, 0.5, 1) 0.12s;
+}
+.grid.armed:not(.altActive) .puck {
+  animation: puckBack 0.55s cubic-bezier(0.5, 0, 0.5, 1) 0.12s;
 }
 @keyframes puckFwd {
   0% {
@@ -374,7 +384,9 @@
   .buyBtn {
     transition: none;
   }
-  .puck {
+  .puck,
+  .grid.altActive .puck,
+  .grid.armed:not(.altActive) .puck {
     animation: none;
   }
 }
