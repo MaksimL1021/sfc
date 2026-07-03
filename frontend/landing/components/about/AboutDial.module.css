@@ -1,0 +1,632 @@
+/* Монолитный экран «О себе»: вся страница помещается в один вьюпорт под шапкой
+   (74px + 1px бордер = 75px), без вертикальной прокрутки. Высота фиксирована,
+   контент раскладывается флексом и масштабируется под остаток высоты. */
+.section {
+  /* шапка = 74px + 1px бордер; ещё 1px запаса, чтобы точно не появлялся скроллбар */
+  height: calc(100dvh - 76px);
+  min-height: 540px;
+  overflow: hidden;
+  display: flex;
+  padding-block: clamp(12px, 2.4vh, 32px);
+}
+.inner {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Шапка страницы: заголовок + кнопка на курсы (единственный funnel) */
+.head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: clamp(10px, 2vh, 24px);
+}
+.intro {
+  font-size: clamp(28px, 3vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  display: inline-block;
+  width: fit-content;
+  background: var(--highlight);
+  padding: 0.08em 0.22em;
+  border-radius: 12px;
+}
+.introName {
+  color: var(--green);
+}
+.introSub {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: clamp(14px, 1.3vw, 16px);
+}
+.cta {
+  flex: none;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+/* Сетка фото | полукруг, растянутая на остаток высоты */
+.grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 0.82fr 1.18fr;
+  gap: clamp(24px, 3.4vw, 52px);
+  align-items: stretch;
+}
+
+/* ----- Фотоколонка (масштабируется по высоте) ----- */
+.photoCol {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.photoStage {
+  position: relative;
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  aspect-ratio: 4 / 5;
+}
+.frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  overflow: hidden;
+  background: var(--highlight);
+  box-shadow: var(--shadow-soft);
+  z-index: 1;
+}
+.photo {
+  object-fit: cover;
+}
+.accentRing {
+  position: absolute;
+  top: -6%;
+  right: -7%;
+  width: 42%;
+  aspect-ratio: 1 / 1;
+  border: 1px dashed rgba(47, 90, 67, 0.3);
+  border-radius: 50%;
+  animation: spin 34s linear infinite;
+  will-change: transform;
+}
+.accentSquare {
+  position: absolute;
+  left: -8px;
+  bottom: 8%;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--graphite);
+  z-index: 2;
+}
+
+/* ----- Полукруг ----- */
+.dialCol {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.arc {
+  fill: none;
+  stroke: rgba(47, 90, 67, 0.28);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 5;
+  stroke-linecap: round;
+}
+.spoke {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  opacity: 0.9;
+  transition:
+    stroke 0.3s ease,
+    stroke-width 0.3s ease,
+    opacity 0.3s ease;
+}
+.spokeOn {
+  stroke: var(--green);
+  stroke-width: 1.6;
+  opacity: 1;
+}
+
+/* Метки на дуге */
+.labels {
+  position: absolute;
+  inset: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+.labelSlot {
+  position: absolute;
+  left: var(--lx);
+  top: var(--ly);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+  background: var(--white);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  padding: 10px 18px;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+.label:hover {
+  transform: translateY(-1px);
+}
+.labelDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--border-soft);
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+.labelOn {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--white);
+  box-shadow: var(--shadow-soft);
+}
+.labelOn .labelDot {
+  background: var(--white);
+  transform: scale(1.2);
+}
+
+/* Сцена: центр контента слева от веера */
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 46%;
+  display: flex;
+  align-items: center;
+  z-index: 2;
+}
+.stageInner {
+  width: 100%;
+  padding-right: clamp(12px, 2vw, 28px);
+}
+.stageTitle {
+  font-size: var(--fs-sec);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--graphite);
+  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stageText {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 15.5px;
+  line-height: 1.6;
+  max-width: 34ch;
+  animation: slideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+.stageViz {
+  margin-top: clamp(16px, 2.2vh, 28px);
+  animation: fadeScale 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+/* ----- визуал: кольцо 100 ----- */
+.ringWrap {
+  position: relative;
+  width: clamp(104px, 12vh, 128px);
+  aspect-ratio: 1 / 1;
+}
+.ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.ringTrack {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 8;
+}
+.ringFill {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dashoffset: 0;
+  animation: ringDraw 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ringNum {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----- визуал: бары 88 / 58 ----- */
+.bars {
+  position: relative;
+  max-width: 320px;
+}
+.barRow {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.barLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-3);
+}
+.barTrack {
+  height: 12px;
+  background: var(--highlight);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transform-origin: left center;
+  animation: growX 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.barMine {
+  background: var(--green);
+}
+.barCountry {
+  background: #757d77;
+}
+.barVal {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+.barTick {
+  display: inline-block;
+  margin-top: 2px;
+  padding-left: 102px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+/* ----- визуал: дизер-сетка учеников ----- */
+.dotsWrap {
+  max-width: 260px;
+}
+.dots {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+  max-width: 180px;
+}
+.dot {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  background: var(--green);
+  animation: pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dotFaded {
+  background: rgba(47, 90, 67, 0.32);
+}
+.vizNote {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted-2);
+}
+
+/* ----- визуал: рост (вуз) ----- */
+.growth {
+  width: 190px;
+}
+.growthBars {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  height: clamp(84px, 12vh, 108px);
+}
+.growthBar {
+  flex: 1;
+  background: var(--green);
+  border-radius: 6px 6px 0 0;
+  transform-origin: bottom center;
+  animation: growY 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.growthBar:nth-child(1) {
+  background: rgba(47, 90, 67, 0.4);
+}
+.growthBar:nth-child(2) {
+  background: rgba(47, 90, 67, 0.7);
+}
+.growthCaps {
+  display: flex;
+  gap: 14px;
+  margin-top: 9px;
+}
+.growthCaps span {
+  flex: 1;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted-3);
+}
+
+/* ----- визуал: таймлайн опыта ----- */
+.timeline {
+  width: 250px;
+}
+.tlBig {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--graphite);
+  line-height: 1;
+}
+.tlTrack {
+  position: relative;
+  height: 22px;
+  margin-top: 18px;
+}
+.tlSolid {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 62%;
+  height: 2px;
+  background: var(--green);
+  transform: translateY(-50%);
+}
+.tlDashed {
+  position: absolute;
+  left: 62%;
+  top: 50%;
+  right: 0;
+  height: 0;
+  border-top: 2px dashed var(--border-soft);
+  transform: translateY(-50%);
+}
+.tlPin {
+  position: absolute;
+  left: 62%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px var(--green-tint);
+}
+.tlNow {
+  position: absolute;
+  left: 62%;
+  top: calc(100% + 4px);
+  transform: translateX(-50%);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+/* ----- анимации (keyframes в этом же модуле: CSS Modules скоупит имена) ----- */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fadeScale {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ringDraw {
+  from {
+    stroke-dashoffset: 289;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes growX {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes growY {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ----- адаптив: веер → список с панелью; экран остаётся монолитным ----- */
+@media (max-width: 920px) {
+  /* жёсткий предел = контентная ширина контейнера, страхует от перелива по X */
+  .head,
+  .grid,
+  .dialCol {
+    max-width: calc(100vw - 2 * var(--gutter));
+  }
+  .head {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-bottom: 12px;
+  }
+  .introSub {
+    display: none;
+  }
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .photoCol {
+    flex: none;
+  }
+  .photoStage {
+    height: auto;
+    width: clamp(140px, 26vh, 190px);
+    max-width: 55%;
+  }
+  .dialCol {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .wires {
+    display: none;
+  }
+  .labels {
+    position: static;
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .labelSlot {
+    position: static;
+    transform: none;
+    min-width: 0;
+  }
+  /* самый длинный заголовок (репетитор) на всю ширину, чтобы не резался */
+  .labelSlot:first-child {
+    grid-column: 1 / -1;
+  }
+  .label {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 10px 14px;
+    font-size: 13px;
+    gap: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .labelDot {
+    flex: none;
+  }
+  .stage {
+    position: static;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    align-items: flex-start;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-course);
+    padding: clamp(16px, 4vw, 26px);
+  }
+  .stageInner {
+    padding-right: 0;
+  }
+  .stageText {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accentRing {
+    animation: none;
+  }
+  .stageTitle,
+  .stageText,
+  .stageViz,
+  .ringFill,
+  .barFill,
+  .dot,
+  .growthBar {
+    animation: none;
+  }
+  .label,
+  .labelDot,
+  .spoke {
+    transition: none;
+  }
+}
