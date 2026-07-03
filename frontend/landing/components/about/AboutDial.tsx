@@ -1,7 +1,6 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import { ABOUT } from './aboutData';
@@ -30,22 +29,22 @@ interface Topic {
 
 /* ----- визуалы тем (в фирменном стиле: 1px-линии, green/graphite, дизер) ----- */
 
-function RingViz() {
-  const R = 46;
-  const C = 2 * Math.PI * R;
+function DbViz() {
+  // мини-«таблица данных»: строки-записи, подсвечена выборка
+  const widths = [92, 68, 84, 58, 76];
+  const on = new Set([1, 3]);
   return (
-    <div className={styles.ringWrap}>
-      <svg viewBox="0 0 120 120" className={styles.ring} aria-hidden="true">
-        <circle cx="60" cy="60" r={R} className={styles.ringTrack} />
-        <circle
-          cx="60"
-          cy="60"
-          r={R}
-          className={styles.ringFill}
-          style={{ strokeDasharray: C } as CSSProperties}
-        />
-      </svg>
-      <div className={styles.ringNum}>100</div>
+    <div className={styles.db} aria-hidden="true">
+      <div className={styles.dbRows}>
+        {widths.map((w, i) => (
+          <span
+            key={i}
+            className={`${styles.dbRow} ${on.has(i) ? styles.dbRowOn : ''}`}
+            style={{ width: `${w}%`, animationDelay: `${i * 0.06}s` }}
+          />
+        ))}
+      </div>
+      <p className={styles.vizNote}>выборки на реальных данных</p>
     </div>
   );
 }
@@ -96,7 +95,7 @@ function DotsViz() {
 
 function GrowthViz() {
   const heights = [38, 62, 100];
-  const caps = ['алгоритмы', 'код', 'математика'];
+  const caps = ['математика', 'статистика', 'код'];
   return (
     <div className={styles.growth}>
       <div className={styles.growthBars} aria-hidden="true">
@@ -120,7 +119,7 @@ function GrowthViz() {
 function TimelineViz() {
   return (
     <div className={styles.timeline} aria-hidden="true">
-      <div className={styles.tlBig}>100 лет*</div>
+      <div className={styles.tlBig}>{ABOUT.teachYears} года</div>
       <div className={styles.tlTrack}>
         <span className={styles.tlSolid} />
         <span className={styles.tlDashed} />
@@ -133,18 +132,18 @@ function TimelineViz() {
 
 const TOPICS: Topic[] = [
   {
-    key: 'repetitor',
-    label: 'Стобалльный репетитор',
-    title: 'Стобалльный репетитор',
-    text: 'Не просто сдал сам. Довожу до результата других: разбираю, объясняю и доучиваю до автоматизма.',
-    viz: <DotsViz />,
+    key: 'hse',
+    label: `Студент ${ABOUT.university}`,
+    title: `Студент ${ABOUT.university}, ${ABOUT.faculty}`,
+    text: 'Факультет экономических наук: высшая математика, статистика и анализ данных каждый день. Информатику держу в тонусе постоянно.',
+    viz: <GrowthViz />,
   },
   {
-    key: 'hundred',
-    label: '100 на ЕГЭ',
-    title: 'Сдал ЕГЭ на 100',
-    text: 'Максимум по информатике. Знаю экзамен изнутри: структуру, критерии и места, где обычно теряют баллы.',
-    viz: <RingViz />,
+    key: 'analyst',
+    label: 'Аналитик баз данных',
+    title: 'Аналитик баз данных',
+    text: 'Работал в кадровом агентстве: SQL, выборки, реальные данные. Информатика для меня не теория, а рабочий инструмент.',
+    viz: <DbViz />,
   },
   {
     key: 'results',
@@ -154,22 +153,20 @@ const TOPICS: Topic[] = [
     viz: <BarsViz />,
   },
   {
-    key: 'vuz',
-    label: 'Учусь в вузе',
-    title: 'Студент IT-направления',
-    text: 'Каждый день внутри предмета: алгоритмы, код и задачи. Преподаю то, чем живу, а не пересказываю методичку.',
-    viz: <GrowthViz />,
-  },
-  {
     key: 'experience',
-    label: 'Опыт: 100 лет',
-    title: 'Опыт: 100 лет*',
-    text: '*Если мерить решёнными задачами, а не календарём. В годах скромнее, в задачах вряд ли кто рядом.',
+    label: `Опыт: ${ABOUT.teachYears} года`,
+    title: `Опыт преподавания: ${ABOUT.teachYears} года`,
+    text: 'Четыре года готовлю к ЕГЭ по информатике. Видел все типы задач и места, где обычно теряют баллы.',
     viz: <TimelineViz />,
   },
+  {
+    key: 'repetitor',
+    label: 'Стобалльный репетитор',
+    title: 'Стобалльный репетитор',
+    text: 'Не просто сдал сам. Довожу до результата других: разбираю, объясняю и доучиваю до автоматизма.',
+    viz: <DotsViz />,
+  },
 ];
-
-const DEFAULT = TOPICS.findIndex((t) => t.key === 'results');
 
 /**
  * Интерактивный «полукруг» страницы «О себе»: слева фотография, справа веер
@@ -179,46 +176,39 @@ const DEFAULT = TOPICS.findIndex((t) => t.key === 'results');
  * превращается в список с панелью под ним. Уважает prefers-reduced-motion.
  */
 export function AboutDial() {
-  const [active, setActive] = useState(DEFAULT);
+  // при загрузке выделена первая (верхняя) ветка
+  const [active, setActive] = useState(0);
   const topic = TOPICS[active];
 
   return (
     <section className={styles.section}>
       <div className={`container ${styles.inner}`}>
-        <div className={styles.head}>
-          <div>
-            <h1 className={styles.intro}>
-              Привет, я <span className={styles.introName}>{ABOUT.name}</span>.
-            </h1>
-            <p className={styles.introSub}>Выбирай заголовок, чтобы узнать подробнее.</p>
-          </div>
-          <Link href="/courses" className={`btn btn-outline btn-sm ${styles.cta}`}>
-            Смотреть курсы
-          </Link>
-        </div>
-
         <div className={styles.grid}>
           <div className={styles.photoCol}>
             <div className={styles.photoStage}>
-              <span className={styles.accentRing} aria-hidden="true" />
-              <span className={styles.accentSquare} aria-hidden="true" />
-              <div className={styles.frame}>
-                {/* SVG-заглушку оптимизатор Next не пропускает; для будущего .jpg
-                    оптимизация включится сама. Замени ABOUT.photo на свой снимок. */}
-                <Image
-                  src={ABOUT.photo}
-                  alt={`${ABOUT.name}, преподаватель информатики`}
-                  fill
-                  sizes="(max-width: 920px) 260px, 440px"
-                  priority
-                  unoptimized={ABOUT.photo.endsWith('.svg')}
-                  className={styles.photo}
-                />
-              </div>
+              <figure className={styles.frame}>
+                <div className={styles.media}>
+                  {/* SVG-заглушку оптимизатор Next не пропускает; для будущего .jpg
+                      оптимизация включится сама. Замени ABOUT.photo на свой снимок. */}
+                  <Image
+                    src={ABOUT.photo}
+                    alt={`${ABOUT.fullName}, ${ABOUT.role}`}
+                    fill
+                    sizes="(max-width: 920px) 46vw, 460px"
+                    quality={90}
+                    priority
+                    unoptimized={ABOUT.photo.endsWith('.svg')}
+                    className={styles.photo}
+                  />
+                </div>
+                <figcaption className={styles.plate}>
+                  <span className={styles.plateName}>{ABOUT.fullName}</span>
+                </figcaption>
+              </figure>
             </div>
           </div>
 
-          <div className={styles.dialCol} onMouseLeave={() => setActive(DEFAULT)}>
+          <div className={styles.dialCol}>
             <svg
               className={styles.wires}
               viewBox="0 0 100 100"

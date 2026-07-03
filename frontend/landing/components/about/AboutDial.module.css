@@ -10,6 +10,7 @@
   padding-block: clamp(12px, 2.4vh, 32px);
 }
 .inner {
+  position: relative;
   height: 100%;
   width: 100%;
   display: flex;
@@ -19,12 +20,13 @@
 
 /* Шапка страницы: заголовок + кнопка на курсы (единственный funnel) */
 .head {
-  flex: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 20px;
-  margin-bottom: clamp(10px, 2vh, 24px);
+  justify-content: flex-end;
+  margin: 0;
 }
 .intro {
   font-size: clamp(28px, 3vw, 44px);
@@ -57,7 +59,7 @@
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: 0.82fr 1.18fr;
+  grid-template-columns: auto 1fr;
   gap: clamp(24px, 3.4vw, 52px);
   align-items: stretch;
 }
@@ -68,53 +70,86 @@
   min-height: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 .photoStage {
   position: relative;
-  height: 100%;
+  flex: none;
+  height: 90%;
   max-height: 100%;
   max-width: 100%;
-  aspect-ratio: 4 / 5;
 }
 .frame {
+  --plate-h: 52px;
   position: relative;
-  width: 100%;
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: 100%;
   height: 100%;
+  margin: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-course);
   overflow: hidden;
-  background: var(--highlight);
+  background: var(--white);
   box-shadow: var(--shadow-soft);
   z-index: 1;
+}
+/* окно под родную пропорцию снимка (853×1280 = 2:3) → object-fit: cover не режет.
+   Высоту задаём явно (высота карточки минус фикс-высота плашки), ширину берёт
+   из aspect-ratio — так рамка не схлопывается и ничего не обрезается. */
+.media {
+  position: relative;
+  flex: none;
+  height: calc(100% - var(--plate-h));
+  aspect-ratio: 2 / 3;
+  background: var(--highlight);
 }
 .photo {
   object-fit: cover;
 }
-.accentRing {
-  position: absolute;
-  top: -6%;
-  right: -7%;
-  width: 42%;
-  aspect-ratio: 1 / 1;
-  border: 1px dashed rgba(47, 90, 67, 0.3);
-  border-radius: 50%;
-  animation: spin 34s linear infinite;
-  will-change: transform;
+/* Плашка-подпись: нижняя часть той же карточки, отделена 1px-линией */
+.plate {
+  flex: none;
+  height: var(--plate-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 18px;
+  border-top: 1px solid var(--border);
+  background: var(--white);
 }
-.accentSquare {
-  position: absolute;
-  left: -8px;
-  bottom: 8%;
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
-  background: var(--graphite);
-  z-index: 2;
+.plateName {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(16px, 1.5vw, 19px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
 }
-
+/* квадрат-маркер повторяет зелёные точки меток на дуге справа */
+.plateName::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--green);
+}
+.plateRole {
+  padding-left: 16px;
+  font-size: clamp(12px, 1.1vw, 13.5px);
+  font-weight: 500;
+  color: var(--muted);
+}
 /* ----- Полукруг ----- */
 .dialCol {
+  /* сдвиг дуги вправо, чтобы правый край «Ученики: 88» встал вровень с правым
+     краем шапки. Узел на 86% ширины колонки (HUB.x+RX), плюс половина ширины
+     пилюли (~72px). Правый край = 0.86·W + 72; сдвигаем на (0.14·W − 72),
+     т.е. calc(14% − 72px) — корректно при любой ширине. */
+  --dial-shift: calc(14% - 72px);
   position: relative;
   height: 100%;
   min-height: 0;
@@ -127,6 +162,7 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
+  transform: translateX(var(--dial-shift));
 }
 .arc {
   fill: none;
@@ -159,6 +195,7 @@
   margin: 0;
   padding: 0;
   pointer-events: none;
+  transform: translateX(var(--dial-shift));
 }
 .labelSlot {
   position: absolute;
@@ -248,41 +285,24 @@
   animation: fadeScale 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
 }
 
-/* ----- визуал: кольцо 100 ----- */
-.ringWrap {
-  position: relative;
-  width: clamp(104px, 12vh, 128px);
-  aspect-ratio: 1 / 1;
+/* ----- визуал: строки данных (аналитик баз данных) ----- */
+.db {
+  width: 230px;
 }
-.ring {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-.ringTrack {
-  fill: none;
-  stroke: var(--border);
-  stroke-width: 8;
-}
-.ringFill {
-  fill: none;
-  stroke: var(--green);
-  stroke-width: 8;
-  stroke-linecap: round;
-  stroke-dashoffset: 0;
-  animation: ringDraw 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.ringNum {
-  position: absolute;
-  inset: 0;
+.dbRows {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--graphite);
-  font-variant-numeric: tabular-nums;
+  flex-direction: column;
+  gap: 9px;
+}
+.dbRow {
+  height: 13px;
+  border-radius: 4px;
+  background: var(--highlight);
+  transform-origin: left center;
+  animation: growX 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dbRowOn {
+  background: var(--green);
 }
 
 /* ----- визуал: бары 88 / 58 ----- */
@@ -483,14 +503,6 @@
     transform: none;
   }
 }
-@keyframes ringDraw {
-  from {
-    stroke-dashoffset: 289;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 @keyframes growX {
   from {
     transform: scaleX(0);
@@ -517,11 +529,6 @@
     transform: scale(1);
   }
 }
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
 /* ----- адаптив: веер → список с панелью; экран остаётся монолитным ----- */
 @media (max-width: 920px) {
@@ -532,6 +539,7 @@
     max-width: calc(100vw - 2 * var(--gutter));
   }
   .head {
+    position: static;
     flex-wrap: wrap;
     align-items: center;
     gap: 10px 16px;
@@ -547,13 +555,35 @@
   }
   .photoCol {
     flex: none;
+    justify-content: center;
+  }
+  .plate {
+    height: auto;
+    padding: 8px 11px;
+  }
+  .plateName {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .plateRole {
+    display: none;
   }
   .photoStage {
     height: auto;
     width: clamp(140px, 26vh, 190px);
     max-width: 55%;
   }
+  .frame {
+    width: 100%;
+    height: auto;
+  }
+  .media {
+    flex: none;
+    width: 100%;
+    height: auto;
+  }
   .dialCol {
+    --dial-shift: 0px;
     flex: 1 1 auto;
     height: auto;
     min-height: 0;
@@ -612,13 +642,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .accentRing {
-    animation: none;
-  }
   .stageTitle,
   .stageText,
   .stageViz,
-  .ringFill,
+  .dbRow,
   .barFill,
   .dot,
   .growthBar {
