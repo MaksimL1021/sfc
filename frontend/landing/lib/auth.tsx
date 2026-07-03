@@ -15,6 +15,7 @@ import {
   type LoginInput,
   type RegisterInput,
 } from './auth-api';
+import type { AccessState } from './courses';
 import type { User } from './types';
 
 interface AuthContextValue {
@@ -24,9 +25,10 @@ interface AuthContextValue {
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => void;
-  /** Preview flag for the empty/owner course states (until a courses service exists). */
-  hasCourses: boolean;
-  setHasCourses: (value: boolean) => void;
+  /** Dev-превью доступа к купленным курсам, пока нет сервисов courses/access:
+   * 'none' — без покупок, 'active' — доступ открыт, 'expired' — доступ истёк. */
+  coursesPreview: AccessState;
+  setCoursesPreview: (value: AccessState) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -57,7 +59,7 @@ async function loadCurrentUser(): Promise<User | null> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [hasCourses, setHasCourses] = useState(false);
+  const [coursesPreview, setCoursesPreview] = useState<AccessState>('none');
 
   useEffect(() => {
     let active = true;
@@ -90,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     clearTokens();
     setUser(null);
-    setHasCourses(false);
+    setCoursesPreview('none');
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -101,10 +103,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
-      hasCourses,
-      setHasCourses,
+      coursesPreview,
+      setCoursesPreview,
     }),
-    [user, loading, login, register, logout, hasCourses],
+    [user, loading, login, register, logout, coursesPreview],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

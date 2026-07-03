@@ -15,6 +15,11 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
 }
+.empty {
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.6;
+}
 
 @media (max-width: 920px) {
   .grid {
