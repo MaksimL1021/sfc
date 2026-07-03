@@ -8,7 +8,7 @@ import { courseShape } from './morphShapes';
 
 interface CourseCardProps {
   course: Course;
-  /** Card state for the current user — the card looks identical in «Мои» and «Все». */
+  /** Card state for the current user — единственный вход состояния доступа на карточку. */
   state: CardState;
 }
 
@@ -41,32 +41,25 @@ export function CourseCard({ course, state }: CourseCardProps) {
       </div>
 
       {/* Цену на карточке не показываем (решение 03.07) — подвал только из кнопок. */}
+      {/* Слева всегда зелёная «Подробнее»; справа контурное действие: «Перейти» у владельца,
+          «Купить» у остальных (у «Скоро» — неактивная). Решение 03.07. */}
       <div className={styles.foot}>
         <div className={styles.actions}>
+          <Link href={`/courses/${course.id}`} className="btn btn-primary btn-sm">
+            Подробнее
+          </Link>
           {state === 'active' ? (
-            <>
-              <a href="#" className="btn btn-primary btn-sm">
-                Перейти
-              </a>
-              <Link href={`/courses/${course.id}`} className="btn btn-outline btn-sm">
-                Подробнее
-              </Link>
-            </>
+            <a href="#" className="btn btn-outline btn-sm">
+              Перейти
+            </a>
+          ) : state === 'soon' ? (
+            <button type="button" className="btn btn-outline btn-sm" disabled>
+              Купить
+            </button>
           ) : (
-            <>
-              <Link href={`/courses/${course.id}`} className="btn btn-primary btn-sm">
-                Подробнее
-              </Link>
-              {state === 'soon' ? (
-                <button type="button" className="btn btn-outline btn-sm" disabled>
-                  Купить
-                </button>
-              ) : (
-                <a href="#" className="btn btn-outline btn-sm">
-                  Купить
-                </a>
-              )}
-            </>
+            <a href="#" className="btn btn-outline btn-sm">
+              Купить
+            </a>
           )}
         </div>
       </div>
