@@ -1,7 +1,13 @@
 'use client';
 
 import { useAuth } from '@/lib/auth';
-import { buyState, getCourseDetail, DEFAULT_BENEFITS, type Course } from '@/lib/courses';
+import {
+  accessState,
+  buyState,
+  getCourseDetail,
+  DEFAULT_BENEFITS,
+  type Course,
+} from '@/lib/courses';
 
 import { CourseHero } from './CourseHero';
 import { CourseVideo } from './CourseVideo';
@@ -15,9 +21,8 @@ import { CoursePricing } from './CoursePricing';
  * hero / pricing / final CTA switch on the purchase state.
  */
 export function CoursePage({ course }: { course: Course }) {
-  const { isAuthed, hasCourses } = useAuth();
-  const owned = isAuthed && hasCourses && course.owned;
-  const state = buyState(course, owned);
+  const { isAuthed, coursesPreview } = useAuth();
+  const state = buyState(course, accessState(course, isAuthed, coursesPreview));
   const detail = getCourseDetail(course);
 
   return (

@@ -47,7 +47,9 @@ export interface Course {
   /** Monthly installment price in rubles. */
   priceInstallment: number;
   status: CourseStatus;
-  /** Whether the current user owns this course. */
+  /** Whether the current user ever paid for this course (разово или хотя бы один
+   * месяц). Такой курс попадает в «Мои» и остаётся там до даты закрытия,
+   * независимо от того, активен доступ или истёк. */
   owned: boolean;
   /** Access expiry for owned courses, e.g. "20.06.2027". */
   accessUntil?: string;
@@ -254,15 +256,49 @@ export function getCourseDetail(course: Course): CourseDetail {
 }
 
 /**
+ * Доступ текущего пользователя к курсу: 'none' — ни разу не платил; 'active' —
+ * доступ открыт; 'expired' — платил, но доступ закончился. Пока сервисов
+ * courses/access нет, владение берётся из мока, а активен/истёк — из
+ * dev-превью в AuthProvider (`coursesPreview`).
+ */
+export type AccessState = 'none' | 'active' | 'expired';
+
+export function accessState(course: Course, isAuthed: boolean, preview: AccessState): AccessState {
+  return isAuthed && course.owned ? preview : 'none';
+}
+
+/**
+ * Состояние карточки каталога (спека «Каталог курсов — описание», канон 02.07.2026).
+ * Карточка выглядит одинаково в «Мои» и во «Все»:
+ * - 'buy'     — цена; «Подробнее» (зел.) + «Купить» (контур);
+ * - 'soon'    — то же, но «Купить» неактивна;
+ * - 'active'  — «Доступен до ДД.ММ.ГГГГ»; «Перейти» (зел.) + «Подробнее» (контур); без цены;
+ * - 'expired' — «Доступ истёк»; цена; «Подробнее» (зел.) + «Купить» (контур).
+ */
+export type CardState = 'buy' | 'soon' | 'active' | 'expired';
+
+export function cardState(course: Course, access: AccessState): CardState {
+  if (access !== 'none') return access;
+  return course.status === 'soon' ? 'soon' : 'buy';
+}
+
+/** True once the close date has passed — the card then disappears everywhere. */
+export function isClosed(course: Course, now: Date = new Date()): boolean {
+  if (course.closesAt === undefined) return false;
+  const [day, month, year] = course.closesAt.split('.').map(Number);
+  return now > new Date(year, month - 1, day, 23, 59, 59, 999);
+}
+
+/**
  * Purchase-zone state — the ONLY thing personalised on the course page (hero /
- * pricing / final CTA switch on it). Expired access folds into 'buy' (no expiry
- * flag in the mock model yet).
+ * pricing / final CTA switch on it). Expired access folds into 'buy': отдельного
+ * «Продлить» нет, возобновление = обычная покупка.
  */
 export type BuyState = 'buy' | 'owner' | 'soon';
 
-export function buyState(course: Course, owned: boolean): BuyState {
+export function buyState(course: Course, access: AccessState): BuyState {
   if (course.status === 'soon') return 'soon';
-  return owned ? 'owner' : 'buy';
+  return access === 'active' ? 'owner' : 'buy';
 }
 
 /** Format a ruble amount as "50 000 ₽". */

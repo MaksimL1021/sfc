@@ -38,8 +38,16 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
+  gap: 16px;
   margin-top: 20px;
   min-height: 92px;
+}
+.access {
+  margin-right: auto;
+  padding-bottom: 2px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 .bandArt {
   width: 46%;
