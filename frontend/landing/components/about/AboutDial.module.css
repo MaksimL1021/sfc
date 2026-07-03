@@ -75,18 +75,24 @@
 .photoStage {
   position: relative;
   flex: none;
-  height: 90%;
-  max-height: 100%;
+  /* Ширину карточки задаём как ДЛИНУ, а не выводим из height через aspect-ratio:
+     Safari НЕ отдаёт intrinsic-ширину из aspect-ratio в auto-грид-трек / fit-content,
+     из-за чего фотоколонка схлопывалась и весь экран разъезжался (в Chromium/Яндексе
+     работало). Значение подобрано под прежний height:90% (карточка ~85.7dvh) с учётом
+     высоты шапки, padding-block и плашки — совпадает попиксельно, вид не меняется. */
+  width: calc(57dvh - 80px);
   max-width: 100%;
+  height: auto;
+  max-height: 100%;
 }
 .frame {
   --plate-h: 52px;
   position: relative;
   display: flex;
   flex-direction: column;
-  width: fit-content;
+  width: 100%;
   max-width: 100%;
-  height: 100%;
+  height: auto;
   margin: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-course);
@@ -96,12 +102,13 @@
   z-index: 1;
 }
 /* окно под родную пропорцию снимка (853×1280 = 2:3) → object-fit: cover не режет.
-   Высоту задаём явно (высота карточки минус фикс-высота плашки), ширину берёт
-   из aspect-ratio — так рамка не схлопывается и ничего не обрезается. */
+   Ширину задаём как длину (на .photoStage), высоту берём из aspect-ratio 2:3 — это
+   направление (ширина → высота) Safari считает надёжно. Раньше было наоборот (высота
+   явно, ширина из aspect-ratio) → Safari не выводил intrinsic-ширину и карточка гибла. */
 .media {
   position: relative;
   flex: none;
-  height: calc(100% - var(--plate-h));
+  width: 100%;
   aspect-ratio: 2 / 3;
   background: var(--highlight);
 }
@@ -117,7 +124,8 @@
   justify-content: center;
   padding: 0 18px;
   border-top: 1px solid var(--border);
-  background: var(--white);
+  /* тот же цвет, что и футер (Footer.module.css → .footer) */
+  background: var(--highlight);
 }
 .plateName {
   display: flex;
