@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { formatPrice, type CardState, type Course } from '@/lib/courses';
+import type { CardState, Course } from '@/lib/courses';
 
 import styles from './CourseCard.module.css';
 import { CourseMorphArt } from './CourseMorphArt';
@@ -40,28 +40,20 @@ export function CourseCard({ course, state }: CourseCardProps) {
         />
       </div>
 
+      {/* Цену на карточке не показываем (решение 03.07) — подвал только из кнопок. */}
       <div className={styles.foot}>
-        {state === 'active' ? (
-          <>
-            {/* Empty price-row spacer keeps the divider + buttons level with buy cards. */}
-            <div className={styles.info} />
-            <div className={styles.actions}>
+        <div className={styles.actions}>
+          {state === 'active' ? (
+            <>
               <a href="#" className="btn btn-primary btn-sm">
                 Перейти
               </a>
               <Link href={`/courses/${course.id}`} className="btn btn-outline btn-sm">
                 Подробнее
               </Link>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className={styles.info}>
-              <span className={styles.price}>
-                {formatPrice(course.priceFull)} / {formatPrice(course.priceInstallment)}
-              </span>
-            </div>
-            <div className={styles.actions}>
+            </>
+          ) : (
+            <>
               <Link href={`/courses/${course.id}`} className="btn btn-primary btn-sm">
                 Подробнее
               </Link>
@@ -74,9 +66,9 @@ export function CourseCard({ course, state }: CourseCardProps) {
                   Купить
                 </a>
               )}
-            </div>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </article>
   );
