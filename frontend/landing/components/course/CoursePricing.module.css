@@ -4,7 +4,9 @@
 
 .grid {
   position: relative;
-  margin-top: clamp(28px, 3.4vw, 44px);
+  /* Тот же отступ заголовка «Тарифы и оплата» от блока, что у .solo — чтобы
+     надпись стояла одинаково во всех состояниях (флагман / одно-тарифный / владелец). */
+  margin-top: clamp(12px, 1.7vw, 22px);
   display: flex;
   gap: clamp(14px, 1.4vw, 22px);
   align-items: stretch;
@@ -32,6 +34,12 @@
   min-height: clamp(300px, 28vw, 420px);
   flex-grow: 1.4;
   --price-fs: clamp(48px, 5.6vw, 82px);
+}
+/* Одиночная панель «Разовая» (не в гриде): отбиваем от заголовка тем же
+   отступом, что грид даёт двухпанельному блоку, чтобы «Тарифы и оплата» не
+   прилипали к панели. Только для standalone-случая — в гриде отступ даёт .grid. */
+.solo {
+  margin-top: clamp(12px, 1.7vw, 22px);
 }
 .alt {
   flex-grow: 1;

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { Reveal } from '@/components/common/Reveal';
-import { formatPrice, type BuyState, type Course } from '@/lib/courses';
+import { formatPrice, hasInstallment, type BuyState, type Course } from '@/lib/courses';
 
 import { CheckerFan } from './accents';
 import { PrimaryCta } from './PrimaryCta';
@@ -37,8 +37,8 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
     return (
       <section className={styles.pricing}>
         <Reveal className="container">
-          <SectionHead>Тарифы и оплата</SectionHead>
-          <div className={styles.hero}>
+          <SectionHead underline={false}>Тарифы и оплата</SectionHead>
+          <div className={`${styles.hero} ${styles.solo}`}>
             <CheckerFan pattern={course.pattern} className={styles.fanHero} />
             <div className={styles.heroInner}>
               <span className={styles.tag}>Твой доступ</span>
@@ -57,10 +57,38 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
     );
   }
 
+  // Курс без помесячной оплаты (всё, кроме флагмана «под ключ») — один тариф,
+  // поэтому переключателя нет: одна зелёная панель «Разовая» на всю ширину
+  // (тот же паттерн, что у панели владельца выше).
+  if (!hasInstallment(course)) {
+    return (
+      <section className={styles.pricing}>
+        <Reveal className="container">
+          <SectionHead underline={false}>Тарифы и оплата</SectionHead>
+          <div className={`${styles.hero} ${styles.solo}`}>
+            <CheckerFan pattern={course.pattern} className={styles.fanHero} />
+            <div className={styles.heroInner}>
+              <span className={styles.tag}>Разовая</span>
+              <div className={styles.heroPrice}>{formatPrice(course.priceFull)}</div>
+              <p className={styles.heroSub}>Один платёж, полный доступ до {course.closesAt}.</p>
+              <p className={styles.heroValue}>Никаких ежемесячных списаний и продлений.</p>
+              <div className={styles.heroAction}>
+                <PrimaryCta state={state} variant="bare" className={`btn-lg ${styles.buyBtn}`} />
+                {state === 'soon' && (
+                  <span className={styles.soonNote}>Продажи скоро откроются</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+    );
+  }
+
   return (
     <section className={styles.pricing}>
       <Reveal className="container">
-        <SectionHead>Тарифы и оплата</SectionHead>
+        <SectionHead underline={false}>Тарифы и оплата</SectionHead>
 
         <div className={gridClassName}>
           {/* Разом — active (green) on load; pointing at it re-selects it and it sticks */}
@@ -93,7 +121,9 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
             <CheckerFan pattern={course.pattern} className={styles.fanAlt} />
             <div className={styles.altInner}>
               <span className={styles.tag}>Помесячно</span>
-              <div className={styles.altPrice}>{formatPrice(course.priceInstallment)}</div>
+              {/* Сюда попадаем только при hasInstallment(course) (ранний return выше),
+                  поэтому priceInstallment гарантированно задан. */}
+              <div className={styles.altPrice}>{formatPrice(course.priceInstallment!)}</div>
               <p className={styles.altSub}>Оплата по месяцам, доступ до {course.closesAt}.</p>
               <p className={styles.altValue}>Без автосписаний, отмена в любой момент.</p>
               <div className={styles.heroAction}>
