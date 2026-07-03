@@ -11,7 +11,7 @@ import styles from './Header.module.css';
 const NAV = [
   { href: '/', label: 'Главная' },
   { href: '/courses', label: 'Курсы' },
-  { href: '/#footer', label: 'Контакты' },
+  { href: '/about', label: 'О себе' },
 ];
 
 export function Header() {

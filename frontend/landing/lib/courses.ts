@@ -65,8 +65,9 @@ export interface Course {
   pattern: CoursePattern;
   /** Full price in rubles. */
   priceFull: number;
-  /** Monthly installment price in rubles. */
-  priceInstallment: number;
+  /** Monthly installment price in rubles. Отсутствует → у курса только разовая
+   * оплата (помесячно есть лишь у флагмана «под ключ»). См. hasInstallment. */
+  priceInstallment?: number;
   status: CourseStatus;
   /** Whether the current user ever paid for this course (разово или хотя бы один
    * месяц). Такой курс попадает в «Мои» и остаётся там до даты закрытия,
@@ -213,7 +214,6 @@ export const COURSES: Course[] = [
     title: 'Курс по второй части ЕГЭ по информатике 2027',
     desc: 'Только сложные задания второй части: разбор, приёмы и много практики на каждый номер.',
     priceFull: 29000,
-    priceInstallment: 4900,
     status: 'open',
     owned: false,
     closesAt: '20.06.2027',
@@ -229,7 +229,7 @@ export const COURSES: Course[] = [
         },
         { label: 'Объём', text: 'Приёмы решения и много практики на сложные задания.' },
         { label: 'Сроки', text: 'Доступ до 20.06.2027.' },
-        { label: 'Оплата', text: 'Помесячно или разом, вручную, без автосписаний.' },
+        { label: 'Оплата', text: 'Разовая, вручную, без автосписаний.' },
       ],
       audience: [
         'Первую часть уже закрываешь, нужна вторая.',
@@ -257,7 +257,6 @@ export const COURSES: Course[] = [
     title: 'Интенсивчик перед ЕГЭ по информатике 2027',
     desc: 'Финальный рывок: повторение всех тем и отработка формата за несколько недель до экзамена.',
     priceFull: 14000,
-    priceInstallment: 4500,
     status: 'open',
     owned: false,
     closesAt: '20.06.2027',
@@ -273,7 +272,7 @@ export const COURSES: Course[] = [
         },
         { label: 'Объём', text: 'Несколько недель плотной отработки формата перед ЕГЭ.' },
         { label: 'Сроки', text: 'Доступ до 20.06.2027.' },
-        { label: 'Оплата', text: 'Помесячно или разом, вручную, без автосписаний.' },
+        { label: 'Оплата', text: 'Разовая, вручную, без автосписаний.' },
       ],
       audience: [
         'База уже есть, нужно собрать всё перед экзаменом.',
@@ -355,7 +354,15 @@ export function formatPrice(amount: number): string {
   return `${amount.toLocaleString('ru-RU')} ₽`;
 }
 
-/** Price as a bare "50 000 ₽ / 6 000 ₽" slash line (full / monthly). */
+/** Есть ли у курса помесячная оплата (только у флагмана «под ключ»). Единственная
+ * точка, по которой блок тарифов / цена решают: две опции или одна разовая. */
+export function hasInstallment(course: Course): boolean {
+  return course.priceInstallment !== undefined;
+}
+
+/** Ценовая строка: "50 000 ₽ / 6 000 ₽" при помесячной, иначе одно число "29 000 ₽". */
 export function priceSlash(course: Course): string {
-  return `${formatPrice(course.priceFull)} / ${formatPrice(course.priceInstallment)}`;
+  return hasInstallment(course)
+    ? `${formatPrice(course.priceFull)} / ${formatPrice(course.priceInstallment!)}`
+    : formatPrice(course.priceFull);
 }
