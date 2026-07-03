@@ -13,6 +13,27 @@ export interface CourseFact {
 }
 
 /**
+ * «Что получишь» point: a bold label + a single-paragraph body (`text`). A point
+ * may attach a hover/focus «?» popup (`tip`) right after a phrase inside `text`
+ * (`tipAfter`) — used for the год-курс «доступ к интенсиву» нюанс. A plain
+ * `CourseFact` is assignable here, so DEFAULT_BENEFITS stays valid.
+ */
+export interface Benefit {
+  label: string;
+  text: string;
+  /** Substring of `text` rendered bold (an uppercase emphasis word, e.g. БЕСПЛАТНЫЙ). */
+  strong?: string;
+  /** Popup shown after `tipAfter` / `labelTipAfter`. */
+  tip?: string;
+  /** Substring of `text` after which the «?» is inserted. */
+  tipAfter?: string;
+  /** Substring of `label` after which the «?» is inserted (tip in the heading). */
+  labelTipAfter?: string;
+  /** Substring of `label` painted in the accent green (played-up word). */
+  labelAccent?: string;
+}
+
+/**
  * Editorial content for the course detail page (`/courses/[id]`). This is the
  * per-course layer of the SHARED template: every course renders the same blocks,
  * only this data differs. Placeholder on launch; filled with real data later.
@@ -33,7 +54,7 @@ export interface CourseDetail {
   /** «Как проходит обучение» — механика именно этого курса. */
   how: CourseFact[];
   /** «Что получишь» — сильные пункты пользы курса (плейсхолдер, ~6 штук). */
-  benefits?: CourseFact[];
+  benefits?: Benefit[];
 }
 
 export interface Course {
@@ -85,7 +106,7 @@ export const DEFAULT_DETAIL: CourseDetail = {
 };
 
 /** Placeholder «Что получишь» points, ШАД-style — used until per-course benefits exist. */
-export const DEFAULT_BENEFITS: CourseFact[] = [
+export const DEFAULT_BENEFITS: Benefit[] = [
   {
     label: 'Высокий балл',
     text: 'Доводим до результата: разбираем все типы заданий и практикуем до автоматизма.',
@@ -155,6 +176,34 @@ export const COURSES: Course[] = [
         },
         { label: 'Поддержка', text: 'Есть куда задать вопрос: чат с куратором по курсу.' },
         { label: 'Ритм', text: 'Регулярный график занятий до самого экзамена.' },
+      ],
+      benefits: [
+        {
+          label: 'Всё для подготовки',
+          text: 'Весь материал курса собран в одном месте, от теории до практики.',
+        },
+        {
+          label: 'Python с нуля',
+          text: 'Полный доступ к изучению Python с нуля. Помогает не только новичкам, но и опытным ребятам.',
+        },
+        {
+          label: 'Разбор всех официальных вариантов',
+          text: 'Видишь, как решаются актуальные задания твоего года, и понимаешь, что тебя ждёт.',
+        },
+        {
+          label: 'Бесплатный интенсив',
+          labelTipAfter: 'интенсив',
+          text: 'Мощное повторение перед ЕГЭ, освежаешь всё самое важное на финишной прямой.',
+          tip: 'Если платишь разом, доступ к интенсиву открывается сразу. Если помесячно, он появляется после 5 оплаченных месяцев.',
+        },
+        {
+          label: 'Разбор Дальнего Востока',
+          text: 'Пока ты собираешься утром, задачи Дальнего Востока разбираются вживую. Файл с решениями растёт на глазах, а через пару часов ты встретишь почти те же задачи на экзамене.',
+        },
+        {
+          label: 'Уверенность в результатах',
+          text: 'К концу подготовки ты готов настолько, что идёшь на ЕГЭ без страха и сомнений.',
+        },
       ],
     },
   },
