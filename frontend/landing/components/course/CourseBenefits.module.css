@@ -36,11 +36,27 @@
   color: var(--graphite);
   margin-bottom: 10px;
 }
+/* number (00, 01 …) as part of the subheading line, in the site green */
+.num {
+  margin-right: clamp(7px, 0.9vw, 12px);
+  color: var(--green);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* played-up word inside a heading (e.g. «Бесплатный»), in the site green */
+.accentWord {
+  color: var(--green);
+}
 .desc {
   color: var(--muted-3);
   line-height: 1.55;
   font-size: clamp(15px, 1.2vw, 17px);
   max-width: 42ch;
+}
+/* Emphasis word inside a description (e.g. БЕСПЛАТНЫЙ / СРАЗУ) */
+.em {
+  font-weight: 700;
+  color: var(--graphite);
 }
 
 @media (max-width: 900px) {
