@@ -93,25 +93,94 @@ function DotsViz() {
   );
 }
 
-function GrowthViz() {
-  const heights = [38, 62, 100];
-  const caps = ['математика', 'статистика', 'код'];
+interface Award {
+  /** Ранг словами (зелёный акцент): «Топ-1», «В тройке лучших». */
+  highlight: string;
+  label: string;
+  source: string;
+  /** Ссылка на источник рейтинга (если есть). */
+  href?: string;
+}
+
+/** Достижения вуза в независимых рейтингах (для вкладки «Студент НИУ ВШЭ»). */
+const HSE_AWARDS: readonly Award[] = [
+  {
+    highlight: 'Топ-1',
+    label: 'в рейтинге вузов России',
+    source: 'Forbes Education, 2026',
+    href: 'https://www.forbes.ru/education/558183-forbes-opublikoval-rejting-lucsih-universitetov-rossii-2026',
+  },
+  {
+    highlight: 'Топ-1',
+    label: 'по мнению работодателей',
+    source: 'Forbes Education, 2026',
+    href: 'https://www.hse.ru/news/edu/1163207808.html',
+  },
+  {
+    highlight: 'В тройке лучших',
+    label: 'по направлению IT',
+    source: 'RAEX, 2026',
+    href: 'https://ict.moscow/analytics/mfti-mgu-im-m-v-lomonosova-i-niu-vshe-vozglavili-predmetnyi-reiting-vuzov-2026-goda-po-napravleniiu-it/',
+  },
+];
+
+function AwardsViz({ items }: { items: readonly Award[] }) {
   return (
-    <div className={styles.growth}>
-      <div className={styles.growthBars} aria-hidden="true">
-        {heights.map((h, i) => (
-          <span
-            key={caps[i]}
-            className={styles.growthBar}
-            style={{ height: `${h}%`, animationDelay: `${i * 0.1}s` }}
-          />
+    <div className={styles.awardsWrap}>
+      <ul className={styles.awards}>
+        {items.map((a, i) => (
+        <li
+          key={a.label}
+          className={styles.award}
+          style={{ animationDelay: `${0.12 + i * 0.13}s` }}
+        >
+          <span className={styles.awardDot} aria-hidden="true" />
+          <span className={styles.awardBody}>
+            <span className={styles.awardLabel}>
+              <b className={styles.awardHighlight}>{a.highlight}</b> {a.label}
+            </span>
+            {a.href ? (
+              <a
+                className={styles.awardSource}
+                href={a.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {a.source}
+                <span className={styles.awardArrow} aria-hidden="true">
+                  ↗
+                </span>
+              </a>
+            ) : (
+              <span className={styles.awardSourceText}>{a.source}</span>
+            )}
+          </span>
+        </li>
         ))}
-      </div>
-      <div className={styles.growthCaps}>
-        {caps.map((c) => (
-          <span key={c}>{c}</span>
-        ))}
-      </div>
+      </ul>
+      <a
+        className={styles.credential}
+        href="https://www.hse.ru"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img
+          className={styles.credentialLogo}
+          src="/about/hse_logo.png"
+          alt="НИУ ВШЭ"
+          width={44}
+          height={44}
+        />
+        <span className={styles.credentialText}>
+          <span className={styles.credentialCap}>Официальный сайт вуза</span>
+          <span className={styles.credentialLink}>
+            hse.ru
+            <span className={styles.awardArrow} aria-hidden="true">
+              ↗
+            </span>
+          </span>
+        </span>
+      </a>
     </div>
   );
 }
@@ -134,9 +203,9 @@ const TOPICS: Topic[] = [
   {
     key: 'hse',
     label: `Студент ${ABOUT.university}`,
-    title: `Студент ${ABOUT.university}, ${ABOUT.faculty}`,
-    text: 'Факультет экономических наук: высшая математика, статистика и анализ данных каждый день. Информатику держу в тонусе постоянно.',
-    viz: <GrowthViz />,
+    title: `Студент ${ABOUT.university}`,
+    text: '',
+    viz: <AwardsViz items={HSE_AWARDS} />,
   },
   {
     key: 'analyst',
@@ -257,7 +326,9 @@ export function AboutDial() {
             <div className={styles.stage} aria-live="polite">
               <div className={styles.stageInner} key={topic.key}>
                 <h2 className={styles.stageTitle}>{topic.title}</h2>
-                <p className={styles.stageText}>{topic.text}</p>
+                {topic.text && (
+                  <p className={styles.stageText}>{topic.text}</p>
+                )}
                 <div className={styles.stageViz}>{topic.viz}</div>
               </div>
             </div>
