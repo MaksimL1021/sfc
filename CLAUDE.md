@@ -69,8 +69,10 @@ cd frontend/landing && npm install && npm run dev      # :3000, /api прокс�
 ## Скиллы (Claude Code)
 
 Скиллы вызываются автоматически под задачу или вручную через `/<имя>`. «Включить» их насовсем
-нельзя — этот список и есть способ держать нужные на виду. Ниже — те, что установлены у автора
-(`~/.claude/skills`) и реально использовались при макетах/лендинге, отфильтрованные под наш стек.
+нельзя — этот список и есть способ держать нужные на виду. Источника два, и оба доступны БЕЗ
+установки: кастомные скиллы автора (`~/.claude/skills`, 19 шт.) и скиллы, идущие бандлом с самим
+Claude Code (`example-skills:*`, `document-skills:*`, `dataviz`, `artifact-design`, `deep-research`,
+`claude-api` + встроенные команды). Ниже — весь доступный набор, отфильтрованный под наш стек.
 
 **Фронт и вёрстка**
 
@@ -82,6 +84,9 @@ cd frontend/landing && npm install && npm run dev      # :3000, /api прокс�
 - `css-native` — чистый CSS, 12 принципов анимации; без JS-библиотек.
 - `accessibility` — WCAG 2.2, клавиатура, скринридеры; прогнать перед сдачей экрана.
 - `svg-illustration` — SVG-узоры/диаграммы (наши дизер-узоры `CourseArt` и геом-акцент — отсюда).
+- `example-skills:webapp-testing` — Playwright: гоняем локальный фронт, скриншоты, логи браузера,
+  проверка UI. Пара к `/verify` и `/run`. Помни: Safari-баг из «Граблей» (`morse.svg`) в
+  headless-WebKit НЕ воспроизводится — визуальную регрессию по нему проверяй в живом Safari.
 
 **Дизайн и макеты (Figma)**
 
@@ -91,23 +96,56 @@ cd frontend/landing && npm install && npm run dev      # :3000, /api прокс�
 - `figma-generate-library` — дизайн-система/токены/компоненты в Figma.
 - `figma-code-connect` — маппинг Figma-компонентов на наши React-компоненты (`.figma.ts`).
 - `figma-generate-diagram` / `figma-use-figjam` / `figma-use-slides` — диаграммы, FigJam, Slides.
+- `artifact-design` — гайд по дизайну claude.ai-артефактов; если нужно показать макет/анализ
+  страницей на claude.ai. Боевые макеты — по-прежнему self-contained `.html` вне репо.
 
   Спеки и ТЗ — всё равно в Confluence (Atlassian MCP), макеты — в `SOS/макеты страниц`.
+
+**Документы, данные, контент** (в сессии, ставить не надо)
+
+- `document-skills:docx` / `:pdf` / `:xlsx` / `:pptx` — читать/делать Word / PDF / Excel / PowerPoint
+  (выгрузки спек, отчёты, таблицы). ТЗ живёт в Confluence — используем редко, точечно.
+- `dataviz` — графики/дашборды/KPI; пригодится, когда появятся прогресс и аналитика ученика.
+- `example-skills:doc-coauthoring` — со-написание доков/спек/ADR; как раз чтобы завести
+  `CONTEXT.md` + `docs/adr/`, которых требует `improve-codebase-architecture`.
 
 **Архитектура и утилиты**
 
 - `improve-codebase-architecture` — поиск точек рефакторинга (нужны `CONTEXT.md` + `docs/adr/`).
 - `find-skills` — найти/поставить новый скилл, когда нужного нет.
-- Встроенные команды (доступны всегда): `/code-review`, `/simplify`, `/verify`, `/run`,
-  `/security-review`, `/init`.
+- `example-skills:skill-creator` — собрать свой скилл, если нужного нет: например, отдельный
+  бэкенд-скилл под наши FastAPI-слои (сейчас его нет — см. ниже).
+- `example-skills:mcp-builder` — если понадобится свой MCP-сервер (сейчас используем чужой,
+  Atlassian). Пока не требуется.
+- `deep-research` — многосорсный веб-ресёрч с проверкой фактов (формат ЕГЭ, конкуренты). Общая
+  утилита, к коду напрямую не про.
+- Встроенные команды (доступны всегда):
+  - `/code-review` — ревью рабочего диффа; `/review` — ревью GitHub-PR (у нас PR-флоу,
+    `origin` = `lun1a40/SFC_ARTEM`); `/simplify`, `/security-review` — чистка и безопасность.
+  - `/verify`, `/run` — прогнать/поднять приложение и убедиться, что правка работает вживую.
+  - `/init` — (пере)генерация этого CLAUDE.md.
+  - `/loop`, `/schedule` — повтор задачи по интервалу / cron-агенты.
+  - `/update-config` — правки `settings.json`, хуки, permissions; `/fewer-permission-prompts` —
+    срезать частые permission-запросы; `/keybindings-help` — хоткеи.
 
 **Не подключать в этом проекте**
 
 - `tailwind-css` — у нас CSS Modules, НЕ Tailwind (см. «Конвенции» и грабли про prettier-плагин).
+- `example-skills:web-artifacts-builder` — React + Tailwind + shadcn, конфликтует с нашим
+  CSS-Modules-стеком (и это про claude.ai-артефакты, не про репо).
 - `figma-swiftui` — нет iOS/Swift.
+- `example-skills:brand-guidelines` — бренд Anthropic; у нас своя дизайн-система (egesosite.ru /
+  ШАД), а «SFC» намеренно без визуального бренда.
+- `example-skills:theme-factory` — темы для артефактов/слайдов, к сайту не про.
+- `example-skills:canvas-design` / `:algorithmic-art` / `:slack-gif-creator` — постеры и PNG-арт,
+  генеративка p5.js, Slack-гифки; наши узоры делает `svg-illustration` + `CourseArt`.
+- `example-skills:internal-comms` — внутренние коммуникации компании, не про этот репо.
+- `claude-api` — справочник по Claude API; нужен, только если добавим AI-фичи (автопроверка и
+  т.п.). Пока нет.
 
 Бэкенд (FastAPI/Python) отдельного скилла не имеет — работаем по «Конвенциям» (слои `router →
-service → repository → model`, ruff + mypy, схемы из `sfc_schemas`).
+service → repository → model`, ruff + mypy, схемы из `sfc_schemas`). Если понадобится — можно
+собрать свой через `example-skills:skill-creator`.
 
 ## Дизайн-система
 
