@@ -12,6 +12,7 @@ const NAV = [
   { href: '/', label: 'Главная' },
   { href: '/courses', label: 'Курсы' },
   { href: '/about', label: 'О себе' },
+  { href: '/reviews', label: 'Отзывы' },
 ];
 
 export function Header() {

@@ -204,7 +204,7 @@ const TOPICS: Topic[] = [
     key: 'hse',
     label: `Студент ${ABOUT.university}`,
     title: `Студент ${ABOUT.university}`,
-    text: '',
+    text: 'Позиции ВШЭ в ведущих рейтингах:',
     viz: <AwardsViz items={HSE_AWARDS} />,
   },
   {
