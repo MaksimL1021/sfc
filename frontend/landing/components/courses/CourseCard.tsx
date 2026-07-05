@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import type { CardState, Course } from '@/lib/courses';
+import { hasInstallment, type CardState, type Course } from '@/lib/courses';
 
 import styles from './CourseCard.module.css';
 import { CourseMorphArt } from './CourseMorphArt';
@@ -57,8 +57,9 @@ export function CourseCard({ course, state }: CourseCardProps) {
               Купить
             </button>
           ) : (
+            // Истёкший доступ к помесячному флагману → «Продлить»; в остальных случаях «Купить».
             <a href="#" className="btn btn-outline btn-sm">
-              Купить
+              {state === 'expired' && hasInstallment(course) ? 'Продлить' : 'Купить'}
             </a>
           )}
         </div>
