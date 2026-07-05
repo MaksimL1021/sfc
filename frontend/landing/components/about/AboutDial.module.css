@@ -417,7 +417,7 @@
   border-radius: 4px;
   background: var(--highlight);
   transform-origin: left center;
-  animation: growX 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: growX 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .dbRowOn {
   background: var(--green);
@@ -451,7 +451,7 @@
   height: 100%;
   border-radius: var(--radius-pill);
   transform-origin: left center;
-  animation: growX 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: growX 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .barMine {
   background: var(--green);
@@ -488,7 +488,7 @@
   aspect-ratio: 1 / 1;
   border-radius: 3px;
   background: var(--green);
-  animation: pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pop 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .dotFaded {
   background: rgba(47, 90, 67, 0.32);

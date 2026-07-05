@@ -40,7 +40,7 @@ function DbViz() {
           <span
             key={i}
             className={`${styles.dbRow} ${on.has(i) ? styles.dbRowOn : ''}`}
-            style={{ width: `${w}%`, animationDelay: `${i * 0.06}s` }}
+            style={{ width: `${w}%`, animationDelay: `${0.12 + i * 0.065}s` }}
           />
         ))}
       </div>
@@ -62,7 +62,7 @@ function BarsViz() {
           <span className={styles.barTrack}>
             <span
               className={`${styles.barFill} ${row.tone}`}
-              style={{ width: `${row.value}%`, animationDelay: `${0.1 + i * 0.12}s` }}
+              style={{ width: `${row.value}%`, animationDelay: `${0.12 + i * 0.13}s` }}
             />
           </span>
           <b className={styles.barVal}>{row.value}</b>
@@ -84,7 +84,7 @@ function DotsViz() {
           <span
             key={i}
             className={`${styles.dot} ${faded.has(i) ? styles.dotFaded : ''}`}
-            style={{ animationDelay: `${i * 0.03}s` }}
+            style={{ animationDelay: `${0.12 + i * 0.015}s` }}
           />
         ))}
       </div>
