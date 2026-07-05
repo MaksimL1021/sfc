@@ -278,7 +278,7 @@
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--graphite);
-  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .stageText {
   margin-top: 12px;
@@ -286,11 +286,121 @@
   font-size: 15.5px;
   line-height: 1.6;
   max-width: 34ch;
-  animation: slideIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  animation: slideIn 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.awardsWrap {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: 42ch;
+}
+.awards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+.award {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 13px;
+  animation: slideIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.awardDot {
+  width: 7px;
+  height: 7px;
+  margin-top: 7px;
+  border-radius: 2px;
+  background: var(--green);
+}
+.awardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.awardLabel {
+  font-size: 15.5px;
+  color: var(--graphite);
+  line-height: 1.3;
+}
+.awardHighlight {
+  font-weight: 700;
+  color: var(--green);
+}
+.awardSource,
+.awardSourceText {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.awardSource {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+.awardSource:hover,
+.awardSource:focus-visible {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.awardArrow {
+  font-size: 11px;
+  transition: transform 0.18s ease;
+}
+.awardSource:hover .awardArrow,
+.awardSource:focus-visible .awardArrow {
+  transform: translate(1px, -1px);
+}
+.credential {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+}
+.credentialLogo {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.credentialText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.credentialCap {
+  font-size: 12px;
+  color: var(--muted);
+}
+.credentialLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--graphite);
+  transition: color 0.18s ease;
+}
+.credential:hover .credentialLink,
+.credential:focus-visible .credentialLink {
+  color: var(--green);
+}
+.credential:hover .credentialLink .awardArrow,
+.credential:focus-visible .credentialLink .awardArrow {
+  transform: translate(1px, -1px);
 }
 .stageViz {
   margin-top: clamp(16px, 2.2vh, 28px);
-  animation: fadeScale 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+  animation: fadeScale 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
 }
 
 /* ----- визуал: строки данных (аналитик баз данных) ----- */
@@ -307,7 +417,7 @@
   border-radius: 4px;
   background: var(--highlight);
   transform-origin: left center;
-  animation: growX 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: growX 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .dbRowOn {
   background: var(--green);
@@ -341,7 +451,7 @@
   height: 100%;
   border-radius: var(--radius-pill);
   transform-origin: left center;
-  animation: growX 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: growX 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .barMine {
   background: var(--green);
@@ -378,7 +488,7 @@
   aspect-ratio: 1 / 1;
   border-radius: 3px;
   background: var(--green);
-  animation: pop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pop 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .dotFaded {
   background: rgba(47, 90, 67, 0.32);
@@ -390,40 +500,6 @@
 }
 
 /* ----- визуал: рост (вуз) ----- */
-.growth {
-  width: 190px;
-}
-.growthBars {
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  height: clamp(84px, 12vh, 108px);
-}
-.growthBar {
-  flex: 1;
-  background: var(--green);
-  border-radius: 6px 6px 0 0;
-  transform-origin: bottom center;
-  animation: growY 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.growthBar:nth-child(1) {
-  background: rgba(47, 90, 67, 0.4);
-}
-.growthBar:nth-child(2) {
-  background: rgba(47, 90, 67, 0.7);
-}
-.growthCaps {
-  display: flex;
-  gap: 14px;
-  margin-top: 9px;
-}
-.growthCaps span {
-  flex: 1;
-  text-align: center;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--muted-3);
-}
 
 /* ----- визуал: таймлайн опыта ----- */
 .timeline {
@@ -517,14 +593,6 @@
   }
   to {
     transform: scaleX(1);
-  }
-}
-@keyframes growY {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
   }
 }
 @keyframes pop {
@@ -656,7 +724,7 @@
   .dbRow,
   .barFill,
   .dot,
-  .growthBar {
+  .award {
     animation: none;
   }
   .label,
