@@ -28,7 +28,21 @@ export function CourseCard({ course, state }: CourseCardProps) {
 
   return (
     <article className={`${styles.card} morph-host`}>
+      <span className={styles.strip} aria-hidden="true" />
       <h3 className={styles.title}>{course.title}</h3>
+      <span className={styles.year}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.yearIcon}>
+          <path
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M7 3v3m10-3v3M4 8.5h16M5.5 5h13A1.5 1.5 0 0 1 20 6.5v12A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5Z"
+          />
+        </svg>
+        2026/2027
+      </span>
       <p className={styles.desc}>{course.desc}</p>
 
       <div className={styles.band}>

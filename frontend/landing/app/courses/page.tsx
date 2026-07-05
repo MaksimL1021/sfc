@@ -46,7 +46,7 @@ export default function CoursesPage() {
 
   return (
     <section className={styles.allCourses}>
-      <div className="container">
+      <div className={styles.wide}>
         <div className={styles.grid}>
           {catalogue.map((course) => (
             <CourseCard key={course.id} course={course} state={stateOf(course)} />
