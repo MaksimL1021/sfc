@@ -95,10 +95,10 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
           <div className={styles.hero} onPointerEnter={() => setActive('hero')}>
             <CheckerFan pattern={course.pattern} className={styles.fanHero} />
             <div className={styles.heroInner}>
-              <span className={styles.tag}>Разом</span>
+              <span className={styles.tag}>Единоразово</span>
               <div className={styles.heroPrice}>{formatPrice(course.priceFull)}</div>
-              <p className={styles.heroSub}>Один платёж, полный доступ до {course.closesAt}.</p>
-              <p className={styles.heroValue}>Никаких ежемесячных списаний и продлений.</p>
+              <p className={styles.heroSub}>Полный доступ до {course.closesAt}</p>
+              <p className={styles.heroValue}>Без автосписаний, оплата вручную</p>
               <div className={styles.heroAction}>
                 <PrimaryCta state={state} variant="bare" className={`btn-lg ${styles.buyBtn}`} />
                 {state === 'soon' && (
@@ -124,8 +124,8 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
               {/* Сюда попадаем только при hasInstallment(course) (ранний return выше),
                   поэтому priceInstallment гарантированно задан. */}
               <div className={styles.altPrice}>{formatPrice(course.priceInstallment!)}</div>
-              <p className={styles.altSub}>Оплата по месяцам, доступ до {course.closesAt}.</p>
-              <p className={styles.altValue}>Без автосписаний, отмена в любой момент.</p>
+              <p className={styles.altSub}>Доступ на 1 месяц</p>
+              <p className={styles.altValue}>Без автосписаний, оплата вручную</p>
               <div className={styles.heroAction}>
                 <PrimaryCta state={state} variant="bare" className={`btn-lg ${styles.buyBtn}`} />
               </div>
