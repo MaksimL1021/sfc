@@ -36,6 +36,11 @@
   max-width: 520px;
   height: auto;
 }
+/* The nested-squares accent carries 27 labels → render it larger so the inner
+   rings and small numbers stay legible. */
+.artNest {
+  max-width: 660px;
+}
 
 @media (max-width: 920px) {
   .grid {
@@ -48,5 +53,8 @@
   }
   .art {
     max-width: 300px;
+  }
+  .artNest {
+    max-width: 380px;
   }
 }
