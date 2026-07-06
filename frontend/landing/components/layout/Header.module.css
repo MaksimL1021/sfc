@@ -81,19 +81,51 @@
 .login:hover {
   color: var(--green);
 }
-.logout {
-  border: none;
-  background: transparent;
-  font-family: inherit;
-  font-size: 16px;
+/* Залогиненное состояние — одна пилюля «Профиль» с аватаром-инициалом. */
+.profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 7px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 15px;
   font-weight: 500;
-  color: var(--muted);
-  cursor: pointer;
-  padding: 0;
-  transition: color 0.18s;
+  color: var(--graphite);
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    color 0.18s;
 }
-.logout:hover {
+.profile:hover {
+  border-color: var(--green);
   color: var(--green);
+}
+.profileName {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+}
+.avatar svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.profileActive {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--green-tint);
 }
 
 @media (max-width: 920px) {

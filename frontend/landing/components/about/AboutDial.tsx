@@ -1,7 +1,6 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import { ABOUT } from './aboutData';
@@ -30,22 +29,22 @@ interface Topic {
 
 /* ----- визуалы тем (в фирменном стиле: 1px-линии, green/graphite, дизер) ----- */
 
-function RingViz() {
-  const R = 46;
-  const C = 2 * Math.PI * R;
+function DbViz() {
+  // мини-«таблица данных»: строки-записи, подсвечена выборка
+  const widths = [92, 68, 84, 58, 76];
+  const on = new Set([1, 3]);
   return (
-    <div className={styles.ringWrap}>
-      <svg viewBox="0 0 120 120" className={styles.ring} aria-hidden="true">
-        <circle cx="60" cy="60" r={R} className={styles.ringTrack} />
-        <circle
-          cx="60"
-          cy="60"
-          r={R}
-          className={styles.ringFill}
-          style={{ strokeDasharray: C } as CSSProperties}
-        />
-      </svg>
-      <div className={styles.ringNum}>100</div>
+    <div className={styles.db} aria-hidden="true">
+      <div className={styles.dbRows}>
+        {widths.map((w, i) => (
+          <span
+            key={i}
+            className={`${styles.dbRow} ${on.has(i) ? styles.dbRowOn : ''}`}
+            style={{ width: `${w}%`, animationDelay: `${0.12 + i * 0.065}s` }}
+          />
+        ))}
+      </div>
+      <p className={styles.vizNote}>выборки на реальных данных</p>
     </div>
   );
 }
@@ -63,7 +62,7 @@ function BarsViz() {
           <span className={styles.barTrack}>
             <span
               className={`${styles.barFill} ${row.tone}`}
-              style={{ width: `${row.value}%`, animationDelay: `${0.1 + i * 0.12}s` }}
+              style={{ width: `${row.value}%`, animationDelay: `${0.12 + i * 0.13}s` }}
             />
           </span>
           <b className={styles.barVal}>{row.value}</b>
@@ -85,7 +84,7 @@ function DotsViz() {
           <span
             key={i}
             className={`${styles.dot} ${faded.has(i) ? styles.dotFaded : ''}`}
-            style={{ animationDelay: `${i * 0.03}s` }}
+            style={{ animationDelay: `${0.12 + i * 0.015}s` }}
           />
         ))}
       </div>
@@ -94,25 +93,94 @@ function DotsViz() {
   );
 }
 
-function GrowthViz() {
-  const heights = [38, 62, 100];
-  const caps = ['алгоритмы', 'код', 'математика'];
+interface Award {
+  /** Ранг словами (зелёный акцент): «Топ-1», «В тройке лучших». */
+  highlight: string;
+  label: string;
+  source: string;
+  /** Ссылка на источник рейтинга (если есть). */
+  href?: string;
+}
+
+/** Достижения вуза в независимых рейтингах (для вкладки «Студент НИУ ВШЭ»). */
+const HSE_AWARDS: readonly Award[] = [
+  {
+    highlight: 'Топ-1',
+    label: 'в рейтинге вузов России',
+    source: 'Forbes Education, 2026',
+    href: 'https://www.forbes.ru/education/558183-forbes-opublikoval-rejting-lucsih-universitetov-rossii-2026',
+  },
+  {
+    highlight: 'Топ-1',
+    label: 'по мнению работодателей',
+    source: 'Forbes Education, 2026',
+    href: 'https://www.hse.ru/news/edu/1163207808.html',
+  },
+  {
+    highlight: 'В тройке лучших',
+    label: 'по направлению IT',
+    source: 'RAEX, 2026',
+    href: 'https://ict.moscow/analytics/mfti-mgu-im-m-v-lomonosova-i-niu-vshe-vozglavili-predmetnyi-reiting-vuzov-2026-goda-po-napravleniiu-it/',
+  },
+];
+
+function AwardsViz({ items }: { items: readonly Award[] }) {
   return (
-    <div className={styles.growth}>
-      <div className={styles.growthBars} aria-hidden="true">
-        {heights.map((h, i) => (
-          <span
-            key={caps[i]}
-            className={styles.growthBar}
-            style={{ height: `${h}%`, animationDelay: `${i * 0.1}s` }}
-          />
+    <div className={styles.awardsWrap}>
+      <ul className={styles.awards}>
+        {items.map((a, i) => (
+        <li
+          key={a.label}
+          className={styles.award}
+          style={{ animationDelay: `${0.12 + i * 0.13}s` }}
+        >
+          <span className={styles.awardDot} aria-hidden="true" />
+          <span className={styles.awardBody}>
+            <span className={styles.awardLabel}>
+              <b className={styles.awardHighlight}>{a.highlight}</b> {a.label}
+            </span>
+            {a.href ? (
+              <a
+                className={styles.awardSource}
+                href={a.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {a.source}
+                <span className={styles.awardArrow} aria-hidden="true">
+                  ↗
+                </span>
+              </a>
+            ) : (
+              <span className={styles.awardSourceText}>{a.source}</span>
+            )}
+          </span>
+        </li>
         ))}
-      </div>
-      <div className={styles.growthCaps}>
-        {caps.map((c) => (
-          <span key={c}>{c}</span>
-        ))}
-      </div>
+      </ul>
+      <a
+        className={styles.credential}
+        href="https://www.hse.ru"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img
+          className={styles.credentialLogo}
+          src="/about/hse_logo.png"
+          alt="НИУ ВШЭ"
+          width={44}
+          height={44}
+        />
+        <span className={styles.credentialText}>
+          <span className={styles.credentialCap}>Официальный сайт вуза</span>
+          <span className={styles.credentialLink}>
+            hse.ru
+            <span className={styles.awardArrow} aria-hidden="true">
+              ↗
+            </span>
+          </span>
+        </span>
+      </a>
     </div>
   );
 }
@@ -120,7 +188,7 @@ function GrowthViz() {
 function TimelineViz() {
   return (
     <div className={styles.timeline} aria-hidden="true">
-      <div className={styles.tlBig}>100 лет*</div>
+      <div className={styles.tlBig}>{ABOUT.teachYears} года</div>
       <div className={styles.tlTrack}>
         <span className={styles.tlSolid} />
         <span className={styles.tlDashed} />
@@ -133,18 +201,18 @@ function TimelineViz() {
 
 const TOPICS: Topic[] = [
   {
-    key: 'repetitor',
-    label: 'Стобалльный репетитор',
-    title: 'Стобалльный репетитор',
-    text: 'Не просто сдал сам. Довожу до результата других: разбираю, объясняю и доучиваю до автоматизма.',
-    viz: <DotsViz />,
+    key: 'hse',
+    label: `Студент ${ABOUT.university}`,
+    title: `Студент ${ABOUT.university}`,
+    text: 'Позиции ВШЭ в ведущих рейтингах:',
+    viz: <AwardsViz items={HSE_AWARDS} />,
   },
   {
-    key: 'hundred',
-    label: '100 на ЕГЭ',
-    title: 'Сдал ЕГЭ на 100',
-    text: 'Максимум по информатике. Знаю экзамен изнутри: структуру, критерии и места, где обычно теряют баллы.',
-    viz: <RingViz />,
+    key: 'analyst',
+    label: 'Аналитик баз данных',
+    title: 'Аналитик баз данных',
+    text: 'Работал в кадровом агентстве: SQL, выборки, реальные данные. Информатика для меня не теория, а рабочий инструмент.',
+    viz: <DbViz />,
   },
   {
     key: 'results',
@@ -154,22 +222,20 @@ const TOPICS: Topic[] = [
     viz: <BarsViz />,
   },
   {
-    key: 'vuz',
-    label: 'Учусь в вузе',
-    title: 'Студент IT-направления',
-    text: 'Каждый день внутри предмета: алгоритмы, код и задачи. Преподаю то, чем живу, а не пересказываю методичку.',
-    viz: <GrowthViz />,
-  },
-  {
     key: 'experience',
-    label: 'Опыт: 100 лет',
-    title: 'Опыт: 100 лет*',
-    text: '*Если мерить решёнными задачами, а не календарём. В годах скромнее, в задачах вряд ли кто рядом.',
+    label: `Опыт: ${ABOUT.teachYears} года`,
+    title: `Опыт преподавания: ${ABOUT.teachYears} года`,
+    text: 'Четыре года готовлю к ЕГЭ по информатике. Видел все типы задач и места, где обычно теряют баллы.',
     viz: <TimelineViz />,
   },
+  {
+    key: 'repetitor',
+    label: 'Стобалльный репетитор',
+    title: 'Стобалльный репетитор',
+    text: 'Не просто сдал сам. Довожу до результата других: разбираю, объясняю и доучиваю до автоматизма.',
+    viz: <DotsViz />,
+  },
 ];
-
-const DEFAULT = TOPICS.findIndex((t) => t.key === 'results');
 
 /**
  * Интерактивный «полукруг» страницы «О себе»: слева фотография, справа веер
@@ -179,46 +245,39 @@ const DEFAULT = TOPICS.findIndex((t) => t.key === 'results');
  * превращается в список с панелью под ним. Уважает prefers-reduced-motion.
  */
 export function AboutDial() {
-  const [active, setActive] = useState(DEFAULT);
+  // при загрузке выделена первая (верхняя) ветка
+  const [active, setActive] = useState(0);
   const topic = TOPICS[active];
 
   return (
     <section className={styles.section}>
       <div className={`container ${styles.inner}`}>
-        <div className={styles.head}>
-          <div>
-            <h1 className={styles.intro}>
-              Привет, я <span className={styles.introName}>{ABOUT.name}</span>.
-            </h1>
-            <p className={styles.introSub}>Выбирай заголовок, чтобы узнать подробнее.</p>
-          </div>
-          <Link href="/courses" className={`btn btn-outline btn-sm ${styles.cta}`}>
-            Смотреть курсы
-          </Link>
-        </div>
-
         <div className={styles.grid}>
           <div className={styles.photoCol}>
             <div className={styles.photoStage}>
-              <span className={styles.accentRing} aria-hidden="true" />
-              <span className={styles.accentSquare} aria-hidden="true" />
-              <div className={styles.frame}>
-                {/* SVG-заглушку оптимизатор Next не пропускает; для будущего .jpg
-                    оптимизация включится сама. Замени ABOUT.photo на свой снимок. */}
-                <Image
-                  src={ABOUT.photo}
-                  alt={`${ABOUT.name}, преподаватель информатики`}
-                  fill
-                  sizes="(max-width: 920px) 260px, 440px"
-                  priority
-                  unoptimized={ABOUT.photo.endsWith('.svg')}
-                  className={styles.photo}
-                />
-              </div>
+              <figure className={styles.frame}>
+                <div className={styles.media}>
+                  {/* SVG-заглушку оптимизатор Next не пропускает; для будущего .jpg
+                      оптимизация включится сама. Замени ABOUT.photo на свой снимок. */}
+                  <Image
+                    src={ABOUT.photo}
+                    alt={`${ABOUT.fullName}, ${ABOUT.role}`}
+                    fill
+                    sizes="(max-width: 920px) 46vw, 460px"
+                    quality={90}
+                    priority
+                    unoptimized={ABOUT.photo.endsWith('.svg')}
+                    className={styles.photo}
+                  />
+                </div>
+                <figcaption className={styles.plate}>
+                  <span className={styles.plateName}>{ABOUT.fullName}</span>
+                </figcaption>
+              </figure>
             </div>
           </div>
 
-          <div className={styles.dialCol} onMouseLeave={() => setActive(DEFAULT)}>
+          <div className={styles.dialCol}>
             <svg
               className={styles.wires}
               viewBox="0 0 100 100"
@@ -267,7 +326,9 @@ export function AboutDial() {
             <div className={styles.stage} aria-live="polite">
               <div className={styles.stageInner} key={topic.key}>
                 <h2 className={styles.stageTitle}>{topic.title}</h2>
-                <p className={styles.stageText}>{topic.text}</p>
+                {topic.text && (
+                  <p className={styles.stageText}>{topic.text}</p>
+                )}
                 <div className={styles.stageViz}>{topic.viz}</div>
               </div>
             </div>

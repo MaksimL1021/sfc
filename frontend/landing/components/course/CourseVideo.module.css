@@ -15,11 +15,15 @@
     ),
     var(--white);
   box-shadow: var(--shadow-soft);
-  display: grid;
-  place-items: center;
   overflow: hidden;
 }
 .play {
+  /* Центрируем кнопку абсолютно относительно рамки: grid + place-items на
+     aspect-ratio-контейнере в Safari (13", старые версии) прижимал кнопку вверх. */
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   width: clamp(64px, 7vw, 84px);
   height: clamp(64px, 7vw, 84px);
   border-radius: 50%;
@@ -38,11 +42,11 @@
 .play:hover {
   background: var(--green);
   color: var(--white);
-  transform: scale(1.05);
+  transform: translate(-50%, -50%) scale(1.05);
   box-shadow: var(--shadow-soft);
 }
 .play:active {
-  transform: scale(0.98);
+  transform: translate(-50%, -50%) scale(0.98);
 }
 .playIcon {
   width: 42%;
@@ -54,6 +58,7 @@
 @media (prefers-reduced-motion: reduce) {
   .play:hover,
   .play:active {
-    transform: none;
+    /* Без scale, но центрирующий translate обязан остаться. */
+    transform: translate(-50%, -50%);
   }
 }

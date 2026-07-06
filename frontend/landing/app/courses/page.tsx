@@ -2,7 +2,14 @@
 
 import { CourseCard } from '@/components/courses/CourseCard';
 import { useAuth } from '@/lib/auth';
-import { accessState, cardState, isClosed, COURSES, type Course } from '@/lib/courses';
+import {
+  accessState,
+  cardState,
+  isClosed,
+  isGoneForUser,
+  COURSES,
+  type Course,
+} from '@/lib/courses';
 
 import styles from './Courses.module.css';
 
@@ -15,8 +22,12 @@ import styles from './Courses.module.css';
 export default function CoursesPage() {
   const { isAuthed, coursesPreview } = useAuth();
 
-  // Закрытый курс исчезает из каталога целиком.
-  const catalogue = COURSES.filter((course) => !isClosed(course));
+  // Закрытый по дате курс исчезает из каталога целиком. Разовый курс с истёкшим
+  // доступом тоже пропадает (фактически закрылся) — виден только «под ключ» с «Продлить».
+  const catalogue = COURSES.filter(
+    (course) =>
+      !isClosed(course) && !isGoneForUser(course, accessState(course, isAuthed, coursesPreview)),
+  );
 
   const stateOf = (course: Course) =>
     cardState(course, accessState(course, isAuthed, coursesPreview));
@@ -35,7 +46,7 @@ export default function CoursesPage() {
 
   return (
     <section className={styles.allCourses}>
-      <div className="container">
+      <div className={styles.wide}>
         <div className={styles.grid}>
           {catalogue.map((course) => (
             <CourseCard key={course.id} course={course} state={stateOf(course)} />

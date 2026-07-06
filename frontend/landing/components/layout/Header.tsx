@@ -12,11 +12,14 @@ const NAV = [
   { href: '/', label: 'Главная' },
   { href: '/courses', label: 'Курсы' },
   { href: '/about', label: 'О себе' },
+  { href: '/reviews', label: 'Отзывы' },
 ];
 
 export function Header() {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+
+  const onProfile = pathname === '/profile' || pathname.startsWith('/profile/');
 
   return (
     <header className={styles.header}>
@@ -49,14 +52,26 @@ export function Header() {
 
         <div className={styles.account}>
           {user ? (
-            <>
-              <Link href="/courses" className={styles.login}>
-                {user.full_name}
-              </Link>
-              <button type="button" className={styles.logout} onClick={logout}>
-                Выйти
-              </button>
-            </>
+            <Link
+              href="/profile"
+              className={`${styles.profile}${onProfile ? ` ${styles.profileActive}` : ''}`}
+              aria-current={onProfile ? 'page' : undefined}
+            >
+              <span className={styles.profileName}>{user.full_name}</span>
+              <span className={styles.avatar} aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.7}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="8" r="3.4" />
+                  <path d="M5.5 19.5c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6" />
+                </svg>
+              </span>
+            </Link>
           ) : (
             <>
               <Link href="/login" className={styles.login}>

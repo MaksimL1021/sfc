@@ -1,18 +1,7 @@
+import { MathArt } from '@/components/common/MathArt';
 import { type Course, type CourseDetail } from '@/lib/courses';
 
-import {
-  DotArc,
-  PartTwoMark,
-  SummitContours,
-  SummitRidge,
-  TaskFourGrid,
-  TaskMonogram,
-  TaskNest,
-  TaskNumerals,
-  TaskRoute,
-  TaskScaleCrop,
-  TaskSpecimen,
-} from './accents';
+import { DotArc, TaskFourGrid } from './accents';
 import styles from './CourseHero.module.css';
 
 interface CourseHeroProps {
@@ -31,26 +20,12 @@ export function CourseHero({ course, detail }: CourseHeroProps) {
           </div>
 
           <div className={styles.artCol}>
-            {detail.heroArt === 'fourgrid' ? (
+            {/* Геом-акценты по курсам: «Вторая часть» — наши 4 числа 24–27 (fourgrid);
+                интенсив — конечные поля (MathArt); остальные — общий DotArc. */}
+            {course.id === 'ege-part2-2027' ? (
               <TaskFourGrid pattern={course.pattern} className={styles.art} />
-            ) : detail.heroArt === 'nest' ? (
-              <TaskNest pattern={course.pattern} className={`${styles.art} ${styles.artNest}`} />
-            ) : detail.heroArt === 'route' ? (
-              <TaskRoute pattern={course.pattern} className={styles.art} />
-            ) : detail.heroArt === 'monogram' ? (
-              <TaskMonogram pattern={course.pattern} className={styles.art} />
-            ) : detail.heroArt === 'crop' ? (
-              <TaskScaleCrop pattern={course.pattern} className={styles.art} />
-            ) : detail.heroArt === 'part2' ? (
-              <PartTwoMark pattern={course.pattern} className={styles.art} />
-            ) : detail.heroArt === 'specimen' ? (
-              <TaskSpecimen pattern={course.pattern} className={styles.art} />
-            ) : detail.heroArt === 'numerals' ? (
-              <TaskNumerals pattern={course.pattern} className={styles.art} />
-            ) : detail.heroArt === 'ridge' ? (
-              <SummitRidge pattern={course.pattern} className={styles.art} />
-            ) : detail.heroArt === 'summit' ? (
-              <SummitContours pattern={course.pattern} className={styles.art} />
+            ) : course.id === 'ege-intensive-2027' ? (
+              <MathArt kind="field" className={styles.art} />
             ) : (
               <DotArc pattern={course.pattern} className={styles.art} />
             )}
