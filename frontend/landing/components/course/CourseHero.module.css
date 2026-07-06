@@ -5,7 +5,7 @@
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   gap: clamp(32px, 4vw, 64px);
-  align-items: center;
+  align-items: stretch;
 }
 .col {
   min-width: 0;
@@ -36,6 +36,15 @@
   max-width: 520px;
   height: auto;
 }
+/* Геом-акцент курса «Вторая часть» (фрактал) тянется на всю высоту текстовой
+   колонки: верх у макушки заголовка, низ у последней строки lead. Аспект
+   сохраняется (preserveAspectRatio), поэтому ширина следует за высотой. На мобиле
+   перекрывается медиазапросом ниже. */
+.artFractal {
+  max-width: none;
+  width: auto;
+  height: 100%;
+}
 
 @media (max-width: 920px) {
   .grid {
@@ -47,6 +56,11 @@
     justify-content: flex-start;
   }
   .art {
+    max-width: 300px;
+  }
+  .artFractal {
+    width: 100%;
+    height: auto;
     max-width: 300px;
   }
 }
