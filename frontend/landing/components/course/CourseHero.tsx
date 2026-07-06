@@ -1,7 +1,7 @@
 import { MathArt } from '@/components/common/MathArt';
 import { type Course, type CourseDetail } from '@/lib/courses';
 
-import { DotArc } from './accents';
+import { DotArc, TaskCheckers } from './accents';
 import styles from './CourseHero.module.css';
 
 interface CourseHeroProps {
@@ -20,10 +20,10 @@ export function CourseHero({ course, detail }: CourseHeroProps) {
           </div>
 
           <div className={styles.artCol}>
-            {/* Геом-акценты по курсам: «Вторая часть» — фрактал Серпинского (тянется
-                по высоте текста), интенсив — конечные поля; остальные — общий DotArc. */}
+            {/* Геом-акценты по курсам: «Вторая часть» — шахматка 24–27, 2 белых/2 зелёных
+                (TaskCheckers); интенсив — конечные поля (MathArt); остальные — DotArc. */}
             {course.id === 'ege-part2-2027' ? (
-              <MathArt kind="fractal" className={`${styles.art} ${styles.artFractal}`} />
+              <TaskCheckers pattern={course.pattern} className={styles.art} />
             ) : course.id === 'ege-intensive-2027' ? (
               <MathArt kind="field" className={styles.art} />
             ) : (
