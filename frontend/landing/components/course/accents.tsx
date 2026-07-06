@@ -659,6 +659,92 @@ export function TaskGrid({ className }: { pattern?: CoursePattern; className?: s
 }
 
 /**
+ * Checkerboard hero accent for the «вторая часть» course — the four task numbers
+ * 24 · 25 · 26 · 27 in a 2×2 of rounded tiles, laid CLOCKWISE from the top-left
+ * (24 ↖, 25 ↗, 26 ↘, 27 ↙). The 24 / 26 diagonal is solid green with knocked-out
+ * white numerals and the two tiles are JOINED into one continuous shape by a waisted
+ * neck (no seam); 25 / 27 are thin green outlines with a green numeral — so two
+ * numbers read white and two green. Deterministic; aria-hidden.
+ */
+export function TaskCheckers({ className }: { pattern?: CoursePattern; className?: string }) {
+  const font = "var(--font-inter), 'SF Pro Text', system-ui, sans-serif";
+  const size = 212; // tile side
+  const g = 16; // gutter between tiles
+  const rx = 22; // outer corner radius (card language)
+  const a = 60; // outer edge (left / top of the whole 2×2)
+  const b = a + size; // 272 — inner edge of the TL tile (24)
+  const c = b + g; // 288 — inner edge of the BR tile (26)
+  const d = c + size; // 500 — outer edge (right / bottom)
+  const ins = 22; // where the neck leaves each tile's inner corner, along both edges
+  const k = 26; // bézier handle → tangent flare into the pinched waist
+  const mid1 = (a + b) / 2; // centre of the TL / BL tiles
+  const mid2 = (c + d) / 2; // centre of the TR / BR tiles
+
+  // 24 (TL) + waisted neck + 26 (BR) as ONE continuous outline, so the two greens
+  // read as a single shape: outer corners rounded, the two inner corners dropped,
+  // and each tile edge flowing tangentially into the neck's concave curve — no seam.
+  const green =
+    `M${a + rx} ${a} L${b - rx} ${a} A${rx} ${rx} 0 0 1 ${b} ${a + rx} ` +
+    `L${b} ${b - ins} C${b} ${b - ins + k} ${c + ins - k} ${c} ${c + ins} ${c} ` +
+    `L${d - rx} ${c} A${rx} ${rx} 0 0 1 ${d} ${c + rx} ` +
+    `L${d} ${d - rx} A${rx} ${rx} 0 0 1 ${d - rx} ${d} ` +
+    `L${c + rx} ${d} A${rx} ${rx} 0 0 1 ${c} ${d - rx} ` +
+    `L${c} ${c + ins} C${c} ${c + ins - k} ${b - ins + k} ${b} ${b - ins} ${b} ` +
+    `L${a + rx} ${b} A${rx} ${rx} 0 0 1 ${a} ${b - rx} ` +
+    `L${a} ${a + rx} A${rx} ${rx} 0 0 1 ${a + rx} ${a} Z`;
+
+  const outlineTile = (x: number, y: number) => (
+    <rect
+      x={x}
+      y={y}
+      width={size}
+      height={size}
+      rx={rx}
+      fill="none"
+      stroke={GREEN}
+      strokeOpacity={0.9}
+      strokeWidth={1.4}
+    />
+  );
+  const num = (x: number, y: number, n: string, white: boolean) => (
+    <text
+      x={x}
+      y={y}
+      textAnchor="middle"
+      dominantBaseline="central"
+      fontSize={92}
+      fontWeight={600}
+      letterSpacing={-3}
+      style={{ fontFamily: font }}
+      fill={white ? '#fff' : GREEN}
+    >
+      {n}
+    </text>
+  );
+
+  return (
+    <svg
+      viewBox="0 0 560 560"
+      fill="none"
+      aria-hidden="true"
+      preserveAspectRatio="xMidYMid meet"
+      className={className}
+    >
+      {/* outline tiles: 25 (top-right) and 27 (bottom-left) */}
+      {outlineTile(c, a)}
+      {outlineTile(a, c)}
+      {/* the two filled tiles joined into a single shape by the neck */}
+      <path d={green} fill={GREEN} />
+      {/* numbers: 24 / 26 knocked white out of the green, 25 / 27 in green */}
+      {num(mid1, mid1, '24', true)}
+      {num(mid2, mid1, '25', false)}
+      {num(mid2, mid2, '26', true)}
+      {num(mid1, mid2, '27', false)}
+    </svg>
+  );
+}
+
+/**
  * Route hero accent for the «вторая часть» course — the four task numbers 24 · 25 ·
  * 26 · 27 sit at the corners of a square and a directed path runs through them in
  * order (clockwise, three sides), with chevrons marking travel direction. The start
