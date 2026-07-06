@@ -1,6 +1,7 @@
 import { Cta } from '@/components/home/Cta';
 import { Hero } from '@/components/home/Hero';
 import { HowSection } from '@/components/home/HowSection';
+import { PricingSection } from '@/components/home/PricingSection';
 import { WhySection } from '@/components/home/WhySection';
 
 export default function HomePage() {
@@ -9,6 +10,7 @@ export default function HomePage() {
       <Hero />
       <WhySection />
       <HowSection />
+      <PricingSection />
       <div className="container">
         <hr className="rule" />
       </div>
