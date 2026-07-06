@@ -16,7 +16,17 @@ export function CourseHero({ course, detail }: CourseHeroProps) {
         <div className={styles.grid}>
           <div className={styles.col}>
             <h1 className={styles.title}>{course.title}</h1>
-            <p className={styles.lead}>{detail.lead ?? course.desc}</p>
+            {Array.isArray(detail.lead) ? (
+              <ul className={styles.leadList}>
+                {detail.lead.map((line) => (
+                  <li key={line} className={styles.leadItem}>
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.lead}>{detail.lead ?? course.desc}</p>
+            )}
           </div>
 
           <div className={styles.artCol}>

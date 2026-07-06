@@ -25,6 +25,34 @@
   color: var(--muted-3);
   max-width: 30em;
 }
+/* Список-подзаголовок: по пункту на предложение. Держим ту же типографику и
+   верхний отступ, что и .lead, чтобы высота текстовой колонки (а с ней центр
+   геом-акцента и общая высота секции) почти не менялась. */
+.leadList {
+  margin-top: clamp(22px, 2.8vw, 36px);
+  max-width: 32em;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: clamp(10px, 1vw, 14px);
+}
+.leadItem {
+  position: relative;
+  padding-left: 1.4em;
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.5;
+  color: var(--muted-3);
+}
+.leadItem::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
 .artCol {
   display: flex;
   justify-content: flex-end;
