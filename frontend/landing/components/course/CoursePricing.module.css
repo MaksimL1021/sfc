@@ -206,6 +206,15 @@
   max-width: 34ch;
   transition: color 0.3s ease;
 }
+/* Календарик, как на карточках каталога. Наследует цвет строки (currentColor),
+   поэтому на активной зелёной панели становится белым вместе с текстом. */
+.calIcon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  margin-right: 7px;
+  vertical-align: -0.14em;
+}
 .heroValue {
   margin-top: 10px;
   font-size: clamp(14px, 1.1vw, 16px);
