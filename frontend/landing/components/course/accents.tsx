@@ -981,66 +981,65 @@ export function TaskFourGrid({ className }: { pattern?: CoursePattern; className
 }
 
 /**
- * «Что получишь» accent for the «вторая часть» course — a search lattice. A faint
- * rectangular field of candidate dots (the space of вариантов / данных второй части)
- * with one bold orthogonal path threaded through it, selecting a node at every level:
- * «перебор → отбор оптимального решения», the heart of заданий 25–27. The start is a
+ * «Что получишь» accent for the «вторая часть» course — a search route. One bold
+ * orthogonal path descends level by level, choosing a column at each step and sweeping
+ * the full width: «перебор → отбор решения», the heart of заданий 25–27. The start is a
  * hollow node, the finish a solid ringed node (= полный балл). Companion to the main
- * course's DashedRing — same green-hairline register, faint-field-plus-solid-accent
- * logic, different gesture; distinct from the hero's TaskCheckers (big numerals). A 7×9
- * portrait field: CSS confines it to the accent column (so it never overlaps the points)
- * while it fills the text height (top of the first point → last line). Deterministic.
+ * course's DashedRing — same green-hairline register; distinct from the hero's
+ * TaskCheckers (big numerals). Portrait: CSS confines it to the accent column (so it
+ * never overlaps the points) while it fills the text height (top «00» → last line «03»).
  */
 export function TaskLattice({ className }: { className?: string }) {
-  const cols = [30, 113, 197, 280, 363, 447, 530];
-  const rows = [30, 120, 210, 299, 389, 479, 569, 658, 748];
-  // chosen column per row — a wide weaving descent (перебор с отбором), ending in the
-  // bottom-right corner: добрался до полного балла.
-  const pick = [2, 2, 4, 1, 5, 3, 5, 4, 6];
-  const last = rows.length - 1;
+  // waypoints [x, y] — «рваный» serpentine: horizontal shelves of deliberately varied
+  // length, linked by short drops; a jagged перебор from the top down to the finish.
+  const pts: [number, number][] = [
+    [384, 20],
+    [62, 93],
+    [306, 165],
+    [20, 238],
+    [498, 311],
+    [176, 384],
+    [342, 457],
+    [46, 529],
+    [436, 602],
+  ];
+  const last = pts.length - 1;
 
-  // orthogonal (Manhattan) path: at each level go straight down, then across to the
-  // picked column — so the horizontal runs lie on the node rows and thread the field.
-  let prev = pick[0];
-  let d = `M${cols[prev]} ${rows[0]}`;
-  for (let r = 1; r < rows.length; r += 1) {
-    d += ` L${cols[prev]} ${rows[r]} L${cols[pick[r]]} ${rows[r]}`;
-    prev = pick[r];
+  // orthogonal path: from each waypoint drop straight down, then run across to the next.
+  let px = pts[0][0];
+  let d = `M${px} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i += 1) {
+    const [x, y] = pts[i];
+    d += ` L${px} ${y} L${x} ${y}`;
+    px = x;
   }
 
   return (
     <svg
-      viewBox="0 0 560 778"
+      viewBox="0 0 560 622"
       fill="none"
       aria-hidden="true"
       preserveAspectRatio="xMinYMin meet"
       className={className}
     >
-      {/* faint candidate field — every lattice node the search could visit */}
-      {rows.map((y, r) =>
-        cols.map((x, c) => (
-          <circle key={`f${r}-${c}`} cx={x} cy={y} r={4.2} fill={GREEN} fillOpacity={0.22} />
-        )),
-      )}
-
-      {/* the chosen path threaded through the selected nodes */}
+      {/* the search path, sweeping level to level */}
       <path d={d} stroke={GREEN} strokeWidth={2.8} strokeLinejoin="round" strokeLinecap="round" />
 
-      {/* selected interior nodes sit solid on top of the faint field */}
-      {rows.map((y, r) =>
-        r === 0 || r === last ? null : (
-          <circle key={`s${r}`} cx={cols[pick[r]]} cy={y} r={6.5} fill={GREEN} />
+      {/* a node at each turn of the route */}
+      {pts.map(([x, y], i) =>
+        i === 0 || i === last ? null : (
+          <circle key={i} cx={x} cy={y} r={6.5} fill={GREEN} />
         ),
       )}
 
       {/* start — hollow node */}
-      <circle cx={cols[pick[0]]} cy={rows[0]} r={7.5} fill="#fff" stroke={GREEN} strokeWidth={2.8} />
+      <circle cx={pts[0][0]} cy={pts[0][1]} r={7.5} fill="#fff" stroke={GREEN} strokeWidth={2.8} />
 
       {/* finish — solid, ringed: полный балл */}
-      <circle cx={cols[pick[last]]} cy={rows[last]} r={10} fill={GREEN} />
+      <circle cx={pts[last][0]} cy={pts[last][1]} r={10} fill={GREEN} />
       <circle
-        cx={cols[pick[last]]}
-        cy={rows[last]}
+        cx={pts[last][0]}
+        cy={pts[last][1]}
         r={16}
         fill="none"
         stroke={GREEN}

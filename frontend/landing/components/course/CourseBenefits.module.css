@@ -18,9 +18,13 @@
 .accent {
   position: absolute;
   top: 0;
-  left: 0;
+  /* nudged a touch right (still within the gutter, no text overlap) */
+  left: 16px;
   width: 100%;
-  height: 100%;
+  height: auto;
+  /* Fill the column width (no air on the right), but never taller than the text
+     column so it can't overshoot below «03». */
+  max-height: 100%;
 }
 
 /* Six strong points in two columns, separated by air (no rules) */
