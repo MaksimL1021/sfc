@@ -403,9 +403,29 @@
   animation: fadeScale 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
 }
 
-/* ----- визуал: строки данных (аналитик баз данных) ----- */
+/* ----- визуал: строки данных (действующий разработчик) ----- */
+.dbWrap {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: 42ch;
+}
 .db {
   width: 230px;
+}
+/* Широкий словесный логотип компании: белый силуэт с прозрачностью, поэтому
+   красим его в фирменный красный шапки cornerstone.ru через css-маску
+   (сама картинка = альфа-трафарет, цвет даёт background-color). */
+.credentialLogoCs {
+  /* только квадратный значок (первые 50x50 из 283x50): элемент квадратный,
+     маска по высоте, слово «cornerstone» уезжает за правый край и обрезается.
+     Чуть меньше логотипа на «Студент» (44x44). */
+  width: 38px;
+  height: 38px;
+  flex: none;
+  background-color: #92021c;
+  -webkit-mask: url('/about/cornerstone_logo.webp') no-repeat left center / auto 100%;
+  mask: url('/about/cornerstone_logo.webp') no-repeat left center / auto 100%;
 }
 .dbRows {
   display: flex;

@@ -34,17 +34,36 @@ function DbViz() {
   const widths = [92, 68, 84, 58, 76];
   const on = new Set([1, 3]);
   return (
-    <div className={styles.db} aria-hidden="true">
-      <div className={styles.dbRows}>
-        {widths.map((w, i) => (
-          <span
-            key={i}
-            className={`${styles.dbRow} ${on.has(i) ? styles.dbRowOn : ''}`}
-            style={{ width: `${w}%`, animationDelay: `${0.12 + i * 0.065}s` }}
-          />
-        ))}
+    <div className={styles.dbWrap}>
+      <div className={styles.db} aria-hidden="true">
+        <div className={styles.dbRows}>
+          {widths.map((w, i) => (
+            <span
+              key={i}
+              className={`${styles.dbRow} ${on.has(i) ? styles.dbRowOn : ''}`}
+              style={{ width: `${w}%`, animationDelay: `${0.12 + i * 0.065}s` }}
+            />
+          ))}
+        </div>
+        <p className={styles.vizNote}>выборки на реальных данных</p>
       </div>
-      <p className={styles.vizNote}>выборки на реальных данных</p>
+      <a
+        className={styles.credential}
+        href="https://cornerstone.ru"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span className={styles.credentialLogoCs} aria-hidden="true" />
+        <span className={styles.credentialText}>
+          <span className={styles.credentialCap}>Место работы</span>
+          <span className={styles.credentialLink}>
+            cornerstone.ru
+            <span className={styles.awardArrow} aria-hidden="true">
+              ↗
+            </span>
+          </span>
+        </span>
+      </a>
     </div>
   );
 }
@@ -209,22 +228,22 @@ const TOPICS: Topic[] = [
   },
   {
     key: 'analyst',
-    label: 'Аналитик баз данных',
-    title: 'Аналитик баз данных',
+    label: 'Действующий разработчик',
+    title: 'Действующий разработчик',
     text: 'Работал в кадровом агентстве: SQL, выборки, реальные данные. Информатика для меня не теория, а рабочий инструмент.',
     viz: <DbViz />,
   },
   {
     key: 'results',
-    label: `Ученики: ${ABOUT.avgStudents}`,
-    title: `Средний балл учеников: ${ABOUT.avgStudents}`,
+    label: 'Средний балл',
+    title: 'Средний балл',
     text: `Против ${ABOUT.avgCountry} в среднем по стране. Готовлю так, что сильные повторяют мою сотню.`,
     viz: <BarsViz />,
   },
   {
     key: 'experience',
-    label: `Опыт: ${ABOUT.teachYears} года`,
-    title: `Опыт преподавания: ${ABOUT.teachYears} года`,
+    label: 'Опыт преподавания',
+    title: 'Опыт преподавания',
     text: 'Четыре года готовлю к ЕГЭ по информатике. Видел все типы задач и места, где обычно теряют баллы.',
     viz: <TimelineViz />,
   },
