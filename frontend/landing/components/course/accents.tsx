@@ -981,6 +981,77 @@ export function TaskFourGrid({ className }: { pattern?: CoursePattern; className
 }
 
 /**
+ * «Что получишь» accent for the «вторая часть» course — a search lattice. A faint
+ * rectangular field of candidate dots (the space of вариантов / данных второй части)
+ * with one bold orthogonal path threaded through it, selecting a node at every level:
+ * «перебор → отбор оптимального решения», the heart of заданий 25–27. The start is a
+ * hollow node, the finish a solid ringed node (= полный балл). Companion to the main
+ * course's DashedRing — same green-hairline register, faint-field-plus-solid-accent
+ * logic, different gesture; distinct from the hero's TaskCheckers (big numerals). A 7×9
+ * portrait field: CSS confines it to the accent column (so it never overlaps the points)
+ * while it fills the text height (top of the first point → last line). Deterministic.
+ */
+export function TaskLattice({ className }: { className?: string }) {
+  const cols = [30, 113, 197, 280, 363, 447, 530];
+  const rows = [30, 120, 210, 299, 389, 479, 569, 658, 748];
+  // chosen column per row — a wide weaving descent (перебор с отбором), ending in the
+  // bottom-right corner: добрался до полного балла.
+  const pick = [2, 2, 4, 1, 5, 3, 5, 4, 6];
+  const last = rows.length - 1;
+
+  // orthogonal (Manhattan) path: at each level go straight down, then across to the
+  // picked column — so the horizontal runs lie on the node rows and thread the field.
+  let prev = pick[0];
+  let d = `M${cols[prev]} ${rows[0]}`;
+  for (let r = 1; r < rows.length; r += 1) {
+    d += ` L${cols[prev]} ${rows[r]} L${cols[pick[r]]} ${rows[r]}`;
+    prev = pick[r];
+  }
+
+  return (
+    <svg
+      viewBox="0 0 560 778"
+      fill="none"
+      aria-hidden="true"
+      preserveAspectRatio="xMinYMin meet"
+      className={className}
+    >
+      {/* faint candidate field — every lattice node the search could visit */}
+      {rows.map((y, r) =>
+        cols.map((x, c) => (
+          <circle key={`f${r}-${c}`} cx={x} cy={y} r={4.2} fill={GREEN} fillOpacity={0.22} />
+        )),
+      )}
+
+      {/* the chosen path threaded through the selected nodes */}
+      <path d={d} stroke={GREEN} strokeWidth={2.8} strokeLinejoin="round" strokeLinecap="round" />
+
+      {/* selected interior nodes sit solid on top of the faint field */}
+      {rows.map((y, r) =>
+        r === 0 || r === last ? null : (
+          <circle key={`s${r}`} cx={cols[pick[r]]} cy={y} r={6.5} fill={GREEN} />
+        ),
+      )}
+
+      {/* start — hollow node */}
+      <circle cx={cols[pick[0]]} cy={rows[0]} r={7.5} fill="#fff" stroke={GREEN} strokeWidth={2.8} />
+
+      {/* finish — solid, ringed: полный балл */}
+      <circle cx={cols[pick[last]]} cy={rows[last]} r={10} fill={GREEN} />
+      <circle
+        cx={cols[pick[last]]}
+        cy={rows[last]}
+        r={16}
+        fill="none"
+        stroke={GREEN}
+        strokeWidth={1.8}
+        strokeOpacity={0.55}
+      />
+    </svg>
+  );
+}
+
+/**
  * «Коротко о курсе» accent — the ШАД «Интенсивы» left-column motif in brand green:
  * three "comet" signals up top (thin line → growing-dot cluster of varying count)
  * and, below, a broken ring built from three concentric tracks (inner thickest →

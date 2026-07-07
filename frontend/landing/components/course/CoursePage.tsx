@@ -29,7 +29,7 @@ export function CoursePage({ course }: { course: Course }) {
     <>
       <CourseHero course={course} detail={detail} />
       {detail.hasVideo && <CourseVideo title={detail.videoTitle} />}
-      <CourseBenefits items={detail.benefits ?? DEFAULT_BENEFITS} />
+      <CourseBenefits items={detail.benefits ?? DEFAULT_BENEFITS} course={course} />
       <CoursePricing course={course} state={state} />
     </>
   );
