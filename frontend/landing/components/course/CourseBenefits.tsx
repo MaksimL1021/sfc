@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 
 import { Reveal } from '@/components/common/Reveal';
 
-import type { Benefit } from '@/lib/courses';
+import type { Benefit, Course } from '@/lib/courses';
 
-import { DashedRing } from './accents';
+import { DashedRing, TaskLattice } from './accents';
 import { InfoTip } from './InfoTip';
 import { SectionHead } from './SectionHead';
 import styles from './CourseBenefits.module.css';
@@ -88,7 +88,9 @@ function renderDesc(item: Benefit): ReactNode {
  * outcome: a handful of strong benefit points in the ШАД «Что получат участники»
  * style — a left-margin geom accent, then points on thin green hairlines.
  */
-export function CourseBenefits({ items }: { items: Benefit[] }) {
+export function CourseBenefits({ items, course }: { items: Benefit[]; course?: Course }) {
+  // «Вторая часть» gets its own left accent (search lattice); everyone else the DashedRing.
+  const Accent = course?.id === 'ege-part2-2027' ? TaskLattice : DashedRing;
   return (
     <section className={styles.benefits}>
       <Reveal className="container">
@@ -96,7 +98,7 @@ export function CourseBenefits({ items }: { items: Benefit[] }) {
 
         <div className={styles.body}>
           <div className={styles.accentCol}>
-            <DashedRing className={styles.accent} />
+            <Accent className={styles.accent} />
           </div>
 
           <ul className={styles.grid}>

@@ -8,15 +8,19 @@
   gap: clamp(24px, 4vw, 72px);
   align-items: start;
 }
+/* The accent column stretches to the text column's height; the SVG fills that column
+   box exactly (never wider than the column → it can't overlap the points), and its
+   portrait art scales to the height so top sits on «00» and bottom on «03». */
 .accentCol {
-  display: flex;
-  justify-content: flex-start;
-  padding-top: 2px;
+  position: relative;
+  align-self: stretch;
 }
 .accent {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
-  max-width: clamp(210px, 24vw, 280px);
-  height: auto;
+  height: 100%;
 }
 
 /* Six strong points in two columns, separated by air (no rules) */
