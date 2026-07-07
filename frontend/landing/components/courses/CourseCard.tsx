@@ -28,6 +28,15 @@ export function CourseCard({ course, state }: CourseCardProps) {
 
   return (
     <article className={`${styles.card} morph-host`}>
+      {/* Невидимая ссылка-оверлей на всю карточку: клик по любому месту блока ведёт
+          на страницу курса. Отдельный элемент (не .btn), чтобы transform у :active
+          кнопок не сбивал его containing block. Кнопки подняты над ним (.action). */}
+      <Link
+        href={`/courses/${course.id}`}
+        className={styles.cardLink}
+        aria-label={`Подробнее: ${course.title}`}
+        tabIndex={-1}
+      />
       <span className={styles.strip} aria-hidden="true" />
       <h3 className={styles.title}>{course.title}</h3>
       <span className={styles.year}>
@@ -59,20 +68,22 @@ export function CourseCard({ course, state }: CourseCardProps) {
           «Купить» у остальных (у «Скоро» — неактивная). Решение 03.07. */}
       <div className={styles.foot}>
         <div className={styles.actions}>
-          <Link href={`/courses/${course.id}`} className="btn btn-primary btn-sm">
+          {/* «Подробнее» растянута на всю карточку (::after), клик по любому месту
+              блока ведёт на страницу курса. Остальные кнопки подняты над оверлеем. */}
+          <Link href={`/courses/${course.id}`} className={`btn btn-primary btn-sm ${styles.action}`}>
             Подробнее
           </Link>
           {state === 'active' ? (
-            <a href="#" className="btn btn-outline btn-sm">
+            <a href="#" className={`btn btn-outline btn-sm ${styles.action}`}>
               Перейти
             </a>
           ) : state === 'soon' ? (
-            <button type="button" className="btn btn-outline btn-sm" disabled>
+            <button type="button" className={`btn btn-outline btn-sm ${styles.action}`} disabled>
               Купить
             </button>
           ) : (
             // Истёкший доступ к помесячному флагману → «Продлить»; в остальных случаях «Купить».
-            <a href="#" className="btn btn-outline btn-sm">
+            <a href="#" className={`btn btn-outline btn-sm ${styles.action}`}>
               {state === 'expired' && hasInstallment(course) ? 'Продлить' : 'Купить'}
             </a>
           )}

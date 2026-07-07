@@ -10,6 +10,23 @@ import { PrimaryCta } from './PrimaryCta';
 import { SectionHead } from './SectionHead';
 import styles from './CoursePricing.module.css';
 
+/** Тот же календарик, что на карточках каталога (см. CourseCard `yearIcon`);
+ * currentColor → следует за цветом строки (белый на активной зелёной панели). */
+function CalendarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.calIcon}>
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M7 3v3m10-3v3M4 8.5h16M5.5 5h13A1.5 1.5 0 0 1 20 6.5v12A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5Z"
+      />
+    </svg>
+  );
+}
+
 /**
  * «Тарифы и оплата» — asymmetric ШАД composition. «Разом» is a green hero (huge
  * price + white buy button + a white checker-fan bled off the right), «Помесячно»
@@ -44,6 +61,7 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
               <span className={styles.tag}>Твой доступ</span>
               <div className={styles.ownedTitle}>Ты уже на курсе</div>
               <p className={styles.heroSub}>
+                <CalendarIcon />
                 Доступ открыт до {course.accessUntil}. Возвращайся и продолжай с того места, где
                 остановился.
               </p>
@@ -68,10 +86,13 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
           <div className={`${styles.hero} ${styles.solo}`}>
             <CheckerFan pattern={course.pattern} className={styles.fanHero} />
             <div className={styles.heroInner}>
-              <span className={styles.tag}>Разовая</span>
+              <span className={styles.tag}>Единоразово</span>
               <div className={styles.heroPrice}>{formatPrice(course.priceFull)}</div>
-              <p className={styles.heroSub}>Один платёж, полный доступ до {course.closesAt}.</p>
-              <p className={styles.heroValue}>Никаких ежемесячных списаний и продлений.</p>
+              <p className={styles.heroSub}>
+                <CalendarIcon />
+                Полный доступ до {course.closesAt}
+              </p>
+              <p className={styles.heroValue}>Один платёж, и можно начинать прямо сейчас.</p>
               <div className={styles.heroAction}>
                 <PrimaryCta state={state} variant="bare" className={`btn-lg ${styles.buyBtn}`} />
                 {state === 'soon' && (
@@ -97,8 +118,11 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
             <div className={styles.heroInner}>
               <span className={styles.tag}>Единоразово</span>
               <div className={styles.heroPrice}>{formatPrice(course.priceFull)}</div>
-              <p className={styles.heroSub}>Полный доступ до {course.closesAt}</p>
-              <p className={styles.heroValue}>Без автосписаний, оплата вручную</p>
+              <p className={styles.heroSub}>
+                <CalendarIcon />
+                Полный доступ до {course.closesAt}
+              </p>
+              <p className={styles.heroValue}>Оплатил и забыл</p>
               <div className={styles.heroAction}>
                 <PrimaryCta state={state} variant="bare" className={`btn-lg ${styles.buyBtn}`} />
                 {state === 'soon' && (
@@ -124,7 +148,10 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
               {/* Сюда попадаем только при hasInstallment(course) (ранний return выше),
                   поэтому priceInstallment гарантированно задан. */}
               <div className={styles.altPrice}>{formatPrice(course.priceInstallment!)}</div>
-              <p className={styles.altSub}>Доступ на 1 месяц</p>
+              <p className={styles.altSub}>
+                <CalendarIcon />
+                Доступ на 1 месяц
+              </p>
               <p className={styles.altValue}>Без автосписаний, оплата вручную</p>
               <div className={styles.heroAction}>
                 <PrimaryCta state={state} variant="bare" className={`btn-lg ${styles.buyBtn}`} />
