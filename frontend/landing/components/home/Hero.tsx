@@ -10,7 +10,7 @@ export function Hero() {
           <h1 className={styles.slogan}>
             Для тех, кому
             <br />
-            реально надо.
+            реально надо
           </h1>
           <div className={styles.sub}>
             <p>
