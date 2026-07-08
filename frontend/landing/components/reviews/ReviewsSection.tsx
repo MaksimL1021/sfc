@@ -64,6 +64,9 @@ export function ReviewsSection() {
               className={cardClass}
               style={cardStyle}
               tabIndex={0}
+              // Карты не кликабельны: гасим фокус-по-клику мышью, чтобы отзыв не
+              // «залипал» открытым. Наведение и Tab-фокус (клавиатура) работают.
+              onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={interacted ? undefined : () => setInteracted(true)}
               onFocus={interacted ? undefined : () => setInteracted(true)}
             >
