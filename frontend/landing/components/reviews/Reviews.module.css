@@ -73,7 +73,9 @@
   border: 1px solid var(--green-deep);
   box-shadow: 0 18px 40px -18px rgba(24, 35, 29, 0.5);
   overflow: hidden;
-  cursor: pointer;
+  /* Карты не кликабельны: раскрытие только по наведению (и Tab-фокусу), клик мышью
+     ничего не «залипает» — курсор обычный. */
+  cursor: default;
   transform-origin: 50% 50%;
   transform: translate(var(--x), var(--y)) rotate(var(--rot));
   transition:
