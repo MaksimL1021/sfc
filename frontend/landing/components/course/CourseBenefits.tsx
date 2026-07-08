@@ -89,7 +89,9 @@ function renderDesc(item: Benefit): ReactNode {
  * style — a left-margin geom accent, then points on thin green hairlines.
  */
 export function CourseBenefits({ items, course }: { items: Benefit[]; course?: Course }) {
-  // «Вторая часть» gets its own left accent (search lattice); everyone else the DashedRing.
+  // «Вторая часть» — left accent «search lattice»; интенсив — перекрашенная в зелёный
+  // «воронка» (каркас-гиперболоид, картинка); everyone else the DashedRing.
+  const isIntensive = course?.id === 'ege-intensive-2027';
   const Accent = course?.id === 'ege-part2-2027' ? TaskLattice : DashedRing;
   return (
     <section className={styles.benefits}>
@@ -98,7 +100,16 @@ export function CourseBenefits({ items, course }: { items: Benefit[]; course?: C
 
         <div className={styles.body}>
           <div className={styles.accentCol}>
-            <Accent className={styles.accent} />
+            {isIntensive ? (
+              <img
+                className={styles.accentImg}
+                src="/courses/intensive-coil-dark.webp"
+                alt=""
+                aria-hidden="true"
+              />
+            ) : (
+              <Accent className={styles.accent} />
+            )}
           </div>
 
           <ul className={styles.grid}>
