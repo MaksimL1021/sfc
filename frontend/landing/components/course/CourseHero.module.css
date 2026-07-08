@@ -1,11 +1,18 @@
 .hero {
+  /* Экран курса открывается по центру: hero занимает высоту вьюпорта (минус шапка
+     74px + 1px бордер), а его содержимое центрируется по вертикали. */
+  min-height: calc(100dvh - 75px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding-block: clamp(36px, 4.6vw, 68px) clamp(56px, 7vw, 96px);
 }
 .grid {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   gap: clamp(32px, 4vw, 64px);
-  align-items: stretch;
+  /* Текст и картинка выровнены по центру друг относительно друга. */
+  align-items: center;
 }
 .col {
   min-width: 0;

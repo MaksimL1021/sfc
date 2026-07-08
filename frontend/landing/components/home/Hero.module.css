@@ -30,6 +30,9 @@
 }
 .sub {
   margin-top: 42px;
+  /* Начинать под ТЕКСТОМ заголовка, а не под левым краем плашки-обводки: сдвигаем
+     ровно на левый padding слогана (0.26em от --fs-hero). */
+  margin-left: calc(0.26 * var(--fs-hero));
   display: flex;
   flex-direction: column;
   max-width: 30em;
