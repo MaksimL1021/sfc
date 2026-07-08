@@ -31,12 +31,12 @@ export function ReviewsSection() {
     <section className={styles.section}>
       <div className="container">
         <header className={styles.head}>
-          <h1 className={styles.title}>Отзывы</h1>
+          <h1 className={styles.title}>Говорят ученики</h1>
           <p className={styles.lead}>
-            Реальные истории тех, кто уже сдал ЕГЭ по информатике: балл и как шла подготовка.
+            За каждой картой балл и впечатления от подготовки.
             <span className={styles.leadHint}>
               {' '}
-              Наведи на любую карту в веере, чтобы прочитать отзыв целиком.
+              Наведи, чтобы прочитать.
             </span>
           </p>
         </header>
