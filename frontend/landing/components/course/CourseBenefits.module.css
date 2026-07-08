@@ -27,6 +27,16 @@
   max-height: 100%;
 }
 
+/* Интенсив «Что получишь»: картинка растянута на всю колонку-акцент, чтобы правый
+   край подходил ближе к тексту (текст при этом не двигаем). */
+.accentImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
 /* Six strong points in two columns, separated by air (no rules) */
 .grid {
   list-style: none;

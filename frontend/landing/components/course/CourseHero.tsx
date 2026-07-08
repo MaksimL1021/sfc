@@ -1,4 +1,3 @@
-import { MathArt } from '@/components/common/MathArt';
 import { type Course, type CourseDetail } from '@/lib/courses';
 
 import { DotArc, TaskCheckers } from './accents';
@@ -31,11 +30,11 @@ export function CourseHero({ course, detail }: CourseHeroProps) {
 
           <div className={styles.artCol}>
             {/* Геом-акценты по курсам: «Вторая часть» — шахматка 24–27, 2 белых/2 зелёных
-                (TaskCheckers); интенсив — конечные поля (MathArt); остальные — DotArc. */}
+                (TaskCheckers); интенсив — перекрашенный в палитру круг-коллаж; остальные — DotArc. */}
             {course.id === 'ege-part2-2027' ? (
               <TaskCheckers pattern={course.pattern} className={styles.art} />
             ) : course.id === 'ege-intensive-2027' ? (
-              <MathArt kind="field" className={styles.art} />
+              <img className={styles.art} src="/courses/intensive-hero.webp" alt="" aria-hidden="true" />
             ) : (
               <DotArc pattern={course.pattern} className={styles.art} />
             )}
