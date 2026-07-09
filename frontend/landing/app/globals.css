@@ -19,19 +19,22 @@
   --radius-card: 30px;
   --radius-course: 20px;
   --radius-pill: 50px;
-  --maxw: 1720px;
+  --maxw: 2400px;
   /* Резиновый горизонтальный отступ: боковые поля масштабируются от ширины экрана,
      поэтому по масштабу страница выглядит одинаково на всех экранах (нет прыжка полей
      между ноутбуком и монитором). Текстовые блоки внутри всё равно ограничены по ch/em. */
-  --gutter: clamp(22px, 5.5vw, 108px);
+  --gutter: clamp(22px, 5.5vw, 190px);
   --font: var(--font-inter), 'SF Pro Text', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
     Arial, sans-serif;
-  --fs-hero: clamp(42px, 6vw, 76px);
-  --fs-h2: clamp(28px, 3.4vw, 42px);
-  --fs-sec: clamp(22px, 2.6vw, 32px);
-  --fs-lead: clamp(17px, 1.4vw, 20px);
-  --fs-body: 16.5px;
-  --fs-num: clamp(34px, 4vw, 52px);
+  /* Наклоны vw сохранены (поведение до ~1270px не меняется), подняты только потолки
+     clamp — чтобы на широких мониторах (1920/2560+) типографика и контейнер продолжали
+     расти вместе с экраном, а не «замерзали» в маленький остров. Один непрерывный масштаб. */
+  --fs-hero: clamp(42px, 6vw, 118px);
+  --fs-h2: clamp(28px, 3.4vw, 60px);
+  --fs-sec: clamp(22px, 2.6vw, 46px);
+  --fs-lead: clamp(17px, 1.4vw, 26px);
+  --fs-body: clamp(16.5px, 0.9vw, 22px);
+  --fs-num: clamp(34px, 4vw, 78px);
   --fs-small: 14px;
 }
 
