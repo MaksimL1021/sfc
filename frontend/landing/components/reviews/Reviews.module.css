@@ -45,7 +45,10 @@
   padding: 0;
   position: absolute;
   left: 50%;
-  bottom: 0;
+  /* Веер чуть опущен (peek снизу меньше) — освобождает место сверху под окно отзыва.
+     Согласовано с расчётом --pop-scale в ReviewsSection (там base reach уменьшен на ту же
+     величину). overflow:hidden секции клипает лишнее снизу. */
+  bottom: -28px;
   width: 0;
   height: 0;
 }
@@ -77,7 +80,11 @@
      ничего не «залипает» — курсор обычный. */
   cursor: default;
   transform-origin: 50% 50%;
-  transform: translate(var(--x), var(--y)) rotate(var(--rot));
+  /* --s (масштаб веера) ставит ReviewsSection на .fan из JS, чтобы веер фиксированной
+     ширины (~1307px) всегда влезал по ширине/высоте экрана и не резался по бокам и не
+     забирался слишком высоко на узких/коротких вьюпортах. По умолчанию 1 (полный размер). */
+  transform: translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1)))
+    rotate(var(--rot)) scale(var(--s, 1));
   transition:
     transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.5s ease,
@@ -86,7 +93,9 @@
 /* при наведении лицо чуть приподнимается и подсвечивается (курсор остаётся над ним) */
 .card:hover .face,
 .card:focus-within .face {
-  transform: translateY(-30px) translate(var(--x), var(--y)) rotate(var(--rot)) scale(1.02);
+  transform: translateY(calc(-30px * var(--s, 1)))
+    translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1))) rotate(var(--rot))
+    scale(calc(1.02 * var(--s, 1)));
   border-color: rgba(255, 255, 255, 0.55);
   box-shadow: 0 30px 60px -20px rgba(24, 35, 29, 0.6);
 }
@@ -134,16 +143,25 @@
   opacity: 0.85;
 }
 
-/* Раскрытый отзыв выезжает в центр экрана (fixed → относительно вьюпорта).
-   pointer-events:none, чтобы не перехватывать наведение у лица карты. */
-/* Окно всплывает в верхнем правом углу (свободное пространство), а не по центру */
+/* Раскрытый отзыв — окно fixed в правом верхнем углу, ПОД шапкой (привязка по ВЕРХУ →
+   шапка всегда свободна, как в референсе). pointer-events:none, чтобы не перехватывать
+   наведение у лица карты. Чтобы на низких экранах окно не налезало на веер, оно
+   пропорционально уменьшается: --pop-scale задаёт ReviewsSection по высоте свободного
+   места между шапкой и веером (на высоких экранах = 1, т.е. ровно как в референсе).
+   Масштаб — трансформом от верхнего правого угла, так верх и правый край не сдвигаются. */
 .full {
   position: fixed;
   top: clamp(96px, 13vh, 140px);
-  right: clamp(24px, 4vw, 76px);
+  /* Правый край окна = правый контент-край .container (совпадает с правым краем шапки,
+     «Регистрация»). На экранах шире --maxw контейнер центрируется, поэтому к гаттеру
+     добавляем внешнее поле (100vw - min(100vw, --maxw))/2. */
+  right: calc((100vw - min(100vw, var(--maxw))) / 2 + var(--gutter));
   left: auto;
-  width: clamp(460px, 44vw, 660px);
-  padding: 34px 38px;
+  bottom: auto;
+  /* Шире влево (окно прижато вправо, растёт левым краем). Точную ширину считает
+     ReviewsSection (--pop-w): максимально широко, но с зазором ≥20px до текста лида слева
+     на любой ширине. Фолбэк-clamp — для SSR до расчёта. */
+  width: var(--pop-w, clamp(440px, 48vw, 820px));
   display: flex;
   flex-direction: column;
   background: var(--white);
@@ -151,7 +169,10 @@
   border-radius: 20px;
   box-shadow: 0 44px 90px -30px rgba(24, 35, 29, 0.35);
   opacity: 0;
-  transform: translateY(10px); /* ровное появление: только мягкий подъём + фейд, без поворота */
+  /* Чуть ниже по высоте; низ короче верха. */
+  padding: 28px 38px 20px;
+  transform-origin: 100% 0;
+  transform: scale(var(--pop-scale, 1)) translateY(10px);
   transition:
     opacity 0.28s ease,
     transform 0.3s ease;
@@ -161,44 +182,42 @@
 .card:hover .full,
 .card:focus-within .full {
   opacity: 1;
-  transform: none;
-}
-/* На экранах поуже сужаем окно, чтобы его левый край не наезжал на текст лида слева */
-@media (max-width: 1360px) {
-  .full {
-    width: clamp(400px, 38vw, 560px);
-  }
+  transform: scale(var(--pop-scale, 1));
 }
 
 /* Карта «100» открыта ПО УМОЛЧАНИЮ (постоянно). На загрузке — мягкий въезд.
    Анимация без forwards → после въезда действует базовое (открытое) состояние,
    поэтому карта остаётся раскрытой, а наведение на другие карты всё ещё работает. */
 .intro .face {
-  transform: translateY(-30px) translate(var(--x), var(--y)) rotate(var(--rot)) scale(1.02);
+  transform: translateY(calc(-30px * var(--s, 1)))
+    translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1))) rotate(var(--rot))
+    scale(calc(1.02 * var(--s, 1)));
   box-shadow: 0 30px 60px -20px rgba(24, 35, 29, 0.6);
   border-color: rgba(255, 255, 255, 0.55);
   animation: introFaceIn 0.7s ease 0.1s backwards;
 }
 .intro .full {
   opacity: 1;
-  transform: none;
+  transform: scale(var(--pop-scale, 1));
   animation: introFullIn 0.7s ease 0.1s backwards;
 }
 /* Пока наводят/фокусят ДРУГУЮ карту — «100» временно закрывается, чтобы окно было одно */
 .fan:hover .intro:not(:hover) .face,
 .fan:focus-within .intro:not(:focus-within) .face {
-  transform: translate(var(--x), var(--y)) rotate(var(--rot));
+  transform: translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1)))
+    rotate(var(--rot)) scale(var(--s, 1));
   box-shadow: 0 18px 40px -18px rgba(24, 35, 29, 0.5);
   border-color: var(--green-deep);
 }
 .fan:hover .intro:not(:hover) .full,
 .fan:focus-within .intro:not(:focus-within) .full {
   opacity: 0;
-  transform: translateY(10px);
+  transform: scale(var(--pop-scale, 1)) translateY(10px);
 }
 @keyframes introFaceIn {
   from {
-    transform: translate(var(--x), var(--y)) rotate(var(--rot));
+    transform: translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1)))
+      rotate(var(--rot)) scale(var(--s, 1));
     box-shadow: 0 18px 40px -18px rgba(24, 35, 29, 0.5);
     border-color: var(--green-deep);
   }
@@ -206,7 +225,7 @@
 @keyframes introFullIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: scale(var(--pop-scale, 1)) translateY(10px);
   }
 }
 
@@ -240,7 +259,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 18px;
+  padding-top: 14px;
   border-top: 1px solid var(--border);
 }
 .name {
