@@ -1,6 +1,6 @@
 # User service
 
-Профиль пользователя SFC: имя, смена email с подтверждением, аватар.
+Профиль пользователя SFC: имя и смена email с подтверждением.
 Слои: `api → services → repositories → models`. Схемы берём из `sfc_schemas`.
 
 Таблица `users` принадлежит сервису `auth` (там же её миграции). Этот сервис
@@ -16,7 +16,6 @@
 | PATCH | `/users/me`              | `UserUpdate`          | `UserSchema`     | ✅ |
 | POST  | `/users/me/email`        | `EmailChangeRequest`  | `MessageResponse`| ✅ |
 | POST  | `/users/email/confirm`   | `VerifyTokenRequest`  | `MessageResponse`| — (авторизует токен) |
-| POST  | `/users/me/avatar`       | multipart `file`      | `UserSchema`     | ✅ |
 
 ## Смена email
 
@@ -24,13 +23,6 @@
 свободен, кладёт одноразовый токен в Redis (`token → user_id + new_email`) и через
 notification-сервис шлёт письмо со ссылкой `/confirm-email?token=...` на **новый**
 адрес. Адрес меняется только после `POST /users/email/confirm`.
-
-## Аватары
-
-Файл проверяется (тип PNG/JPEG/WebP, размер) и кладётся в MinIO-бакет `avatars`
-(публичный на чтение). В `avatar_url` пишется `/media/avatars/<id>.<ext>?v=...`,
-который раздаёт gateway. Ключ детерминированный (перезаписывает прошлый аватар),
-`?v=` сбрасывает кеш браузера.
 
 ## Запуск
 
@@ -42,5 +34,5 @@ uvicorn app.main:app --reload --port 8001   # docs: http://localhost:8001/docs
 ## Тесты
 
 ```bash
-cd services/user && pytest   # UserService на in-memory коллабораторах (без БД/Redis/MinIO)
+cd services/user && pytest   # UserService на in-memory коллабораторах (без БД/Redis)
 ```

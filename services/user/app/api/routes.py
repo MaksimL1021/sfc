@@ -1,8 +1,6 @@
 """User HTTP endpoints. Routes stay thin — they only translate to/from schemas."""
 
-from typing import Annotated
-
-from fastapi import APIRouter, File, UploadFile, status
+from fastapi import APIRouter, status
 
 from app.api.deps import CurrentUserDep, UserServiceDep
 from sfc_schemas.common import ErrorResponse, MessageResponse
@@ -65,23 +63,3 @@ async def confirm_email_change(
     """
     await service.confirm_email_change(data.token)
     return MessageResponse(detail="Email address updated.")
-
-
-@router.post(
-    "/me/avatar",
-    response_model=UserSchema,
-    responses={
-        status.HTTP_413_REQUEST_ENTITY_TOO_LARGE: {"model": ErrorResponse},
-        status.HTTP_415_UNSUPPORTED_MEDIA_TYPE: {"model": ErrorResponse},
-        status.HTTP_502_BAD_GATEWAY: {"model": ErrorResponse},
-    },
-)
-async def upload_avatar(
-    current_user: CurrentUserDep,
-    service: UserServiceDep,
-    file: Annotated[UploadFile, File(description="Avatar image (PNG, JPEG or WebP)")],
-) -> UserSchema:
-    """Upload/replace the current user's avatar."""
-    data = await file.read()
-    user = await service.set_avatar(current_user, data=data, content_type=file.content_type or "")
-    return UserSchema.model_validate(user)

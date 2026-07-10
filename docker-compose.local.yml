@@ -1,10 +1,9 @@
-# Full LOCAL stack in Docker — postgres + redis + minio + mailhog + auth + user +
+# Full LOCAL stack in Docker — postgres + redis + mailhog + auth + user +
 # notification + landing + nginx gateway. Build & run everything from your current
 # branch and view the whole site on one origin, exactly like production (no CORS,
 # same `/api` base).
 #
 #   Sent emails land in MailHog:   http://localhost:8025
-#   Avatar object storage console: http://localhost:9001  (minioadmin / minioadmin)
 #
 #   docker compose -f docker-compose.local.yml up -d --build
 #   open http://localhost:8080          # landing
@@ -52,19 +51,6 @@ services:
       timeout: 3s
       retries: 5
 
-  minio:
-    image: minio/minio:latest
-    container_name: sfc-local-minio
-    restart: unless-stopped
-    command: ["server", "/data", "--console-address", ":9001"]
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
-    ports:
-      - "9001:9001"
-    volumes:
-      - miniodata:/data
-
   mailhog:
     image: mailhog/mailhog:latest
     container_name: sfc-local-mailhog
@@ -110,18 +96,12 @@ services:
       REDIS_URL: redis://redis:6379/0
       NOTIFICATION_URL: http://notification:8000
       PUBLIC_BASE_URL: http://localhost:${SITE_PORT:-8080}
-      MINIO_ENDPOINT: minio:9000
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
-      MINIO_SECURE: "false"
       ROOT_PATH: /api
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
-        condition: service_started
       notification:
         condition: service_started
       # Ordering: auth owns the users-table migrations; let it run first.
@@ -167,7 +147,6 @@ services:
       - landing
       - auth
       - user
-      - minio
     ports:
       # The whole site on one origin. Override with SITE_PORT in .env if 8080 is taken.
       - "${SITE_PORT:-8080}:80"
@@ -177,4 +156,3 @@ services:
 volumes:
   pgdata:
   redisdata:
-  miniodata:

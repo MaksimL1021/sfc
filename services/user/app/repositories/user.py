@@ -36,10 +36,3 @@ class UserRepository:
         await self._session.flush()
         await self._session.refresh(user)
         return user
-
-    async def update_avatar_url(self, user: User, avatar_url: str) -> User:
-        """Persist the URL of a freshly uploaded avatar."""
-        user.avatar_url = avatar_url
-        await self._session.flush()
-        await self._session.refresh(user)
-        return user

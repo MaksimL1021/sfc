@@ -1,11 +1,11 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 
 import { ApiError } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth-api';
 import { useAuth } from '@/lib/auth';
-import { requestEmailChange, updateName, uploadAvatar } from '@/lib/user-api';
+import { requestEmailChange, updateName } from '@/lib/user-api';
 
 import styles from './profile.module.css';
 
@@ -27,7 +27,6 @@ function messageFrom(err: unknown, fallback: string): string {
 
 export function PersonalData() {
   const { user, applyUser } = useAuth();
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const [editing, setEditing] = useState<'name' | 'email' | null>(null);
   const [nameValue, setNameValue] = useState('');
@@ -89,25 +88,6 @@ export function PersonalData() {
     }
   }
 
-  async function onAvatarChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setBusy(true);
-    reset();
-    try {
-      const updated = await uploadAvatar(requireToken(), file);
-      applyUser(updated);
-      setNotice('Фото профиля обновлено.');
-    } catch (err) {
-      setError(messageFrom(err, 'Не удалось загрузить фото.'));
-    } finally {
-      setBusy(false);
-      if (fileRef.current) fileRef.current.value = '';
-    }
-  }
-
-  const initial = (user.full_name.trim().charAt(0) || user.email.charAt(0) || '?').toUpperCase();
-
   return (
     <>
       <header>
@@ -116,35 +96,6 @@ export function PersonalData() {
       </header>
 
       <div className={styles.panel}>
-        <div className={styles.avatarBlock}>
-          {user.avatar_url ? (
-            // Served from the gateway (/media), not a build-time asset — plain <img>.
-            <img className={styles.avatarLarge} src={user.avatar_url} alt="Фото профиля" />
-          ) : (
-            <span className={`${styles.avatarLarge} ${styles.avatarFallback}`} aria-hidden="true">
-              {initial}
-            </span>
-          )}
-          <div className={styles.avatarMeta}>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => fileRef.current?.click()}
-              disabled={busy}
-            >
-              {busy ? 'Подождите…' : 'Изменить фото'}
-            </button>
-            <p className={styles.avatarHint}>PNG, JPEG или WebP, до 2 МБ.</p>
-          </div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className={styles.fileInput}
-            onChange={onAvatarChange}
-          />
-        </div>
-
         {notice && <div className={styles.successMsg}>{notice}</div>}
         {error && <div className={styles.errorMsg}>{error}</div>}
 

@@ -4,22 +4,18 @@ from urllib.parse import quote
 
 from app.core.config import Settings
 from app.core.exceptions import (
-    AvatarStorageError,
-    AvatarTooLargeError,
     EmailAlreadyExistsError,
     InvalidEmailChangeTokenError,
     SameEmailError,
-    UnsupportedAvatarError,
 )
 from app.core.tokens import EmailChangeTokenStore, PendingEmailChange
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.notification_client import NotificationClient
-from app.services.storage import EXT_BY_CONTENT_TYPE, AvatarStorage, S3Error
 
 
 class UserService:
-    """Coordinates the repository, avatar storage, tokens and notifications."""
+    """Coordinates the repository, tokens and notifications."""
 
     def __init__(
         self,
@@ -27,13 +23,11 @@ class UserService:
         settings: Settings,
         tokens: EmailChangeTokenStore,
         notifier: NotificationClient,
-        storage: AvatarStorage,
     ) -> None:
         self._users = users
         self._settings = settings
         self._tokens = tokens
         self._notifier = notifier
-        self._storage = storage
 
     async def update_name(self, user: User, full_name: str) -> User:
         """Change the user's display name."""
@@ -75,20 +69,3 @@ class UserService:
         if taken is not None and taken.id != user.id:
             raise EmailAlreadyExistsError()
         await self._users.update_email(user, pending.new_email)
-
-    async def set_avatar(self, user: User, *, data: bytes, content_type: str) -> User:
-        """Validate, store an uploaded avatar and record its URL on the user."""
-        ext = EXT_BY_CONTENT_TYPE.get(content_type)
-        if ext is None:
-            raise UnsupportedAvatarError(
-                f"Unsupported image type '{content_type}'. Use PNG, JPEG or WebP."
-            )
-        if len(data) > self._settings.avatar_max_bytes:
-            raise AvatarTooLargeError()
-        try:
-            avatar_url = await self._storage.save(
-                user_id=user.id, data=data, ext=ext, content_type=content_type
-            )
-        except S3Error as exc:
-            raise AvatarStorageError() from exc
-        return await self._users.update_avatar_url(user, avatar_url)

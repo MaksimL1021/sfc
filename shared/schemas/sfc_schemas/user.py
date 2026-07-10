@@ -41,7 +41,6 @@ class UserSchema(ORMModel):
     role: UserRole
     is_active: bool
     is_verified: bool
-    avatar_url: str | None
     created_at: datetime
 
 

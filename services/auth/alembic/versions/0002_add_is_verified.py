@@ -1,4 +1,4 @@
-"""add is_verified and avatar_url to users
+"""add is_verified to users
 
 Revision ID: 0002
 Revises: 0001
@@ -21,9 +21,7 @@ def upgrade() -> None:
         "users",
         sa.Column("is_verified", sa.Boolean(), nullable=False, server_default=sa.false()),
     )
-    op.add_column("users", sa.Column("avatar_url", sa.String(length=1024), nullable=True))
 
 
 def downgrade() -> None:
-    op.drop_column("users", "avatar_url")
     op.drop_column("users", "is_verified")
