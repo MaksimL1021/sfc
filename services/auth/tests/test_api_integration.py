@@ -21,7 +21,7 @@ if not os.getenv("TEST_DATABASE_URL"):
 DB_URL = os.environ["TEST_DATABASE_URL"]
 
 import pytest_asyncio
-from app.api.deps import get_notifier, get_token_store
+from app.api.deps import get_notifier, get_reset_token_store, get_token_store
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
@@ -52,6 +52,11 @@ class FakeNotifier:
     async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
         return None
 
+    async def send_password_reset_email(
+        self, *, email: str, full_name: str, reset_url: str
+    ) -> None:
+        return None
+
 
 @pytest_asyncio.fixture
 async def token_store() -> FakeTokenStore:
@@ -59,7 +64,14 @@ async def token_store() -> FakeTokenStore:
 
 
 @pytest_asyncio.fixture
-async def client(token_store: FakeTokenStore) -> AsyncIterator[AsyncClient]:
+async def reset_token_store() -> FakeTokenStore:
+    return FakeTokenStore()
+
+
+@pytest_asyncio.fixture
+async def client(
+    token_store: FakeTokenStore, reset_token_store: FakeTokenStore
+) -> AsyncIterator[AsyncClient]:
     """HTTP client wired to a fresh schema, with fake Redis + notifier."""
     engine = create_async_engine(DB_URL)
     sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
@@ -78,6 +90,7 @@ async def client(token_store: FakeTokenStore) -> AsyncIterator[AsyncClient]:
 
     app.dependency_overrides[get_session] = override_session
     app.dependency_overrides[get_token_store] = lambda: token_store
+    app.dependency_overrides[get_reset_token_store] = lambda: reset_token_store
     app.dependency_overrides[get_notifier] = FakeNotifier
     transport = ASGITransport(app=app)
     try:
@@ -153,6 +166,41 @@ async def test_login_with_wrong_password_is_rejected(client: AsyncClient) -> Non
         "/auth/login", json={"email": reg["email"], "password": "wrong-password"}
     )
     assert bad.status_code == 401
+
+
+async def test_password_reset_flow(
+    client: AsyncClient, token_store: FakeTokenStore, reset_token_store: FakeTokenStore
+) -> None:
+    reg = _registration()
+    await client.post("/auth/register", json=reg)
+    await client.post("/auth/verify", json={"token": token_store.last_token})
+
+    forgot = await client.post("/auth/forgot-password", json={"email": reg["email"]})
+    assert forgot.status_code == 200
+    assert reset_token_store.last_token is not None
+
+    reset = await client.post(
+        "/auth/reset-password",
+        json={"token": reset_token_store.last_token, "new_password": "brand-new-pass-1"},
+    )
+    assert reset.status_code == 200, reset.text
+
+    # Old password rejected, new one works.
+    old = await client.post(
+        "/auth/login", json={"email": reg["email"], "password": reg["password"]}
+    )
+    assert old.status_code == 401
+    new = await client.post(
+        "/auth/login", json={"email": reg["email"], "password": "brand-new-pass-1"}
+    )
+    assert new.status_code == 200
+
+
+async def test_reset_password_rejects_unknown_token(client: AsyncClient) -> None:
+    bad = await client.post(
+        "/auth/reset-password", json={"token": "nope", "new_password": "whatever-123"}
+    )
+    assert bad.status_code == 400
 
 
 async def test_health_reports_ok(client: AsyncClient) -> None:

@@ -70,3 +70,16 @@ class ResendVerificationRequest(BaseModel):
     """Ask the auth service to re-send the registration verification email."""
 
     email: EmailStr
+
+
+class ForgotPasswordRequest(BaseModel):
+    """Ask the auth service to email a password-reset link."""
+
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    """Set a new password using a one-time reset token from the email link."""
+
+    token: str = Field(min_length=1, max_length=512)
+    new_password: str = Field(min_length=8, max_length=128)

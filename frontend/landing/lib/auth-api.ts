@@ -61,6 +61,22 @@ export function resendVerification(email: string): Promise<{ detail: string }> {
   });
 }
 
+/** Ask auth to email a password-reset link (silent if the account is unknown). */
+export function forgotPassword(email: string): Promise<{ detail: string }> {
+  return apiFetch<{ detail: string }>('/auth/forgot-password', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
+/** Set a new password using the one-time token from the reset email. */
+export function resetPassword(token: string, newPassword: string): Promise<{ detail: string }> {
+  return apiFetch<{ detail: string }>('/auth/reset-password', {
+    method: 'POST',
+    body: { token, new_password: newPassword },
+  });
+}
+
 export function refreshRequest(refreshToken: string): Promise<TokenPair> {
   return apiFetch<TokenPair>('/auth/refresh', {
     method: 'POST',

@@ -3,8 +3,12 @@
 from app.core.config import Settings
 from app.core.exceptions import EmailDeliveryError
 from app.services.email import EmailSender
-from app.services.templates import render_verification_email
-from sfc_schemas.notification import VerifyEmailNotification
+from app.services.templates import (
+    RenderedEmail,
+    render_password_reset_email,
+    render_verification_email,
+)
+from sfc_schemas.notification import PasswordResetNotification, VerifyEmailNotification
 
 
 class NotificationService:
@@ -21,7 +25,19 @@ class NotificationService:
             verify_url=data.verify_url,
             product_name=self._settings.product_name,
         )
+        await self._deliver(data.email, email)
+
+    async def send_password_reset_email(self, data: PasswordResetNotification) -> None:
+        """Render and deliver the password-reset message."""
+        email = render_password_reset_email(
+            full_name=data.full_name,
+            reset_url=data.reset_url,
+            product_name=self._settings.product_name,
+        )
+        await self._deliver(data.email, email)
+
+    async def _deliver(self, to: str, email: RenderedEmail) -> None:
         try:
-            await self._sender.send(to=data.email, email=email)
+            await self._sender.send(to=to, email=email)
         except Exception as exc:  # noqa: BLE001 - map any transport failure to a 502
             raise EmailDeliveryError() from exc

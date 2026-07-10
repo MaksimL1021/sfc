@@ -87,6 +87,20 @@
   color: var(--green);
 }
 
+/* Ссылка «Забыли пароль?» под полем пароля на входе. */
+.forgot {
+  margin-top: -6px;
+  text-align: right;
+  font-size: 13.5px;
+}
+.forgot a {
+  color: var(--green);
+  font-weight: 500;
+}
+.forgot a:hover {
+  text-decoration: underline;
+}
+
 /* Inline "resend the verification email" affordance under the login error. */
 .resend {
   display: flex;

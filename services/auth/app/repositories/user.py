@@ -37,3 +37,10 @@ class UserRepository:
         await self._session.flush()
         await self._session.refresh(user)
         return user
+
+    async def update_password(self, user: User, hashed_password: str) -> User:
+        """Persist a new password hash."""
+        user.hashed_password = hashed_password
+        await self._session.flush()
+        await self._session.refresh(user)
+        return user
