@@ -3,6 +3,9 @@
 Skipped unless TEST_DATABASE_URL is set. CI sets it; to run locally point it at
 the docker-compose postgres, e.g.:
     TEST_DATABASE_URL=postgresql+asyncpg://sfc:changeme@localhost:5432/sfc pytest
+
+Redis and the notification service are replaced with in-memory fakes so the
+suite needs only PostgreSQL.
 """
 
 import os
@@ -18,6 +21,7 @@ if not os.getenv("TEST_DATABASE_URL"):
 DB_URL = os.environ["TEST_DATABASE_URL"]
 
 import pytest_asyncio
+from app.api.deps import get_notifier, get_token_store
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
@@ -25,9 +29,40 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 
+class FakeTokenStore:
+    """In-memory one-time verification token store, exposing the last token issued."""
+
+    def __init__(self) -> None:
+        self._store: dict[str, uuid.UUID] = {}
+        self.last_token: str | None = None
+
+    async def issue(self, user_id: uuid.UUID, ttl_seconds: int) -> str:
+        token = uuid.uuid4().hex
+        self._store[token] = user_id
+        self.last_token = token
+        return token
+
+    async def consume(self, token: str) -> uuid.UUID | None:
+        return self._store.pop(token, None)
+
+
+class FakeNotifier:
+    """No-op notification client."""
+
+    async def send_verification_email(
+        self, *, email: str, full_name: str, verify_url: str
+    ) -> None:
+        return None
+
+
 @pytest_asyncio.fixture
-async def client() -> AsyncIterator[AsyncClient]:
-    """HTTP client wired to a fresh schema on the test database."""
+async def token_store() -> FakeTokenStore:
+    return FakeTokenStore()
+
+
+@pytest_asyncio.fixture
+async def client(token_store: FakeTokenStore) -> AsyncIterator[AsyncClient]:
+    """HTTP client wired to a fresh schema, with fake Redis + notifier."""
     engine = create_async_engine(DB_URL)
     sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
 
@@ -44,6 +79,8 @@ async def client() -> AsyncIterator[AsyncClient]:
                 raise
 
     app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[get_token_store] = lambda: token_store
+    app.dependency_overrides[get_notifier] = FakeNotifier
     transport = ASGITransport(app=app)
     try:
         async with AsyncClient(transport=transport, base_url="http://test") as http:
@@ -64,16 +101,26 @@ def _registration() -> dict[str, str]:
     }
 
 
-async def test_full_auth_flow(client: AsyncClient) -> None:
+async def test_full_auth_flow(client: AsyncClient, token_store: FakeTokenStore) -> None:
     reg = _registration()
 
     created = await client.post("/auth/register", json=reg)
     assert created.status_code == 201, created.text
     assert created.json()["role"] == "student"
+    assert created.json()["is_verified"] is False
     assert "hashed_password" not in created.json()
 
     duplicate = await client.post("/auth/register", json=reg)
     assert duplicate.status_code == 409
+
+    # Login is blocked until the email is verified.
+    blocked = await client.post(
+        "/auth/login", json={"email": reg["email"], "password": reg["password"]}
+    )
+    assert blocked.status_code == 403
+
+    verified = await client.post("/auth/verify", json={"token": token_store.last_token})
+    assert verified.status_code == 200, verified.text
 
     logged_in = await client.post(
         "/auth/login", json={"email": reg["email"], "password": reg["password"]}
@@ -84,6 +131,7 @@ async def test_full_auth_flow(client: AsyncClient) -> None:
     me = await client.get("/auth/me", headers={"Authorization": f"Bearer {tokens['access_token']}"})
     assert me.status_code == 200
     assert me.json()["email"] == reg["email"]
+    assert me.json()["is_verified"] is True
 
     assert (await client.get("/auth/me")).status_code == 401
 
@@ -93,6 +141,11 @@ async def test_full_auth_flow(client: AsyncClient) -> None:
 
     wrong_type = await client.post("/auth/refresh", json={"refresh_token": tokens["access_token"]})
     assert wrong_type.status_code == 401
+
+
+async def test_verify_rejects_unknown_token(client: AsyncClient) -> None:
+    bad = await client.post("/auth/verify", json={"token": "definitely-not-a-token"})
+    assert bad.status_code == 400
 
 
 async def test_login_with_wrong_password_is_rejected(client: AsyncClient) -> None:

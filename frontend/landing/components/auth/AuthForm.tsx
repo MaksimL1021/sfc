@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { ApiError } from '@/lib/api';
+import { resendVerification } from '@/lib/auth-api';
 import { useAuth } from '@/lib/auth';
 
 import styles from './AuthForm.module.css';
@@ -40,22 +41,72 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Set after a successful registration: we show a "check your inbox" panel
+  // instead of redirecting, because login is blocked until the email is verified.
+  const [registered, setRegistered] = useState(false);
+  // Set when login fails specifically because the email is not verified yet.
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resent, setResent] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    setNeedsVerification(false);
     setSubmitting(true);
     try {
       if (mode === 'register') {
         await register({ email, password, full_name: fullName });
+        setRegistered(true);
       } else {
         await login({ email, password });
+        router.push('/courses');
       }
-      router.push('/courses');
     } catch (err) {
+      if (mode === 'login' && err instanceof ApiError && err.status === 403) {
+        setNeedsVerification(true);
+      }
       setError(err instanceof ApiError ? err.message : 'Что-то пошло не так. Попробуйте ещё раз.');
       setSubmitting(false);
     }
+  }
+
+  async function handleResend() {
+    setResent(false);
+    try {
+      await resendVerification(email);
+    } finally {
+      // Silent by design on the backend, so always confirm to the user.
+      setResent(true);
+    }
+  }
+
+  if (registered) {
+    return (
+      <div className={styles.wrap}>
+        <div className={styles.card}>
+          <h1 className={styles.title}>Проверьте почту</h1>
+          <p className={styles.subtitle}>
+            Мы отправили письмо со ссылкой для подтверждения на <strong>{email}</strong>. Перейдите
+            по ссылке, чтобы активировать аккаунт и войти.
+          </p>
+          <button
+            type="button"
+            className={`btn btn-outline ${styles.submit}`}
+            onClick={handleResend}
+          >
+            Отправить письмо ещё раз
+          </button>
+          {resent && (
+            <p className={styles.hint}>
+              Готово. Если аккаунт ещё не подтверждён, письмо ушло снова.
+            </p>
+          )}
+          <p className={styles.switch}>
+            Подтвердили почту? <Link href="/login">Войти</Link>
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -103,6 +154,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </div>
 
           {error && <div className={styles.error}>{error}</div>}
+
+          {needsVerification && (
+            <div className={styles.resend}>
+              <button type="button" className={styles.linkBtn} onClick={handleResend}>
+                Отправить письмо для подтверждения ещё раз
+              </button>
+              {resent && <span className={styles.hint}>Письмо отправлено.</span>}
+            </div>
+          )}
 
           <button
             type="submit"

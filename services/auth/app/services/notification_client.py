@@ -1,0 +1,51 @@
+"""Client for the notification service — the only place auth talks to it.
+
+Kept behind a Protocol so the auth service can be unit-tested with a no-op fake
+and so a delivery failure never blocks the surrounding operation (registration
+still succeeds; the user can request a fresh link).
+"""
+
+import logging
+from typing import Protocol
+
+import httpx
+
+from app.core.config import Settings
+from sfc_schemas.notification import VerifyEmailNotification
+
+logger = logging.getLogger(__name__)
+
+
+class NotificationClient(Protocol):
+    """Sends transactional emails through the notification service."""
+
+    async def send_verification_email(
+        self, *, email: str, full_name: str, verify_url: str
+    ) -> None:
+        """Ask the notification service to deliver an email-verification message."""
+        ...
+
+
+class HttpNotificationClient:
+    """Talks to the notification service over HTTP."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._base_url = settings.notification_url.rstrip("/")
+
+    async def send_verification_email(
+        self, *, email: str, full_name: str, verify_url: str
+    ) -> None:
+        payload = VerifyEmailNotification(
+            email=email, full_name=full_name, verify_url=verify_url
+        )
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.post(
+                    f"{self._base_url}/notifications/verify-email",
+                    json=payload.model_dump(),
+                )
+                response.raise_for_status()
+        except httpx.HTTPError:
+            # Never fail the caller because email delivery hiccuped — the user
+            # can always trigger a resend. Just make the failure visible in logs.
+            logger.exception("Failed to send verification email to %s", email)

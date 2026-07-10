@@ -30,3 +30,10 @@ class UserRepository:
         await self._session.flush()
         await self._session.refresh(user)
         return user
+
+    async def mark_verified(self, user: User) -> User:
+        """Flag the user's email as confirmed and persist the change."""
+        user.is_verified = True
+        await self._session.flush()
+        await self._session.refresh(user)
+        return user
