@@ -78,9 +78,7 @@ class FakeNotifier:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str]] = []
 
-    async def send_verification_email(
-        self, *, email: str, full_name: str, verify_url: str
-    ) -> None:
+    async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
         self.sent.append((email, verify_url))
 
 

@@ -16,9 +16,7 @@ from sfc_schemas.notification import VerifyEmailNotification
 class NotificationClient(Protocol):
     """Sends transactional emails through the notification service."""
 
-    async def send_verification_email(
-        self, *, email: str, full_name: str, verify_url: str
-    ) -> None:
+    async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
         """Ask the notification service to deliver an email-verification message."""
         ...
 
@@ -29,12 +27,8 @@ class HttpNotificationClient:
     def __init__(self, settings: Settings) -> None:
         self._base_url = settings.notification_url.rstrip("/")
 
-    async def send_verification_email(
-        self, *, email: str, full_name: str, verify_url: str
-    ) -> None:
-        payload = VerifyEmailNotification(
-            email=email, full_name=full_name, verify_url=verify_url
-        )
+    async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
+        payload = VerifyEmailNotification(email=email, full_name=full_name, verify_url=verify_url)
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.post(
                 f"{self._base_url}/notifications/verify-email",

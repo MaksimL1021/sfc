@@ -83,7 +83,5 @@ async def upload_avatar(
 ) -> UserSchema:
     """Upload/replace the current user's avatar."""
     data = await file.read()
-    user = await service.set_avatar(
-        current_user, data=data, content_type=file.content_type or ""
-    )
+    user = await service.set_avatar(current_user, data=data, content_type=file.content_type or "")
     return UserSchema.model_validate(user)

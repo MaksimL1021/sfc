@@ -19,9 +19,7 @@ def get_email_sender(settings: SettingsDep) -> EmailSender:
 EmailSenderDep = Annotated[EmailSender, Depends(get_email_sender)]
 
 
-def get_notification_service(
-    sender: EmailSenderDep, settings: SettingsDep
-) -> NotificationService:
+def get_notification_service(sender: EmailSenderDep, settings: SettingsDep) -> NotificationService:
     """Assemble the notification service for the current request."""
     return NotificationService(sender, settings)
 

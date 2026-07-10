@@ -49,9 +49,7 @@ class FakeTokenStore:
 class FakeNotifier:
     """No-op notification client."""
 
-    async def send_verification_email(
-        self, *, email: str, full_name: str, verify_url: str
-    ) -> None:
+    async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
         return None
 
 
