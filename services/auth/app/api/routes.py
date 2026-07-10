@@ -8,7 +8,9 @@ from app.api.deps import AuthServiceDep, CurrentUserDep
 from sfc_schemas.common import ErrorResponse, MessageResponse
 from sfc_schemas.token import TokenPair
 from sfc_schemas.user import (
+    ForgotPasswordRequest,
     ResendVerificationRequest,
+    ResetPasswordRequest,
     UserCreate,
     UserLogin,
     UserSchema,
@@ -48,6 +50,24 @@ async def resend_verification(
     """Re-send the verification email (silent if the account is unknown/verified)."""
     await service.resend_verification(data.email)
     return MessageResponse(detail="If the account needs verification, a new link was sent.")
+
+
+@router.post("/forgot-password", response_model=MessageResponse)
+async def forgot_password(data: ForgotPasswordRequest, service: AuthServiceDep) -> MessageResponse:
+    """Email a password-reset link (silent if the account is unknown)."""
+    await service.request_password_reset(data.email)
+    return MessageResponse(detail="If an account exists for this email, a reset link was sent.")
+
+
+@router.post(
+    "/reset-password",
+    response_model=MessageResponse,
+    responses={status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse}},
+)
+async def reset_password(data: ResetPasswordRequest, service: AuthServiceDep) -> MessageResponse:
+    """Set a new password using the one-time token from the reset email."""
+    await service.reset_password(data.token, data.new_password)
+    return MessageResponse(detail="Password updated. You can now sign in.")
 
 
 @router.post(

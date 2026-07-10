@@ -11,7 +11,7 @@ from typing import Protocol
 import httpx
 
 from app.core.config import Settings
-from sfc_schemas.notification import VerifyEmailNotification
+from sfc_schemas.notification import PasswordResetNotification, VerifyEmailNotification
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +23,12 @@ class NotificationClient(Protocol):
         """Ask the notification service to deliver an email-verification message."""
         ...
 
+    async def send_password_reset_email(
+        self, *, email: str, full_name: str, reset_url: str
+    ) -> None:
+        """Ask the notification service to deliver a password-reset message."""
+        ...
+
 
 class HttpNotificationClient:
     """Talks to the notification service over HTTP."""
@@ -32,14 +38,20 @@ class HttpNotificationClient:
 
     async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
         payload = VerifyEmailNotification(email=email, full_name=full_name, verify_url=verify_url)
+        await self._post("/notifications/verify-email", payload.model_dump(), email)
+
+    async def send_password_reset_email(
+        self, *, email: str, full_name: str, reset_url: str
+    ) -> None:
+        payload = PasswordResetNotification(email=email, full_name=full_name, reset_url=reset_url)
+        await self._post("/notifications/reset-password", payload.model_dump(), email)
+
+    async def _post(self, path: str, json: dict[str, str], recipient: str) -> None:
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.post(
-                    f"{self._base_url}/notifications/verify-email",
-                    json=payload.model_dump(),
-                )
+                response = await client.post(f"{self._base_url}{path}", json=json)
                 response.raise_for_status()
         except httpx.HTTPError:
             # Never fail the caller because email delivery hiccuped — the user
-            # can always trigger a resend. Just make the failure visible in logs.
-            logger.exception("Failed to send verification email to %s", email)
+            # can always request a fresh link. Just make the failure visible in logs.
+            logger.exception("Failed to deliver %s to %s", path, recipient)

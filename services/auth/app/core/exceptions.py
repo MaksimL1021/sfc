@@ -57,3 +57,13 @@ class InvalidVerificationTokenError(HTTPException):
             status.HTTP_400_BAD_REQUEST,
             "Verification link is invalid or has expired",
         )
+
+
+class InvalidResetTokenError(HTTPException):
+    """Raised when a password-reset token is unknown, expired or already used."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            status.HTTP_400_BAD_REQUEST,
+            "Password reset link is invalid or has expired",
+        )

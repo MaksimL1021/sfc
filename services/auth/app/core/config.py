@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     # How long a verification link stays valid.
     verification_ttl_minutes: int = 60 * 24
+    # Password-reset links are shorter-lived for security.
+    reset_ttl_minutes: int = 60
 
     # Where the notification service lives (auth POSTs it the email to send).
     notification_url: str = "http://localhost:8002"

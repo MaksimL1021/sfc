@@ -7,15 +7,25 @@ from app.core.exceptions import EmailDeliveryError
 from app.main import app
 from app.services.email import EmailSender
 from app.services.notifications import NotificationService
-from app.services.templates import RenderedEmail, render_verification_email
+from app.services.templates import (
+    RenderedEmail,
+    render_password_reset_email,
+    render_verification_email,
+)
 from httpx import ASGITransport, AsyncClient
 
-from sfc_schemas.notification import VerifyEmailNotification
+from sfc_schemas.notification import PasswordResetNotification, VerifyEmailNotification
 
 NOTIFICATION = VerifyEmailNotification(
     email="ann@example.com",
     full_name="Ann",
     verify_url="http://localhost:8080/verify?token=abc123",
+)
+
+RESET_NOTIFICATION = PasswordResetNotification(
+    email="ann@example.com",
+    full_name="Ann",
+    reset_url="http://localhost:8080/reset-password?token=abc123",
 )
 
 
@@ -68,6 +78,22 @@ async def test_service_maps_transport_failure(settings: Settings) -> None:
         await service.send_verification_email(NOTIFICATION)
 
 
+def test_render_password_reset_email_carries_url() -> None:
+    rendered = render_password_reset_email(
+        full_name="Ann", reset_url=RESET_NOTIFICATION.reset_url, product_name="SFC"
+    )
+    assert RESET_NOTIFICATION.reset_url in rendered.text
+    assert RESET_NOTIFICATION.reset_url in rendered.html
+    assert "пароля" in rendered.subject.lower()
+
+
+async def test_service_delivers_reset(settings: Settings) -> None:
+    sender = RecordingSender()
+    service = NotificationService(sender, settings)
+    await service.send_password_reset_email(RESET_NOTIFICATION)
+    assert sender.sent[0][0] == RESET_NOTIFICATION.email
+
+
 async def test_verify_email_route_returns_202() -> None:
     sender = RecordingSender()
     app.dependency_overrides[get_email_sender] = lambda: sender
@@ -81,3 +107,18 @@ async def test_verify_email_route_returns_202() -> None:
         app.dependency_overrides.clear()
     assert response.status_code == 202, response.text
     assert sender.sent[0][0] == NOTIFICATION.email
+
+
+async def test_reset_password_route_returns_202() -> None:
+    sender = RecordingSender()
+    app.dependency_overrides[get_email_sender] = lambda: sender
+    transport = ASGITransport(app=app)
+    try:
+        async with AsyncClient(transport=transport, base_url="http://test") as http:
+            response = await http.post(
+                "/notifications/reset-password", json=RESET_NOTIFICATION.model_dump()
+            )
+    finally:
+        app.dependency_overrides.clear()
+    assert response.status_code == 202, response.text
+    assert sender.sent[0][0] == RESET_NOTIFICATION.email

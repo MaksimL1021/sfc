@@ -13,3 +13,11 @@ class VerifyEmailNotification(BaseModel):
     email: EmailStr
     full_name: str = Field(min_length=1, max_length=200)
     verify_url: str = Field(min_length=1, max_length=2048)
+
+
+class PasswordResetNotification(BaseModel):
+    """Ask the notification service to send a password-reset message."""
+
+    email: EmailStr
+    full_name: str = Field(min_length=1, max_length=200)
+    reset_url: str = Field(min_length=1, max_length=2048)

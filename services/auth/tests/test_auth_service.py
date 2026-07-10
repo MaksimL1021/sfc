@@ -10,6 +10,7 @@ from app.core.exceptions import (
     EmailAlreadyExistsError,
     EmailNotVerifiedError,
     InvalidCredentialsError,
+    InvalidResetTokenError,
     InvalidTokenError,
     InvalidVerificationTokenError,
 )
@@ -53,6 +54,10 @@ class InMemoryUserRepository(UserRepository):
         user.is_verified = True
         return user
 
+    async def update_password(self, user: User, hashed_password: str) -> User:
+        user.hashed_password = hashed_password
+        return user
+
 
 class FakeTokenStore:
     """In-memory one-time verification token store."""
@@ -72,13 +77,19 @@ class FakeTokenStore:
 
 
 class FakeNotifier:
-    """Records verification emails instead of sending them."""
+    """Records emails instead of sending them."""
 
     def __init__(self) -> None:
         self.sent: list[tuple[str, str]] = []
+        self.reset_sent: list[tuple[str, str]] = []
 
     async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
         self.sent.append((email, verify_url))
+
+    async def send_password_reset_email(
+        self, *, email: str, full_name: str, reset_url: str
+    ) -> None:
+        self.reset_sent.append((email, reset_url))
 
 
 @pytest.fixture
@@ -92,6 +103,11 @@ def tokens() -> FakeTokenStore:
 
 
 @pytest.fixture
+def reset_tokens() -> FakeTokenStore:
+    return FakeTokenStore()
+
+
+@pytest.fixture
 def notifier() -> FakeNotifier:
     return FakeNotifier()
 
@@ -101,9 +117,10 @@ def service(
     repo: InMemoryUserRepository,
     settings: Settings,
     tokens: FakeTokenStore,
+    reset_tokens: FakeTokenStore,
     notifier: FakeNotifier,
 ) -> AuthService:
-    return AuthService(repo, settings, tokens, notifier)
+    return AuthService(repo, settings, tokens, reset_tokens, notifier)
 
 
 async def _register_and_verify(service: AuthService, tokens: FakeTokenStore) -> None:
@@ -180,3 +197,41 @@ async def test_get_active_user_returns_registered_user(service: AuthService) -> 
 async def test_refresh_rejects_garbage_token(service: AuthService) -> None:
     with pytest.raises(InvalidTokenError):
         await service.refresh("not-a-jwt")
+
+
+async def test_forgot_password_sends_reset_email(
+    service: AuthService, notifier: FakeNotifier, reset_tokens: FakeTokenStore
+) -> None:
+    await service.register(REGISTRATION)
+    await service.request_password_reset(REGISTRATION.email)
+    assert notifier.reset_sent[0][0] == REGISTRATION.email
+    assert reset_tokens.last_token is not None
+
+
+async def test_forgot_password_unknown_email_is_silent(
+    service: AuthService, notifier: FakeNotifier
+) -> None:
+    await service.request_password_reset("nobody@example.com")
+    assert notifier.reset_sent == []
+
+
+async def test_reset_password_changes_the_password(
+    service: AuthService, tokens: FakeTokenStore, reset_tokens: FakeTokenStore
+) -> None:
+    await _register_and_verify(service, tokens)
+    await service.request_password_reset(REGISTRATION.email)
+    assert reset_tokens.last_token is not None
+    await service.reset_password(reset_tokens.last_token, "new-password-456")
+
+    # Old password no longer works; the new one authenticates.
+    with pytest.raises(InvalidCredentialsError):
+        await service.authenticate(CREDENTIALS)
+    pair = await service.authenticate(
+        UserLogin(email=REGISTRATION.email, password="new-password-456")
+    )
+    assert pair.access_token
+
+
+async def test_reset_password_rejects_bad_token(service: AuthService) -> None:
+    with pytest.raises(InvalidResetTokenError):
+        await service.reset_password("not-a-real-token", "new-password-456")

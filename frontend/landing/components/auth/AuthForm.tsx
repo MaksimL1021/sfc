@@ -157,6 +157,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+          {mode === 'login' && (
+            <p className={styles.forgot}>
+              <Link href="/forgot-password">Забыли пароль?</Link>
+            </p>
+          )}
           {mode === 'register' && (
             <div className={styles.field}>
               <label htmlFor="confirm_password">Подтвердите пароль</label>
