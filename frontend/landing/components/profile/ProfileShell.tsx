@@ -105,9 +105,14 @@ export function ProfileShell({ children }: { children: ReactNode }) {
         <div className={styles.shell}>
           <aside className={styles.sidebar} aria-label="Разделы профиля">
             <div className={styles.identity}>
-              <span className={styles.avatar} aria-hidden="true">
-                {initial}
-              </span>
+              {user.avatar_url ? (
+                // Served from the gateway (/media), not a build-time asset — plain <img>.
+                <img className={styles.avatar} src={user.avatar_url} alt="" aria-hidden="true" />
+              ) : (
+                <span className={styles.avatar} aria-hidden="true">
+                  {initial}
+                </span>
+              )}
               <span className={styles.identityText}>
                 <span className={styles.name}>{user.full_name}</span>
                 <span className={styles.email}>{user.email}</span>

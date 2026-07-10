@@ -24,4 +24,9 @@ class User(Base):
         default=UserRole.STUDENT,
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Set once the user follows the emailed verification link. Login is blocked
+    # until this is true.
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Public URL of the profile picture (uploaded via the user service), or None.
+    avatar_url: Mapped[str | None] = mapped_column(String(1024), default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

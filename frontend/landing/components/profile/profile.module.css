@@ -45,6 +45,7 @@
   color: var(--white);
   display: grid;
   place-items: center;
+  object-fit: cover;
   font-size: 19px;
   font-weight: 600;
 }
@@ -190,6 +191,70 @@
   font-size: 13px;
 }
 
+/* Личные данные — блок аватара */
+.avatarBlock {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 24px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.avatarLarge {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--highlight);
+}
+.avatarFallback {
+  display: grid;
+  place-items: center;
+  background: var(--green);
+  color: var(--white);
+  font-size: 30px;
+  font-weight: 600;
+}
+.avatarMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.avatarHint {
+  font-size: 13px;
+  color: var(--muted-2);
+}
+/* Скрытый нативный file-input — кликаем по нему из кнопки. */
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Сообщения об успехе/ошибке над строками */
+.successMsg,
+.errorMsg {
+  margin-bottom: 18px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.successMsg {
+  color: var(--green);
+  background: var(--green-tint);
+}
+.errorMsg {
+  color: var(--error);
+  background: rgba(192, 57, 43, 0.08);
+}
+
 /* Личные данные — строки «ярлык / значение» */
 .rows {
   margin: 0;
@@ -214,6 +279,66 @@
 .rowValue {
   margin: 0;
   font-weight: 500;
+}
+/* Значение + кнопка «Изменить» справа */
+.valueRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+.valueRow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.editBtn {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+}
+.editBtn:hover {
+  text-decoration: underline;
+}
+
+/* Инлайн-редактор поля */
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.textInput {
+  width: 100%;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  padding: 11px 13px;
+  border: 1px solid var(--border-input);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--graphite);
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.textInput:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-tint);
+}
+.fieldHint {
+  font-size: 13px;
+  color: var(--muted);
+}
+.editActions {
+  display: flex;
+  gap: 10px;
 }
 
 /* Оплата и доступ — карточки доступа */

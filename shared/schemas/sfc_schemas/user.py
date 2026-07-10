@@ -40,4 +40,34 @@ class UserSchema(ORMModel):
     full_name: str
     role: UserRole
     is_active: bool
+    is_verified: bool
+    avatar_url: str | None
     created_at: datetime
+
+
+class UserUpdate(BaseModel):
+    """Profile edit payload (user service). Only the display name is editable here.
+
+    Email changes go through EmailChangeRequest (re-verification); the password
+    is never edited through this schema.
+    """
+
+    full_name: str = Field(min_length=1, max_length=200)
+
+
+class EmailChangeRequest(BaseModel):
+    """Request to change the account email; triggers verification of the new one."""
+
+    new_email: EmailStr
+
+
+class VerifyTokenRequest(BaseModel):
+    """Confirm a one-time email verification token (registration or email change)."""
+
+    token: str = Field(min_length=1, max_length=512)
+
+
+class ResendVerificationRequest(BaseModel):
+    """Ask the auth service to re-send the registration verification email."""
+
+    email: EmailStr

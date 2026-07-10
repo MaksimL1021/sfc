@@ -1,6 +1,10 @@
-# Full LOCAL stack in Docker — postgres + redis + auth + landing + nginx gateway.
-# Build & run everything from your current branch and view the whole site on one
-# origin, exactly like production (no CORS, same `/api` base).
+# Full LOCAL stack in Docker — postgres + redis + minio + mailhog + auth + user +
+# notification + landing + nginx gateway. Build & run everything from your current
+# branch and view the whole site on one origin, exactly like production (no CORS,
+# same `/api` base).
+#
+#   Sent emails land in MailHog:   http://localhost:8025
+#   Avatar object storage console: http://localhost:9001  (minioadmin / minioadmin)
 #
 #   docker compose -f docker-compose.local.yml up -d --build
 #   open http://localhost:8080          # landing
@@ -48,6 +52,26 @@ services:
       timeout: 3s
       retries: 5
 
+  minio:
+    image: minio/minio:latest
+    container_name: sfc-local-minio
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: sfc-local-mailhog
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+
   auth:
     build:
       context: .
@@ -58,13 +82,73 @@ services:
     environment:
       # Reach the postgres container (overrides the localhost value in .env).
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      REDIS_URL: redis://redis:6379/0
+      NOTIFICATION_URL: http://notification:8000
+      # Origin the emailed verification link points at (the gateway).
+      PUBLIC_BASE_URL: http://localhost:${SITE_PORT:-8080}
       # Mounted under /api by the gateway -> correct docs/openapi URLs.
       ROOT_PATH: /api
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      notification:
+        condition: service_started
     # Apply migrations, then serve.
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  user:
+    build:
+      context: .
+      dockerfile: services/user/Dockerfile
+    container_name: sfc-local-user
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      REDIS_URL: redis://redis:6379/0
+      NOTIFICATION_URL: http://notification:8000
+      PUBLIC_BASE_URL: http://localhost:${SITE_PORT:-8080}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_SECURE: "false"
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      notification:
+        condition: service_started
+      # Ordering: auth owns the users-table migrations; let it run first.
+      auth:
+        condition: service_started
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  notification:
+    build:
+      context: .
+      dockerfile: services/notification/Dockerfile
+    container_name: sfc-local-notification
+    restart: unless-stopped
+    env_file: .env
+    # Default: catch mail in MailHog. To send REAL email set MAIL_SMTP_* in .env
+    # (e.g. Gmail with an App Password) — needs a network that allows outbound
+    # SMTP (home ISPs often block it; a VPS usually allows it).
+    environment:
+      SMTP_HOST: ${MAIL_SMTP_HOST:-mailhog}
+      SMTP_PORT: ${MAIL_SMTP_PORT:-1025}
+      SMTP_USERNAME: ${MAIL_SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${MAIL_SMTP_PASSWORD:-}
+      SMTP_USE_TLS: ${MAIL_SMTP_USE_TLS:-false}
+      SMTP_START_TLS: ${MAIL_SMTP_START_TLS:-false}
+      SMTP_FROM: ${MAIL_SMTP_FROM:-SFC <no-reply@sfc.local>}
+    depends_on:
+      - mailhog
 
   landing:
     build:
@@ -82,6 +166,8 @@ services:
     depends_on:
       - landing
       - auth
+      - user
+      - minio
     ports:
       # The whole site on one origin. Override with SITE_PORT in .env if 8080 is taken.
       - "${SITE_PORT:-8080}:80"
@@ -91,3 +177,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  miniodata:

@@ -25,6 +25,8 @@ interface AuthContextValue {
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => void;
+  /** Replace the cached user after a profile edit returned a fresh representation. */
+  applyUser: (user: User) => void;
   /** Dev-превью доступа к купленным курсам, пока нет сервисов courses/access:
    * 'none' — без покупок, 'active' — доступ открыт, 'expired' — доступ истёк. */
   coursesPreview: AccessState;
@@ -81,18 +83,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await fetchMe(tokens.access_token));
   }, []);
 
-  const register = useCallback(
-    async (input: RegisterInput) => {
-      await registerUser(input);
-      await login({ email: input.email, password: input.password });
-    },
-    [login],
-  );
+  const register = useCallback(async (input: RegisterInput) => {
+    // No auto-login: the account is unverified and login is blocked until the
+    // user follows the emailed confirmation link.
+    await registerUser(input);
+  }, []);
 
   const logout = useCallback(() => {
     clearTokens();
     setUser(null);
     setCoursesPreview('none');
+  }, []);
+
+  const applyUser = useCallback((next: User) => {
+    setUser(next);
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -103,10 +107,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       register,
       logout,
+      applyUser,
       coursesPreview,
       setCoursesPreview,
     }),
-    [user, loading, login, register, logout, coursesPreview],
+    [user, loading, login, register, logout, applyUser, coursesPreview],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

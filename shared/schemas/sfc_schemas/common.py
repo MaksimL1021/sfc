@@ -13,3 +13,13 @@ class ErrorResponse(BaseModel):
     """Uniform error body returned by every service's HTTPException handler."""
 
     detail: str
+
+
+class MessageResponse(BaseModel):
+    """Simple human-readable acknowledgement for actions with no resource body.
+
+    Used by endpoints like email verification / resend where the meaningful
+    result is "we did the thing", not an updated entity.
+    """
+
+    detail: str

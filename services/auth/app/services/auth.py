@@ -1,13 +1,16 @@
 """Auth business logic. All authorization decisions live here, not in routes."""
 
+from urllib.parse import quote
 from uuid import UUID
 
 from app.core.config import Settings
 from app.core.exceptions import (
     EmailAlreadyExistsError,
+    EmailNotVerifiedError,
     InactiveUserError,
     InvalidCredentialsError,
     InvalidTokenError,
+    InvalidVerificationTokenError,
 )
 from app.core.security import (
     REFRESH_TOKEN,
@@ -17,28 +20,61 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.core.tokens import VerificationTokenStore
 from app.models.user import User
 from app.repositories.user import UserRepository
+from app.services.notification_client import NotificationClient
 from sfc_schemas.token import TokenPair
 from sfc_schemas.user import UserCreate, UserLogin
 
 
 class AuthService:
-    """Coordinates the user repository and security helpers."""
+    """Coordinates the user repository, security helpers and verification flow."""
 
-    def __init__(self, users: UserRepository, settings: Settings) -> None:
+    def __init__(
+        self,
+        users: UserRepository,
+        settings: Settings,
+        tokens: VerificationTokenStore,
+        notifier: NotificationClient,
+    ) -> None:
         self._users = users
         self._settings = settings
+        self._tokens = tokens
+        self._notifier = notifier
 
     async def register(self, data: UserCreate) -> User:
-        """Create a new user, rejecting duplicate emails."""
+        """Create a new (unverified) user and email them a verification link."""
         if await self._users.get_by_email(data.email) is not None:
             raise EmailAlreadyExistsError()
-        return await self._users.create(
+        user = await self._users.create(
             email=data.email,
             hashed_password=hash_password(data.password),
             full_name=data.full_name,
         )
+        await self._send_verification(user)
+        return user
+
+    async def verify_email(self, token: str) -> None:
+        """Confirm an account from a one-time verification token."""
+        user_id = await self._tokens.consume(token)
+        if user_id is None:
+            raise InvalidVerificationTokenError()
+        user = await self._users.get_by_id(user_id)
+        if user is None:
+            raise InvalidVerificationTokenError()
+        if not user.is_verified:
+            await self._users.mark_verified(user)
+
+    async def resend_verification(self, email: str) -> None:
+        """Re-send the verification email if the account exists and is unverified.
+
+        Always returns silently so callers cannot probe which emails are
+        registered (no account enumeration).
+        """
+        user = await self._users.get_by_email(email)
+        if user is not None and not user.is_verified:
+            await self._send_verification(user)
 
     async def authenticate(self, data: UserLogin) -> TokenPair:
         """Verify credentials and issue a token pair."""
@@ -47,6 +83,8 @@ class AuthService:
             raise InvalidCredentialsError()
         if not user.is_active:
             raise InactiveUserError()
+        if not user.is_verified:
+            raise EmailNotVerifiedError()
         return create_token_pair(user.id, user.role, self._settings)
 
     async def refresh(self, refresh_token: str) -> TokenPair:
@@ -70,3 +108,12 @@ class AuthService:
         if not user.is_active:
             raise InactiveUserError()
         return user
+
+    async def _send_verification(self, user: User) -> None:
+        """Issue a fresh token and hand the email off to the notification service."""
+        ttl_seconds = self._settings.verification_ttl_minutes * 60
+        token = await self._tokens.issue(user.id, ttl_seconds)
+        verify_url = f"{self._settings.public_base_url.rstrip('/')}/verify?token={quote(token)}"
+        await self._notifier.send_verification_email(
+            email=user.email, full_name=user.full_name, verify_url=verify_url
+        )

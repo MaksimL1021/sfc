@@ -48,6 +48,19 @@ export function fetchMe(token: string): Promise<User> {
   return apiFetch<User>('/auth/me', { token });
 }
 
+/** Confirm the account from the token in the registration email. */
+export function verifyEmail(token: string): Promise<{ detail: string }> {
+  return apiFetch<{ detail: string }>('/auth/verify', { method: 'POST', body: { token } });
+}
+
+/** Ask auth to send the verification email again (silent if already verified). */
+export function resendVerification(email: string): Promise<{ detail: string }> {
+  return apiFetch<{ detail: string }>('/auth/resend-verification', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
 export function refreshRequest(refreshToken: string): Promise<TokenPair> {
   return apiFetch<TokenPair>('/auth/refresh', {
     method: 'POST',

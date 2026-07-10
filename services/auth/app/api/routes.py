@@ -5,9 +5,15 @@ from typing import Annotated
 from fastapi import APIRouter, Body, status
 
 from app.api.deps import AuthServiceDep, CurrentUserDep
-from sfc_schemas.common import ErrorResponse
+from sfc_schemas.common import ErrorResponse, MessageResponse
 from sfc_schemas.token import TokenPair
-from sfc_schemas.user import UserCreate, UserLogin, UserSchema
+from sfc_schemas.user import (
+    ResendVerificationRequest,
+    UserCreate,
+    UserLogin,
+    UserSchema,
+    VerifyTokenRequest,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -19,15 +25,38 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     responses={status.HTTP_409_CONFLICT: {"model": ErrorResponse}},
 )
 async def register(data: UserCreate, service: AuthServiceDep) -> UserSchema:
-    """Register a new user and return its public representation."""
+    """Register a new user (unverified) and email them a verification link."""
     user = await service.register(data)
     return UserSchema.model_validate(user)
 
 
 @router.post(
+    "/verify",
+    response_model=MessageResponse,
+    responses={status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse}},
+)
+async def verify_email(data: VerifyTokenRequest, service: AuthServiceDep) -> MessageResponse:
+    """Confirm an account from the one-time token in the verification email."""
+    await service.verify_email(data.token)
+    return MessageResponse(detail="Email verified. You can now sign in.")
+
+
+@router.post("/resend-verification", response_model=MessageResponse)
+async def resend_verification(
+    data: ResendVerificationRequest, service: AuthServiceDep
+) -> MessageResponse:
+    """Re-send the verification email (silent if the account is unknown/verified)."""
+    await service.resend_verification(data.email)
+    return MessageResponse(detail="If the account needs verification, a new link was sent.")
+
+
+@router.post(
     "/login",
     response_model=TokenPair,
-    responses={status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse}},
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {"model": ErrorResponse},
+        status.HTTP_403_FORBIDDEN: {"model": ErrorResponse},
+    },
 )
 async def login(data: UserLogin, service: AuthServiceDep) -> TokenPair:
     """Authenticate with email and password and return a token pair."""
