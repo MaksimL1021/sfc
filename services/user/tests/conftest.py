@@ -10,5 +10,4 @@ def settings() -> Settings:
     return Settings(
         database_url="postgresql+asyncpg://test/test",
         secret_key="test-secret-key-do-not-use-in-prod",
-        avatar_max_bytes=1024,
     )

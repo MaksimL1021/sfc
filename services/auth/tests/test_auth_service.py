@@ -44,7 +44,6 @@ class InMemoryUserRepository(UserRepository):
             role=UserRole.STUDENT,
             is_active=True,
             is_verified=False,
-            avatar_url=None,
             created_at=datetime.now(UTC),
         )
         self.users[user.id] = user

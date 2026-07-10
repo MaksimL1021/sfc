@@ -43,24 +43,3 @@ class InvalidEmailChangeTokenError(HTTPException):
             status.HTTP_400_BAD_REQUEST,
             "Confirmation link is invalid or has expired",
         )
-
-
-class UnsupportedAvatarError(HTTPException):
-    """Raised when an uploaded avatar is not an accepted image type."""
-
-    def __init__(self, detail: str = "Unsupported image type") -> None:
-        super().__init__(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail)
-
-
-class AvatarTooLargeError(HTTPException):
-    """Raised when an uploaded avatar exceeds the size limit."""
-
-    def __init__(self) -> None:
-        super().__init__(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Avatar file is too large")
-
-
-class AvatarStorageError(HTTPException):
-    """Raised when the object store could not accept the avatar."""
-
-    def __init__(self) -> None:
-        super().__init__(status.HTTP_502_BAD_GATEWAY, "Failed to store the avatar")

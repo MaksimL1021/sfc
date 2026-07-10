@@ -1,5 +1,5 @@
 /** Profile API calls (user service). All authed calls take the access token. */
-import { API_BASE, ApiError, apiFetch } from './api';
+import { apiFetch } from './api';
 import type { User } from './types';
 
 /** Update the display name. Returns the refreshed profile. */
@@ -26,35 +26,4 @@ export function confirmEmailChange(token: string): Promise<{ detail: string }> {
     method: 'POST',
     body: { token },
   });
-}
-
-/**
- * Upload a new avatar (multipart). Not routed through apiFetch because that
- * helper forces a JSON content type; here the browser must set the multipart
- * boundary itself, so we only send the Authorization header.
- */
-export async function uploadAvatar(token: string, file: File): Promise<User> {
-  const form = new FormData();
-  form.append('file', file);
-
-  const response = await fetch(`${API_BASE}/users/me/avatar`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-
-  if (!response.ok) {
-    let detail = response.statusText;
-    try {
-      const data: unknown = await response.json();
-      if (data && typeof data === 'object' && 'detail' in data) {
-        detail = String((data as { detail: unknown }).detail);
-      }
-    } catch {
-      /* non-JSON error body — keep statusText */
-    }
-    throw new ApiError(response.status, detail);
-  }
-
-  return (await response.json()) as User;
 }

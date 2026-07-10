@@ -1,6 +1,5 @@
 """FastAPI dependency wiring: settings, session, current user and services."""
 
-from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends
@@ -16,7 +15,6 @@ from app.db.session import get_session
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.notification_client import HttpNotificationClient, NotificationClient
-from app.services.storage import AvatarStorage, MinioAvatarStorage
 from app.services.user import UserService
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -36,15 +34,8 @@ def get_notifier(settings: SettingsDep) -> NotificationClient:
     return HttpNotificationClient(settings)
 
 
-@lru_cache
-def get_storage() -> AvatarStorage:
-    """Shared avatar object-store client (overridable in tests)."""
-    return MinioAvatarStorage(get_settings())
-
-
 TokenStoreDep = Annotated[EmailChangeTokenStore, Depends(get_token_store)]
 NotifierDep = Annotated[NotificationClient, Depends(get_notifier)]
-StorageDep = Annotated[AvatarStorage, Depends(get_storage)]
 
 
 def get_user_repository(session: SessionDep) -> UserRepository:
@@ -60,10 +51,9 @@ def get_user_service(
     settings: SettingsDep,
     tokens: TokenStoreDep,
     notifier: NotifierDep,
-    storage: StorageDep,
 ) -> UserService:
     """Assemble the user service for the current request."""
-    return UserService(repo, settings, tokens, notifier, storage)
+    return UserService(repo, settings, tokens, notifier)
 
 
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]

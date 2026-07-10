@@ -6,11 +6,9 @@ from datetime import UTC, datetime
 import pytest
 from app.core.config import Settings
 from app.core.exceptions import (
-    AvatarTooLargeError,
     EmailAlreadyExistsError,
     InvalidEmailChangeTokenError,
     SameEmailError,
-    UnsupportedAvatarError,
 )
 from app.core.tokens import PendingEmailChange
 from app.models.user import User
@@ -34,7 +32,6 @@ class InMemoryUserRepository(UserRepository):
             role=UserRole.STUDENT,
             is_active=True,
             is_verified=True,
-            avatar_url=None,
             created_at=datetime.now(UTC),
         )
         self.users[user.id] = user
@@ -52,10 +49,6 @@ class InMemoryUserRepository(UserRepository):
 
     async def update_email(self, user: User, email: str) -> User:
         user.email = email
-        return user
-
-    async def update_avatar_url(self, user: User, avatar_url: str) -> User:
-        user.avatar_url = avatar_url
         return user
 
 
@@ -86,17 +79,6 @@ class FakeNotifier:
         self.sent.append((email, verify_url))
 
 
-class FakeStorage:
-    """Records avatar uploads and returns a deterministic URL."""
-
-    def __init__(self) -> None:
-        self.saved: list[tuple[uuid.UUID, int, str]] = []
-
-    async def save(self, *, user_id: uuid.UUID, data: bytes, ext: str, content_type: str) -> str:
-        self.saved.append((user_id, len(data), ext))
-        return f"/media/avatars/{user_id}.{ext}?v=1"
-
-
 @pytest.fixture
 def repo() -> InMemoryUserRepository:
     return InMemoryUserRepository()
@@ -113,19 +95,13 @@ def notifier() -> FakeNotifier:
 
 
 @pytest.fixture
-def storage() -> FakeStorage:
-    return FakeStorage()
-
-
-@pytest.fixture
 def service(
     repo: InMemoryUserRepository,
     settings: Settings,
     tokens: FakeTokenStore,
     notifier: FakeNotifier,
-    storage: FakeStorage,
 ) -> UserService:
-    return UserService(repo, settings, tokens, notifier, storage)
+    return UserService(repo, settings, tokens, notifier)
 
 
 async def test_update_name(service: UserService, repo: InMemoryUserRepository) -> None:
@@ -175,29 +151,3 @@ async def test_email_change_confirm_applies(
 async def test_email_change_confirm_rejects_bad_token(service: UserService) -> None:
     with pytest.raises(InvalidEmailChangeTokenError):
         await service.confirm_email_change("nope")
-
-
-async def test_avatar_rejects_unsupported_type(
-    service: UserService, repo: InMemoryUserRepository
-) -> None:
-    user = repo.add(email="ann@example.com")
-    with pytest.raises(UnsupportedAvatarError):
-        await service.set_avatar(user, data=b"gif", content_type="image/gif")
-
-
-async def test_avatar_rejects_oversized_file(
-    service: UserService, repo: InMemoryUserRepository
-) -> None:
-    user = repo.add(email="ann@example.com")
-    with pytest.raises(AvatarTooLargeError):
-        await service.set_avatar(user, data=b"x" * 2048, content_type="image/png")
-
-
-async def test_avatar_upload_sets_url(
-    service: UserService, repo: InMemoryUserRepository, storage: FakeStorage
-) -> None:
-    user = repo.add(email="ann@example.com")
-    updated = await service.set_avatar(user, data=b"png-bytes", content_type="image/png")
-    assert updated.avatar_url is not None
-    assert updated.avatar_url.startswith(f"/media/avatars/{user.id}.png")
-    assert storage.saved[0][2] == "png"

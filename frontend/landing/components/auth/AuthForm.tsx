@@ -39,6 +39,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   // Set after a successful registration: we show a "check your inbox" panel
@@ -52,6 +53,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
     event.preventDefault();
     setError(null);
     setNeedsVerification(false);
+    if (mode === 'register' && password !== confirmPassword) {
+      setError('Пароли не совпадают.');
+      return;
+    }
     setSubmitting(true);
     try {
       if (mode === 'register') {
@@ -152,6 +157,20 @@ export function AuthForm({ mode }: { mode: Mode }) {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+          {mode === 'register' && (
+            <div className={styles.field}>
+              <label htmlFor="confirm_password">Подтвердите пароль</label>
+              <input
+                id="confirm_password"
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
+          )}
 
           {error && <div className={styles.error}>{error}</div>}
 

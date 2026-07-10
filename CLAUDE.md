@@ -16,7 +16,7 @@
 ```
 services/        FastAPI-микросервисы, слои: router → service → repository → model
   auth/          ✅ register / login / me / refresh (JWT) + подтверждение email (Redis-токены)
-  user/          ✅ профиль: имя, смена email с подтверждением, аватар (MinIO)
+  user/          ✅ профиль: имя, смена email с подтверждением
   notification/  ✅ транзакционная почта по SMTP (dev = MailHog)
   course, payment, access/   заглушки (.gitkeep)
 frontend/
@@ -38,11 +38,10 @@ docker compose -f docker-compose.local.yml up -d --build
 #   http://localhost:8088            лендинг
 #   http://localhost:8088/api/docs   API сервиса auth
 #   http://localhost:8025            MailHog: инбокс писем подтверждения (dev, реальная почта НЕ шлётся)
-#   http://localhost:9001            MinIO-консоль: бакет avatars (minioadmin / minioadmin)
 ```
 
 Gateway маршрутизирует по одному origin: `/api/users/*` → user, `/api/*` → auth,
-`/media/*` → MinIO (публичные аватары), `/` → landing. Регистрация создаёт
+`/` → landing. Регистрация создаёт
 неподтверждённого юзера и шлёт письмо через notification; **вход заблокирован до
 подтверждения** (ссылка `/verify?token=`). Смена email — через `/confirm-email?token=`
 (меняется только после подтверждения). notification наружу через gateway НЕ
@@ -208,8 +207,8 @@ HTML-макеты — папка `SOS/макеты страниц` на маши
   (гость/без покупок — плоский грид; владелец — доступ активен/истёк, dev-превью в `StateToggle`),
   детальная страница курса `/courses/[id]`.
 - ✅ Регистрация с подтверждением email (auth + notification + MailHog), профиль в `user`-сервисе:
-  редактирование имени, смена email с повторным подтверждением, загрузка аватара в MinIO; пароль в
-  профиле не показывается. Фронт: экран «проверьте почту», страницы `/verify` и `/confirm-email`,
-  инлайн-редактирование в «Личных данных».
+  редактирование имени и смена email с повторным подтверждением; пароль в профиле не показывается.
+  Фронт: подтверждение пароля при регистрации, экран «проверьте почту», страницы `/verify` и
+  `/confirm-email`, инлайн-редактирование в «Личных данных».
 - ⏭️ Следующие сервисы (`course`, `payment`, `access`) по форме `auth`; кабинет; реальная оплата
   (все «Купить» — `#`); смена пароля из профиля (пока не запрошена).

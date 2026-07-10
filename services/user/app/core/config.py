@@ -27,17 +27,6 @@ class Settings(BaseSettings):
     # Public site origin used to build the absolute confirmation link.
     public_base_url: str = "http://localhost:8080"
 
-    # MinIO / S3 object storage for avatars.
-    minio_endpoint: str = "localhost:9000"
-    minio_access_key: str = "minioadmin"
-    minio_secret_key: str = "minioadmin"
-    minio_bucket: str = "avatars"
-    minio_secure: bool = False
-    # Public URL prefix under which the gateway serves the avatars bucket.
-    avatar_public_base_url: str = "/media/avatars"
-    # Reject uploads larger than this (bytes). Default 2 MiB.
-    avatar_max_bytes: int = 2 * 1024 * 1024
-
 
 @lru_cache
 def get_settings() -> Settings:
