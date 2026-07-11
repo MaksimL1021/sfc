@@ -14,12 +14,13 @@ import { getCourses } from './course-api';
 import { assembleCourse, COURSE_CONTENT, type Course } from './courses';
 import type { CourseCommercial } from './types';
 
-// The catalogue is public and static within a session — fetch it once and share
-// the promise across every hook consumer.
 let commercialCache: Promise<CourseCommercial[]> | null = null;
 
 function loadCommercial(): Promise<CourseCommercial[]> {
-  commercialCache ??= getCourses();
+  commercialCache ??= getCourses().catch((err) => {
+    commercialCache = null;
+    throw err;
+  });
   return commercialCache;
 }
 
