@@ -17,3 +17,32 @@ export interface TokenPair {
   refresh_token: string;
   token_type: string;
 }
+
+/** Commercial course fields owned by the course service (prices in rubles,
+ * dates as ISO "YYYY-MM-DD"). Editorial content lives on the frontend. */
+export interface CourseCommercial {
+  id: string;
+  title: string;
+  price_full: number;
+  price_installment: number | null;
+  status: 'open' | 'soon';
+  closes_at: string;
+}
+
+/** A user's access to one course (access service). */
+export interface AccessGrant {
+  course_id: string;
+  access_until: string;
+}
+
+export type PaymentKind = 'full' | 'installment';
+
+/** A single purchase / purchase-history row (payment service). */
+export interface Payment {
+  id: string;
+  course_id: string;
+  amount: number;
+  kind: PaymentKind;
+  status: 'pending' | 'paid' | 'failed';
+  created_at: string;
+}

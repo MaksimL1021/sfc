@@ -1,10 +1,10 @@
-import { type Course, type CourseDetail } from '@/lib/courses';
+import { type CourseContent, type CourseDetail } from '@/lib/courses';
 
 import { DotArc, TaskCheckers } from './accents';
 import styles from './CourseHero.module.css';
 
 interface CourseHeroProps {
-  course: Course;
+  course: CourseContent;
   detail: CourseDetail;
 }
 
@@ -34,7 +34,12 @@ export function CourseHero({ course, detail }: CourseHeroProps) {
             {course.id === 'ege-part2-2027' ? (
               <TaskCheckers pattern={course.pattern} className={styles.art} />
             ) : course.id === 'ege-intensive-2027' ? (
-              <img className={styles.art} src="/courses/intensive-hero.webp" alt="" aria-hidden="true" />
+              <img
+                className={styles.art}
+                src="/courses/intensive-hero.webp"
+                alt=""
+                aria-hidden="true"
+              />
             ) : (
               <DotArc pattern={course.pattern} className={styles.art} />
             )}

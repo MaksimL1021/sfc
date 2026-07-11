@@ -3,7 +3,6 @@ import { Inter } from 'next/font/google';
 
 import { Header } from '@/components/layout/Header';
 import { SiteFooter } from '@/components/layout/SiteFooter';
-import { StateToggle } from '@/components/dev/StateToggle';
 import { AuthProvider } from '@/lib/auth';
 
 import './globals.css';
@@ -27,7 +26,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header />
           <main>{children}</main>
           <SiteFooter />
-          <StateToggle />
         </AuthProvider>
       </body>
     </html>

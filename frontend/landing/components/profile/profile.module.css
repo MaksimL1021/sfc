@@ -189,6 +189,9 @@
   color: var(--muted-2);
   font-size: 13px;
 }
+.noteError {
+  color: #b42318;
+}
 
 /* Сообщения об успехе/ошибке над строками */
 .successMsg,

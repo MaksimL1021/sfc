@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Reveal } from '@/components/common/Reveal';
 import { CourseMorphArt } from '@/components/courses/CourseMorphArt';
 import { courseShape } from '@/components/courses/morphShapes';
-import { COURSES, type Course } from '@/lib/courses';
+import { COURSE_CONTENT, type CourseContent } from '@/lib/courses';
 
 import styles from './Cta.module.css';
 
@@ -21,10 +21,10 @@ function plural(n: number, one: string, few: string, many: string): string {
 }
 
 export function Cta() {
-  const featured = FEATURED_IDS.map((id) => COURSES.find((course) => course.id === id)).filter(
-    (course): course is Course => course !== undefined,
-  );
-  const rest = COURSES.length - featured.length;
+  const featured = FEATURED_IDS.map((id) =>
+    COURSE_CONTENT.find((course) => course.id === id),
+  ).filter((course): course is CourseContent => course !== undefined);
+  const rest = COURSE_CONTENT.length - featured.length;
 
   return (
     <section className={styles.cta}>

@@ -3,30 +3,30 @@
 import Link from 'next/link';
 
 import { useAuth } from '@/lib/auth';
-import { accessState, canRenew, COURSES, isClosed, isGoneForUser } from '@/lib/courses';
+import { accessState, canRenew, isClosed, isGoneForUser } from '@/lib/courses';
+import { usePurchase } from '@/lib/use-purchase';
+import { useCourses } from '@/lib/use-courses';
 
 import styles from './profile.module.css';
 
 /**
- * «Оплата и доступ» — курсы, которые пользователь купил (owned), оформление как в
- * профиле (заголовок + строка доступа + максимум одна кнопка). Кнопок только две
- * ситуации:
- * - помесячный курс «под ключ», оплаченный НЕ до последнего дня → «Продлить»
- *   (и при активном доступе, и при истёкшем — возобновить можно в обоих случаях);
- * - всё остальное (разовые курсы, флагман, оплаченный разом) → без кнопки, просто
- *   висит с текущим статусом доступа.
- * Не купил ничего → пустое состояние со ссылкой в каталог, где покупают. Владение
- * и активность пока из мока + dev-превью, до сервисов courses/access.
+ * «Оплата и доступ» — курсы, которые пользователь купил, оформление как в профиле
+ * (заголовок + строка доступа + максимум одна кнопка). Кнопка только у помесячного
+ * курса «под ключ», оплаченного НЕ до последнего дня → «Продлить» (и при активном,
+ * и при истёкшем доступе). Всё остальное висит со статусом без кнопки. Владение и
+ * срок — из реального доступа (access-сервис через useCourses).
  */
 export function PaymentAccess() {
-  const { user, isAuthed, coursesPreview } = useAuth();
+  const { user } = useAuth();
+  const { courses, loading } = useCourses();
+  const { buy, busy, error } = usePurchase();
   if (!user) return null;
 
-  // Купленные курсы с каким-либо доступом. Не показываем: 'none' (не купил / нет
-  // доступа) и разовый с истёкшим доступом (он фактически исчез с платформы).
-  const owned = COURSES.filter((course) => {
-    if (!course.owned || isClosed(course)) return false;
-    const access = accessState(course, isAuthed, coursesPreview);
+  // Купленные курсы с каким-либо доступом. Не показываем: не купленные и разовые с
+  // истёкшим доступом (они фактически исчезли с платформы), а также закрытые по дате.
+  const owned = courses.filter((course) => {
+    if (isClosed(course)) return false;
+    const access = accessState(course);
     return access !== 'none' && !isGoneForUser(course, access);
   });
 
@@ -37,11 +37,17 @@ export function PaymentAccess() {
         <p className={styles.pageSub}>Твои курсы, доступ и продление.</p>
       </header>
 
-      {owned.length > 0 ? (
+      {loading ? (
+        <div className={styles.panel}>
+          <p className={styles.note}>Загружаем твои курсы…</p>
+        </div>
+      ) : owned.length > 0 ? (
         <div className={styles.panel}>
           <div className={styles.access}>
             {owned.map((course) => {
-              const access = accessState(course, isAuthed, coursesPreview);
+              const access = accessState(course);
+              const renewable = canRenew(course);
+              const busyThis = busy === `${course.id}:installment`;
 
               return (
                 <div key={course.id} className={styles.accessCard}>
@@ -65,10 +71,15 @@ export function PaymentAccess() {
 
                   {/* Продлить — помесячный флагман, пока есть куда продлевать (canRenew).
                       Иначе неактивная кнопка-статус, чтобы карточка не выглядела пустой. */}
-                  {canRenew(course) ? (
-                    <a href="#" className={`btn btn-outline btn-sm ${styles.accessAction}`}>
-                      Продлить
-                    </a>
+                  {renewable ? (
+                    <button
+                      type="button"
+                      className={`btn btn-outline btn-sm ${styles.accessAction}`}
+                      onClick={() => buy(course.id, 'installment')}
+                      disabled={busyThis}
+                    >
+                      {busyThis ? 'Продлеваем…' : 'Продлить'}
+                    </button>
                   ) : (
                     <button
                       type="button"
@@ -82,7 +93,11 @@ export function PaymentAccess() {
               );
             })}
           </div>
-          <p className={styles.note}>Оплата вручную, без автосписаний.</p>
+          {error !== null ? (
+            <p className={`${styles.note} ${styles.noteError}`}>{error}</p>
+          ) : (
+            <p className={styles.note}>Оплата вручную, без автосписаний.</p>
+          )}
         </div>
       ) : (
         <div className={styles.empty}>

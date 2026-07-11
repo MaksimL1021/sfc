@@ -66,7 +66,12 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
                 остановился.
               </p>
               <div className={styles.heroAction}>
-                <PrimaryCta state={state} variant="bare" className={`btn-lg ${styles.buyBtn}`} />
+                <PrimaryCta
+                  course={course}
+                  state={state}
+                  variant="bare"
+                  className={`btn-lg ${styles.buyBtn}`}
+                />
               </div>
             </div>
           </div>
@@ -94,7 +99,13 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
               </p>
               <p className={styles.heroValue}>Один платёж, и можно начинать прямо сейчас.</p>
               <div className={styles.heroAction}>
-                <PrimaryCta state={state} variant="bare" className={`btn-lg ${styles.buyBtn}`} />
+                <PrimaryCta
+                  course={course}
+                  kind="full"
+                  state={state}
+                  variant="bare"
+                  className={`btn-lg ${styles.buyBtn}`}
+                />
                 {state === 'soon' && (
                   <span className={styles.soonNote}>Продажи скоро откроются</span>
                 )}
@@ -124,7 +135,13 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
               </p>
               <p className={styles.heroValue}>Оплатил и забыл</p>
               <div className={styles.heroAction}>
-                <PrimaryCta state={state} variant="bare" className={`btn-lg ${styles.buyBtn}`} />
+                <PrimaryCta
+                  course={course}
+                  kind="full"
+                  state={state}
+                  variant="bare"
+                  className={`btn-lg ${styles.buyBtn}`}
+                />
                 {state === 'soon' && (
                   <span className={styles.soonNote}>Продажи скоро откроются</span>
                 )}
@@ -154,7 +171,13 @@ export function CoursePricing({ course, state }: { course: Course; state: BuySta
               </p>
               <p className={styles.altValue}>Без автосписаний, оплата вручную</p>
               <div className={styles.heroAction}>
-                <PrimaryCta state={state} variant="bare" className={`btn-lg ${styles.buyBtn}`} />
+                <PrimaryCta
+                  course={course}
+                  kind="installment"
+                  state={state}
+                  variant="bare"
+                  className={`btn-lg ${styles.buyBtn}`}
+                />
               </div>
             </div>
           </div>

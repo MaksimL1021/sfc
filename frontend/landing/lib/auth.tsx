@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { getMyAccess } from './access-api';
 import {
   clearTokens,
   fetchMe,
@@ -15,8 +16,7 @@ import {
   type LoginInput,
   type RegisterInput,
 } from './auth-api';
-import type { AccessState } from './courses';
-import type { User } from './types';
+import type { AccessGrant, User } from './types';
 
 interface AuthContextValue {
   user: User | null;
@@ -27,10 +27,10 @@ interface AuthContextValue {
   logout: () => void;
   /** Replace the cached user after a profile edit returned a fresh representation. */
   applyUser: (user: User) => void;
-  /** Dev-превью доступа к купленным курсам, пока нет сервисов courses/access:
-   * 'none' — без покупок, 'active' — доступ открыт, 'expired' — доступ истёк. */
-  coursesPreview: AccessState;
-  setCoursesPreview: (value: AccessState) => void;
+  /** The current user's course access grants (empty when signed out). */
+  myAccess: AccessGrant[];
+  /** Re-fetch access grants from the access service (call after a purchase). */
+  refreshAccess: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -58,16 +58,33 @@ async function loadCurrentUser(): Promise<User | null> {
   }
 }
 
+/** Load the current user's access grants (empty on any failure / no token). */
+async function loadAccess(): Promise<AccessGrant[]> {
+  const token = getAccessToken();
+  if (token === null) return [];
+  try {
+    return await getMyAccess(token);
+  } catch {
+    return [];
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [coursesPreview, setCoursesPreview] = useState<AccessState>('none');
+  const [myAccess, setMyAccess] = useState<AccessGrant[]>([]);
+
+  const refreshAccess = useCallback(async () => {
+    setMyAccess(await loadAccess());
+  }, []);
 
   useEffect(() => {
     let active = true;
     loadCurrentUser()
-      .then((loaded) => {
-        if (active) setUser(loaded);
+      .then(async (loaded) => {
+        if (!active) return;
+        setUser(loaded);
+        if (loaded) setMyAccess(await loadAccess());
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -81,6 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const tokens = await loginRequest(input);
     storeTokens(tokens);
     setUser(await fetchMe(tokens.access_token));
+    setMyAccess(await loadAccess());
   }, []);
 
   const register = useCallback(async (input: RegisterInput) => {
@@ -92,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     clearTokens();
     setUser(null);
-    setCoursesPreview('none');
+    setMyAccess([]);
   }, []);
 
   const applyUser = useCallback((next: User) => {
@@ -108,10 +126,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       logout,
       applyUser,
-      coursesPreview,
-      setCoursesPreview,
+      myAccess,
+      refreshAccess,
     }),
-    [user, loading, login, register, logout, applyUser, coursesPreview],
+    [user, loading, login, register, logout, applyUser, myAccess, refreshAccess],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,13 +1,13 @@
 'use client';
 
-import { useAuth } from '@/lib/auth';
 import {
   accessState,
   buyState,
   getCourseDetail,
   DEFAULT_BENEFITS,
-  type Course,
+  type CourseContent,
 } from '@/lib/courses';
+import { useCourse } from '@/lib/use-courses';
 
 import { CourseHero } from './CourseHero';
 import { CourseVideo } from './CourseVideo';
@@ -15,22 +15,21 @@ import { CourseBenefits } from './CourseBenefits';
 import { CoursePricing } from './CoursePricing';
 
 /**
- * Client wrapper for the shared course-page template. Reads auth, derives the
- * purchase state, and renders the same blocks for every course — only the
- * per-course `detail` data differs. Body content is identical for everyone;
- * hero / pricing / final CTA switch on the purchase state.
+ * Client wrapper for the shared course-page template. Editorial blocks (hero,
+ * benefits, video) render immediately from local `content`; the pricing / buy
+ * zone waits for the assembled course (commercial + ownership from the backend)
+ * and switches on the purchase state. The body is identical for everyone.
  */
-export function CoursePage({ course }: { course: Course }) {
-  const { isAuthed, coursesPreview } = useAuth();
-  const state = buyState(course, accessState(course, isAuthed, coursesPreview));
-  const detail = getCourseDetail(course);
+export function CoursePage({ content }: { content: CourseContent }) {
+  const { course } = useCourse(content.id);
+  const detail = getCourseDetail(content);
 
   return (
     <>
-      <CourseHero course={course} detail={detail} />
-      <CourseBenefits items={detail.benefits ?? DEFAULT_BENEFITS} course={course} />
+      <CourseHero course={content} detail={detail} />
+      <CourseBenefits items={detail.benefits ?? DEFAULT_BENEFITS} course={content} />
       {detail.hasVideo && <CourseVideo title={detail.videoTitle} />}
-      <CoursePricing course={course} state={state} />
+      {course && <CoursePricing course={course} state={buyState(course, accessState(course))} />}
     </>
   );
 }
