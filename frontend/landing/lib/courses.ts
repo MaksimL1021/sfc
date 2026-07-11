@@ -1,4 +1,14 @@
-/** Course domain model + mock catalogue (placeholder until wired to the API). */
+/**
+ * Course domain: editorial CONTENT (local, keyed by id) + helpers that reason
+ * about the commercial/access state of an assembled `Course`.
+ *
+ * The course service owns the commercial fields (price / monthly price / status /
+ * close date); the access service owns ownership (grants). This module keeps the
+ * editorial content and assembles a full `Course` from content + commercial +
+ * (optional) grant — see `assembleCourse`, fetched via `lib/use-courses`.
+ */
+
+import type { AccessGrant, CourseCommercial } from './types';
 
 export type CourseStatus = 'open' | 'soon';
 
@@ -80,28 +90,39 @@ export interface CourseDetail {
   benefits?: Benefit[];
 }
 
-export interface Course {
+/**
+ * Editorial, presentation-only fields of a course. Lives on the frontend, keyed
+ * by the same `id` the course service uses. Rendered by the editorial blocks
+ * (hero / benefits / catalogue art) that do not need price or access.
+ */
+export interface CourseContent {
   id: string;
   title: string;
   desc: string;
   /** Which procedural pattern (A–E) decorates this course's card and hero. */
   pattern: CoursePattern;
+  /** Detail-page content. Falls back to DEFAULT_DETAIL when omitted. */
+  detail?: CourseDetail;
+}
+
+/**
+ * A fully assembled course: editorial content + commercial fields (from the
+ * course service) + ownership (from the access service). Downstream commercial
+ * components (card, pricing) take this.
+ */
+export interface Course extends CourseContent {
   /** Full price in rubles. */
   priceFull: number;
-  /** Monthly installment price in rubles. Отсутствует → у курса только разовая
+  /** Monthly instalment price in rubles. Отсутствует → у курса только разовая
    * оплата (помесячно есть лишь у флагмана «под ключ»). См. hasInstallment. */
   priceInstallment?: number;
   status: CourseStatus;
-  /** Whether the current user ever paid for this course (разово или хотя бы один
-   * месяц). Такой курс попадает в «Мои» и остаётся там до даты закрытия,
-   * независимо от того, активен доступ или истёк. */
+  /** Course access close date, "ДД.ММ.ГГГГ". */
+  closesAt: string;
+  /** Whether the current user ever paid for this course (owns an access grant). */
   owned: boolean;
-  /** Access expiry for owned courses, e.g. "20.06.2027". */
+  /** Access expiry for owned courses, "ДД.ММ.ГГГГ". */
   accessUntil?: string;
-  /** Course access close date (placeholder), e.g. "20.06.2027". */
-  closesAt?: string;
-  /** Detail-page content. Falls back to DEFAULT_DETAIL when omitted. */
-  detail?: CourseDetail;
 }
 
 /** Generic placeholder content used for courses without their own `detail` yet. */
@@ -157,19 +178,14 @@ export const DEFAULT_BENEFITS: Benefit[] = [
   },
 ];
 
-export const COURSES: Course[] = [
+/** Editorial content per course (id / title / desc / pattern / detail). Commercial
+ * fields and ownership are layered on top from the backend — see assembleCourse. */
+export const COURSE_CONTENT: CourseContent[] = [
   {
     id: 'ege-full-2027',
     pattern: 'A',
     title: 'ЕГЭ по информатике под ключ',
     desc: 'Ведём от старта до высокого балла: полная подготовка без пробелов.',
-    priceFull: 50000,
-    priceInstallment: 6000,
-    status: 'open',
-    owned: true,
-    // Оплачено помесячно НЕ до последнего дня (accessUntil < closesAt) → продление ещё доступно.
-    accessUntil: '20.03.2027',
-    closesAt: '20.06.2027',
     detail: {
       lead: [
         'Подходит для любого уровня: от тех, кто только начинает, до тех, кто уже многое знает.',
@@ -241,10 +257,6 @@ export const COURSES: Course[] = [
     pattern: 'B',
     title: 'Курс по второй части',
     desc: 'Только сложные задания: приёмы, алгоритмы и практика до полного понимания.',
-    priceFull: 29000,
-    status: 'open',
-    owned: false,
-    closesAt: '20.06.2027',
     detail: {
       lead: [
         'Полностью разберёшь вторую часть.',
@@ -308,14 +320,10 @@ export const COURSES: Course[] = [
     pattern: 'C',
     title: 'Интенсив перед экзаменом',
     desc: 'Освежаем знания перед экзаменом и приводим их в боевую готовность.',
-    priceFull: 14000,
-    status: 'open',
-    // DEMO: временно «куплен», чтобы посмотреть вид разового курса с активным доступом.
-    owned: true,
-    accessUntil: '20.06.2027',
-    closesAt: '20.06.2027',
     detail: {
-      lead: ['Мощный рывок на финише, после которого каждая задача на экзамене станет знакомой территорией.'],
+      lead: [
+        'Мощный рывок на финише, после которого каждая задача на экзамене станет знакомой территорией.',
+      ],
       hasVideo: true,
       videoTitle: 'Посмотри, о чём курс',
       facts: [
@@ -365,26 +373,52 @@ export const COURSES: Course[] = [
   },
 ];
 
-/** Resolve a course by id (template entry point for `/courses/[id]`). */
-export function getCourse(id: string): Course | undefined {
-  return COURSES.find((course) => course.id === id);
+/** Разобрать ISO «YYYY-MM-DD» в «ДД.ММ.ГГГГ» (формат, который показывает UI). */
+export function isoToRu(iso: string): string {
+  const [year, month, day] = iso.split('-');
+  return `${day}.${month}.${year}`;
+}
+
+/** Собрать полный `Course` из редакционного контента, коммерции и (опц.) гранта. */
+export function assembleCourse(
+  content: CourseContent,
+  commercial: CourseCommercial,
+  grant?: AccessGrant,
+): Course {
+  return {
+    ...content,
+    priceFull: commercial.price_full,
+    priceInstallment: commercial.price_installment ?? undefined,
+    status: commercial.status,
+    closesAt: isoToRu(commercial.closes_at),
+    owned: grant !== undefined,
+    accessUntil: grant ? isoToRu(grant.access_until) : undefined,
+  };
+}
+
+/** Resolve editorial content by id (template entry point for `/courses/[id]`). */
+export function getCourseContent(id: string): CourseContent | undefined {
+  return COURSE_CONTENT.find((course) => course.id === id);
 }
 
 /** Detail-page content for a course, with the shared placeholder as fallback. */
-export function getCourseDetail(course: Course): CourseDetail {
-  return course.detail ?? DEFAULT_DETAIL;
+export function getCourseDetail(content: CourseContent): CourseDetail {
+  return content.detail ?? DEFAULT_DETAIL;
 }
 
 /**
- * Доступ текущего пользователя к курсу: 'none' — ни разу не платил; 'active' —
- * доступ открыт; 'expired' — платил, но доступ закончился. Пока сервисов
- * courses/access нет, владение берётся из мока, а активен/истёк — из
- * dev-превью в AuthProvider (`coursesPreview`).
+ * Доступ текущего пользователя к курсу: 'none' — не купил; 'active' — доступ
+ * открыт; 'expired' — платил, но доступ закончился. Владение и срок берутся из
+ * реального гранта, вшитого в `Course` (см. assembleCourse): owned + accessUntil.
  */
 export type AccessState = 'none' | 'active' | 'expired';
 
-export function accessState(course: Course, isAuthed: boolean, preview: AccessState): AccessState {
-  return isAuthed && course.owned ? preview : 'none';
+export function accessState(course: Course): AccessState {
+  if (!course.owned) return 'none';
+  if (course.accessUntil === undefined) return 'active';
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return parseRuDate(course.accessUntil) >= today ? 'active' : 'expired';
 }
 
 /**
@@ -421,13 +455,8 @@ export function cardState(course: Course, access: AccessState): CardState {
  *   т.ч. если оплачено разом): тогда курс ведёт себя как разовый, просто «Активен».
  * - История покупок хранит все прошлые оплаты и ПОСЛЕ закрытия курса (это журнал
  *   чеков, не список доступов) — из неё курсы не исчезают.
- *
- * Реализация: `isClosed` (закрытие по дате, у всех сразу) + `isGoneForUser` (разовый
- * с истёкшим доступом скрыт в каталоге и профиле). Источник active/expired пока
- * dev-превью (coursesPreview); с сервисом courses/access станет по датам.
  */
 export function isClosed(course: Course, now: Date = new Date()): boolean {
-  if (course.closesAt === undefined) return false;
   const [day, month, year] = course.closesAt.split('.').map(Number);
   return now > new Date(year, month - 1, day, 23, 59, 59, 999);
 }
@@ -447,7 +476,7 @@ function parseRuDate(value: string): Date {
  */
 export function canRenew(course: Course): boolean {
   if (!hasInstallment(course)) return false;
-  if (course.accessUntil === undefined || course.closesAt === undefined) return false;
+  if (course.accessUntil === undefined) return false;
   return parseRuDate(course.accessUntil) < parseRuDate(course.closesAt);
 }
 

@@ -70,10 +70,14 @@ export function CourseCard({ course, state }: CourseCardProps) {
         <div className={styles.actions}>
           {/* «Подробнее» растянута на всю карточку (::after), клик по любому месту
               блока ведёт на страницу курса. Остальные кнопки подняты над оверлеем. */}
-          <Link href={`/courses/${course.id}`} className={`btn btn-primary btn-sm ${styles.action}`}>
+          <Link
+            href={`/courses/${course.id}`}
+            className={`btn btn-primary btn-sm ${styles.action}`}
+          >
             Подробнее
           </Link>
           {state === 'active' ? (
+            // Кабинет ещё заглушка — «Перейти» пока ведёт в никуда.
             <a href="#" className={`btn btn-outline btn-sm ${styles.action}`}>
               Перейти
             </a>
@@ -82,10 +86,14 @@ export function CourseCard({ course, state }: CourseCardProps) {
               Купить
             </button>
           ) : (
-            // Истёкший доступ к помесячному флагману → «Продлить»; в остальных случаях «Купить».
-            <a href="#" className={`btn btn-outline btn-sm ${styles.action}`}>
+            // Покупка/продление оформляется на странице курса (блок тарифов).
+            // Истёкший доступ к помесячному флагману → «Продлить»; иначе «Купить».
+            <Link
+              href={`/courses/${course.id}`}
+              className={`btn btn-outline btn-sm ${styles.action}`}
+            >
               {state === 'expired' && hasInstallment(course) ? 'Продлить' : 'Купить'}
-            </a>
+            </Link>
           )}
         </div>
       </div>

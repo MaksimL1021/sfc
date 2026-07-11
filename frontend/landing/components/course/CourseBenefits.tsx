@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Reveal } from '@/components/common/Reveal';
 
-import type { Benefit, Course } from '@/lib/courses';
+import type { Benefit, CourseContent } from '@/lib/courses';
 
 import { DashedRing, TaskLattice } from './accents';
 import { InfoTip } from './InfoTip';
@@ -88,7 +88,7 @@ function renderDesc(item: Benefit): ReactNode {
  * outcome: a handful of strong benefit points in the ШАД «Что получат участники»
  * style — a left-margin geom accent, then points on thin green hairlines.
  */
-export function CourseBenefits({ items, course }: { items: Benefit[]; course?: Course }) {
+export function CourseBenefits({ items, course }: { items: Benefit[]; course?: CourseContent }) {
   // «Вторая часть» — left accent «search lattice»; интенсив — перекрашенная в зелёный
   // «воронка» (каркас-гиперболоид, картинка); everyone else the DashedRing.
   const isIntensive = course?.id === 'ege-intensive-2027';

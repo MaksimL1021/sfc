@@ -109,6 +109,66 @@ services:
         condition: service_started
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
 
+  course:
+    build:
+      context: .
+      dockerfile: services/course/Dockerfile
+    container_name: sfc-local-course
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # Ordering: auth owns the users-table migrations; let it run first.
+      auth:
+        condition: service_started
+    # Apply migrations (creates + seeds the catalogue), then serve.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  access:
+    build:
+      context: .
+      dockerfile: services/access/Dockerfile
+    container_name: sfc-local-access
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  payment:
+    build:
+      context: .
+      dockerfile: services/payment/Dockerfile
+    container_name: sfc-local-payment
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      ROOT_PATH: /api
+      # Sibling services the purchase flow orchestrates (compose network names).
+      COURSE_URL: http://course:8000
+      ACCESS_URL: http://access:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      course:
+        condition: service_started
+      access:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
   notification:
     build:
       context: .
@@ -147,6 +207,9 @@ services:
       - landing
       - auth
       - user
+      - course
+      - access
+      - payment
     ports:
       # The whole site on one origin. Override with SITE_PORT in .env if 8080 is taken.
       - "${SITE_PORT:-8080}:80"

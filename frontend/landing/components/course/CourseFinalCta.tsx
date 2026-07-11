@@ -1,5 +1,5 @@
 import { Reveal } from '@/components/common/Reveal';
-import type { BuyState } from '@/lib/courses';
+import type { BuyState, Course } from '@/lib/courses';
 
 import { PrimaryCta } from './PrimaryCta';
 import styles from './CourseFinalCta.module.css';
@@ -10,7 +10,7 @@ import styles from './CourseFinalCta.module.css';
  * is the only place the purchase button lives below the fold (tariffs are pure
  * price витрина). Same intent/label as the page's action; no synonyms.
  */
-export function CourseFinalCta({ state }: { state: BuyState }) {
+export function CourseFinalCta({ course, state }: { course: Course; state: BuyState }) {
   const heading =
     state === 'owner'
       ? 'Ты уже на курсе.'
@@ -29,7 +29,7 @@ export function CourseFinalCta({ state }: { state: BuyState }) {
       <Reveal className="container">
         <h2 className={styles.title}>{heading}</h2>
         <p className={styles.sub}>{sub}</p>
-        <PrimaryCta state={state} className="btn-lg" />
+        <PrimaryCta course={course} kind="full" state={state} className="btn-lg" />
         {state === 'soon' && <p className={styles.soonNote}>Скоро открытие</p>}
       </Reveal>
     </section>

@@ -1,45 +1,57 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
 import { useAuth } from '@/lib/auth';
-import { COURSES, formatPrice, hasInstallment } from '@/lib/courses';
+import { getAccessToken } from '@/lib/auth-api';
+import { COURSE_CONTENT, formatPrice, isoToRu } from '@/lib/courses';
+import { getPaymentHistory } from '@/lib/payment-api';
+import type { Payment } from '@/lib/types';
 
 import styles from './profile.module.css';
 
-interface PurchaseRow {
-  date: string;
-  course: string;
-  amount: number;
-  method: string;
+/** Human course title for a payment row (falls back to the raw id). */
+function courseTitle(courseId: string): string {
+  return COURSE_CONTENT.find((course) => course.id === courseId)?.title ?? courseId;
 }
 
-/* Плейсхолдер: пока нет сервиса оплат, история собирается из купленных курсов мока
-   (даты фиксированные, чтобы SSR/CSR совпадали и не было hydration-скачка). */
-function mockPurchases(): PurchaseRow[] {
-  return COURSES.filter((course) => course.owned).flatMap((course) =>
-    hasInstallment(course)
-      ? [
-          {
-            date: '10.03.2026',
-            course: course.title,
-            amount: course.priceInstallment!,
-            method: 'Помесячно',
-          },
-          {
-            date: '10.02.2026',
-            course: course.title,
-            amount: course.priceInstallment!,
-            method: 'Помесячно',
-          },
-        ]
-      : [{ date: '10.02.2026', course: course.title, amount: course.priceFull, method: 'Разово' }],
-  );
+/** «Разово» / «Помесячно» from the payment kind. */
+function methodLabel(kind: Payment['kind']): string {
+  return kind === 'installment' ? 'Помесячно' : 'Разово';
 }
+
+const STATUS_LABEL: Record<Payment['status'], string> = {
+  paid: 'Оплачено',
+  pending: 'Ожидает',
+  failed: 'Ошибка',
+};
 
 export function PurchaseHistory() {
   const { user } = useAuth();
+  const [payments, setPayments] = useState<Payment[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const token = getAccessToken();
+    if (token === null) {
+      setPayments([]);
+      return;
+    }
+    getPaymentHistory(token)
+      .then((rows) => {
+        if (active) setPayments(rows);
+      })
+      .catch(() => {
+        if (active) setPayments([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   if (!user) return null;
 
-  const purchases = mockPurchases();
+  const loading = payments === null;
 
   return (
     <>
@@ -48,7 +60,11 @@ export function PurchaseHistory() {
         <p className={styles.pageSub}>Все платежи и статусы по твоим курсам.</p>
       </header>
 
-      {purchases.length > 0 ? (
+      {loading ? (
+        <div className={styles.panel}>
+          <p className={styles.note}>Загружаем историю…</p>
+        </div>
+      ) : payments.length > 0 ? (
         <div className={styles.panel}>
           <div className={styles.tableWrap}>
             <table className={styles.table}>
@@ -62,23 +78,21 @@ export function PurchaseHistory() {
                 </tr>
               </thead>
               <tbody>
-                {purchases.map((row, index) => (
-                  <tr key={`${row.date}-${index}`}>
-                    <td>{row.date}</td>
-                    <td>{row.course}</td>
+                {payments.map((row) => (
+                  <tr key={row.id}>
+                    <td>{isoToRu(row.created_at.slice(0, 10))}</td>
+                    <td>{courseTitle(row.course_id)}</td>
                     <td className={styles.amount}>{formatPrice(row.amount)}</td>
-                    <td>{row.method}</td>
+                    <td>{methodLabel(row.kind)}</td>
                     <td>
-                      <span className={styles.badge}>Оплачено</span>
+                      <span className={styles.badge}>{STATUS_LABEL[row.status]}</span>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className={styles.note}>
-            Пример данных, реальная история появится после первой оплаты.
-          </p>
+          <p className={styles.note}>Оплата вручную, без автосписаний.</p>
         </div>
       ) : (
         <div className={styles.empty}>

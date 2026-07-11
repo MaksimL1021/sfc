@@ -68,6 +68,29 @@
   line-height: 1.6;
 }
 
+/* Плейсхолдер карточки, пока грузится каталог (course-сервис) — тонкая рамка как у
+   карточки + мягкое мерцание. Keyframes держим в этом же module.css. */
+.cardSkeleton {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  background: linear-gradient(100deg, #f6f6f6 30%, #efefef 50%, #f6f6f6 70%);
+  background-size: 200% 100%;
+  animation: cardShimmer 1.3s ease-in-out infinite;
+}
+@keyframes cardShimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cardSkeleton {
+    animation: none;
+  }
+}
+
 @media (max-width: 920px) {
   .grid {
     grid-template-columns: repeat(2, 1fr);
