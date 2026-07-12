@@ -24,6 +24,9 @@ class Payment(Base):
     )
     status: Mapped[PaymentStatus] = mapped_column(
         Enum(PaymentStatus, name="payment_status", values_callable=lambda e: [m.value for m in e]),
-        default=PaymentStatus.PAID,
+        default=PaymentStatus.PENDING,
     )
+    # Acquirer's payment id (T-Bank ``PaymentId``); set right after Init. Looked up
+    # by the webhook / status poll to confirm the purchase. NULL until Init returns.
+    provider_payment_id: Mapped[str | None] = mapped_column(String(64), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

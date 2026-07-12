@@ -1,5 +1,9 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
 
+import { PurchaseModal } from '@/components/course/PurchaseModal';
 import { hasInstallment, type CardState, type Course } from '@/lib/courses';
 
 import styles from './CourseCard.module.css';
@@ -25,6 +29,7 @@ function accessLabel(course: Course, state: CardState): string | null {
 
 export function CourseCard({ course, state }: CourseCardProps) {
   const label = accessLabel(course, state);
+  const [buying, setBuying] = useState(false);
 
   return (
     <article className={`${styles.card} morph-host`}>
@@ -86,17 +91,19 @@ export function CourseCard({ course, state }: CourseCardProps) {
               Купить
             </button>
           ) : (
-            // Покупка/продление оформляется на странице курса (блок тарифов).
+            // Покупка/продление открывает предокно выбора тарифа (тариф → СБП Т-Банка).
             // Истёкший доступ к помесячному флагману → «Продлить»; иначе «Купить».
-            <Link
-              href={`/courses/${course.id}`}
+            <button
+              type="button"
               className={`btn btn-outline btn-sm ${styles.action}`}
+              onClick={() => setBuying(true)}
             >
               {state === 'expired' && hasInstallment(course) ? 'Продлить' : 'Купить'}
-            </Link>
+            </button>
           )}
         </div>
       </div>
+      <PurchaseModal course={course} open={buying} onClose={() => setBuying(false)} />
     </article>
   );
 }

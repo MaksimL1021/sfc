@@ -16,7 +16,7 @@ Authority on course entitlements. Owns the `access_grants` table
 ```bash
 pip install -e shared/schemas -e "services/access[dev]"
 set -a; source .env; set +a
-cd services/access && alembic upgrade head && uvicorn app.main:app --reload
+cd services/access && alembic upgrade head && uvicorn app.main:app --reload --port 8004   # docs: http://localhost:8004/docs
 ```
 
 Uses its own Alembic bookkeeping table (`alembic_version_access`) on the shared

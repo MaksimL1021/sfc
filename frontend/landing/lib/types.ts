@@ -37,12 +37,28 @@ export interface AccessGrant {
 
 export type PaymentKind = 'full' | 'installment';
 
+export type PaymentStatus = 'pending' | 'paid' | 'failed';
+
 /** A single purchase / purchase-history row (payment service). */
 export interface Payment {
   id: string;
   course_id: string;
   amount: number;
   kind: PaymentKind;
-  status: 'pending' | 'paid' | 'failed';
+  status: PaymentStatus;
   created_at: string;
+}
+
+/** Response to creating a payment: the pending purchase plus how to pay it (SBP).
+ * `qr_svg` is the acquirer's QR image (rendered as an <img> data-URI); `payment_url`
+ * is the same-device deep link. Access is granted only once it flips to `paid`. */
+export interface PaymentIntent {
+  id: string;
+  course_id: string;
+  amount: number;
+  kind: PaymentKind;
+  status: PaymentStatus;
+  created_at: string;
+  qr_svg: string;
+  payment_url: string;
 }

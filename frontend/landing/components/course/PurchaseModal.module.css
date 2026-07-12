@@ -1,0 +1,70 @@
+.title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--graphite);
+}
+
+.sub {
+  margin: 0 0 20px;
+  font-size: 14px;
+  color: #5c6660;
+}
+
+.tariffs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Tariff option: a full-width card that reads as one tap → payment. */
+.tariff {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'name price'
+    'note price';
+  align-items: center;
+  gap: 2px 12px;
+  padding: 16px 18px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.tariff:hover {
+  border-color: var(--green);
+  background: #f6faf7;
+}
+
+.tariffName {
+  grid-area: name;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--graphite);
+}
+
+.tariffPrice {
+  grid-area: price;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--green);
+  white-space: nowrap;
+}
+
+.tariffNote {
+  grid-area: note;
+  font-size: 13px;
+  color: #5c6660;
+}
+
+.foot {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: #8a938d;
+  text-align: center;
+}

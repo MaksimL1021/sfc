@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 
+import { PaymentQrModal } from '@/components/course/PaymentQrModal';
 import { useAuth } from '@/lib/auth';
 import { accessState, canRenew, isClosed, isGoneForUser } from '@/lib/courses';
 import { usePurchase } from '@/lib/use-purchase';
@@ -19,8 +21,14 @@ import styles from './profile.module.css';
 export function PaymentAccess() {
   const { user } = useAuth();
   const { courses, loading } = useCourses();
-  const { buy, busy, error } = usePurchase();
+  const purchase = usePurchase();
+  const [renewingId, setRenewingId] = useState<string | null>(null);
   if (!user) return null;
+
+  const renew = (courseId: string) => {
+    setRenewingId(courseId);
+    void purchase.start(courseId, 'installment');
+  };
 
   // Купленные курсы с каким-либо доступом. Не показываем: не купленные и разовые с
   // истёкшим доступом (они фактически исчезли с платформы), а также закрытые по дате.
@@ -47,7 +55,7 @@ export function PaymentAccess() {
             {owned.map((course) => {
               const access = accessState(course);
               const renewable = canRenew(course);
-              const busyThis = busy === `${course.id}:installment`;
+              const busyThis = purchase.phase === 'creating' && renewingId === course.id;
 
               return (
                 <div key={course.id} className={styles.accessCard}>
@@ -75,7 +83,7 @@ export function PaymentAccess() {
                     <button
                       type="button"
                       className={`btn btn-outline btn-sm ${styles.accessAction}`}
-                      onClick={() => buy(course.id, 'installment')}
+                      onClick={() => renew(course.id)}
                       disabled={busyThis}
                     >
                       {busyThis ? 'Продлеваем…' : 'Продлить'}
@@ -93,11 +101,7 @@ export function PaymentAccess() {
               );
             })}
           </div>
-          {error !== null ? (
-            <p className={`${styles.note} ${styles.noteError}`}>{error}</p>
-          ) : (
-            <p className={styles.note}>Оплата вручную, без автосписаний.</p>
-          )}
+          <p className={styles.note}>Оплата вручную, без автосписаний.</p>
         </div>
       ) : (
         <div className={styles.empty}>
@@ -108,6 +112,7 @@ export function PaymentAccess() {
           </Link>
         </div>
       )}
+      <PaymentQrModal purchase={purchase} />
     </>
   );
 }

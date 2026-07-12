@@ -1,7 +1,7 @@
 # Full LOCAL stack in Docker — postgres + redis + mailhog + auth + user +
-# notification + landing + nginx gateway. Build & run everything from your current
-# branch and view the whole site on one origin, exactly like production (no CORS,
-# same `/api` base).
+# notification + course + access + payment + landing + nginx gateway. Build & run
+# everything from your current branch and view the whole site on one origin,
+# exactly like production (no CORS, same `/api` base).
 #
 #   Sent emails land in MailHog:   http://localhost:8025
 #
@@ -158,6 +158,14 @@ services:
       # Sibling services the purchase flow orchestrates (compose network names).
       COURSE_URL: http://course:8000
       ACCESS_URL: http://access:8000
+      # T-Bank acquiring (SBP test payments). Success/Fail return to the gateway;
+      # the webhook lands wherever PAYMENT_WEBHOOK_BASE_URL points (a tunnel, or the
+      # gateway — unreachable from T-Bank, so the status poll confirms instead).
+      TBANK_TERMINAL_KEY: ${TBANK_TERMINAL_KEY:-}
+      TBANK_PASSWORD: ${TBANK_PASSWORD:-}
+      TBANK_API_URL: ${TBANK_API_URL:-https://securepay.tinkoff.ru/v2/}
+      PUBLIC_BASE_URL: http://localhost:${SITE_PORT:-8080}
+      WEBHOOK_BASE_URL: ${PAYMENT_WEBHOOK_BASE_URL:-http://localhost:${SITE_PORT:-8080}}
     depends_on:
       postgres:
         condition: service_healthy

@@ -4,7 +4,13 @@ from sfc_schemas.access import AccessGrantRequest, AccessGrantSchema
 from sfc_schemas.common import ErrorResponse, MessageResponse, ORMModel
 from sfc_schemas.course import CourseSchema, CourseStatus
 from sfc_schemas.notification import PasswordResetNotification, VerifyEmailNotification
-from sfc_schemas.payment import PaymentCreate, PaymentKind, PaymentSchema, PaymentStatus
+from sfc_schemas.payment import (
+    PaymentCreate,
+    PaymentIntentSchema,
+    PaymentKind,
+    PaymentSchema,
+    PaymentStatus,
+)
 from sfc_schemas.token import TokenPair, TokenPayload
 from sfc_schemas.user import (
     EmailChangeRequest,
@@ -30,6 +36,7 @@ __all__ = [
     "ORMModel",
     "PasswordResetNotification",
     "PaymentCreate",
+    "PaymentIntentSchema",
     "PaymentKind",
     "PaymentSchema",
     "PaymentStatus",

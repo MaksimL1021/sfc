@@ -15,6 +15,7 @@ from app.repositories.payment import PaymentRepository
 from app.services.access_client import AccessClient, HttpAccessClient
 from app.services.course_client import CourseClient, HttpCourseClient
 from app.services.payment import PaymentService
+from app.services.tbank_client import HttpTBankClient, TBankClient
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -33,15 +34,24 @@ def get_access_client(settings: SettingsDep) -> AccessClient:
     return HttpAccessClient(settings)
 
 
+def get_tbank_client(settings: SettingsDep) -> TBankClient:
+    """T-Bank acquiring client (overridable in tests)."""
+    return HttpTBankClient(settings)
+
+
 CourseClientDep = Annotated[CourseClient, Depends(get_course_client)]
 AccessClientDep = Annotated[AccessClient, Depends(get_access_client)]
+TBankClientDep = Annotated[TBankClient, Depends(get_tbank_client)]
 
 
 def get_payment_service(
-    session: SessionDep, courses: CourseClientDep, access: AccessClientDep
+    session: SessionDep,
+    courses: CourseClientDep,
+    access: AccessClientDep,
+    tbank: TBankClientDep,
 ) -> PaymentService:
     """Assemble the payment service for the current request."""
-    return PaymentService(PaymentRepository(session), courses, access)
+    return PaymentService(PaymentRepository(session), courses, access, tbank)
 
 
 PaymentServiceDep = Annotated[PaymentService, Depends(get_payment_service)]

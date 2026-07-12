@@ -14,7 +14,7 @@ artwork) lives in the frontend, keyed by the same course id.
 ```bash
 pip install -e shared/schemas -e "services/course[dev]"
 set -a; source .env; set +a
-cd services/course && alembic upgrade head && uvicorn app.main:app --reload
+cd services/course && alembic upgrade head && uvicorn app.main:app --reload --port 8003   # docs: http://localhost:8003/docs
 ```
 
 Migrations own their own Alembic bookkeeping table (`alembic_version_course`) so

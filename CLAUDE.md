@@ -20,13 +20,13 @@ services/        FastAPI-микросервисы, слои: router → service 
   notification/  ✅ транзакционная почта по SMTP (dev = MailHog)
   course/        ✅ read-only каталог (коммерция: цена/статус/дата закрытия), сид 3 курсов
   access/        ✅ доступы: /access/me + внутренний /access/grant (+1 мес, кап по closes_at)
-  payment/       ✅ покупки+история (mock-оплата): POST /payments оркестрирует course+access
+  payment/       ✅ покупки+история через СБП Т-Банка (тест-режим): pending→QR→вебхук/опрос→доступ
 frontend/
   landing/       ✅ Next.js 14 App Router — лендинг (главная) + каталог курсов
   cabinet/       заглушка
 shared/schemas/  пакет sfc-schemas — общие Pydantic-модели (единый контракт для всех сервисов)
 deploy/          прод-compose + nginx-конфиг системного gateway сервера
-docker-compose.yml         dev-инфра (ТОЛЬКО postgres + redis)
+docker-compose.yml         dev-инфра (postgres + redis + mailhog)
 docker-compose.local.yml   полный сайт локально в Docker (см. ниже)
 ```
 
@@ -42,8 +42,9 @@ docker compose -f docker-compose.local.yml up -d --build
 #   http://localhost:8025            MailHog: инбокс писем подтверждения (dev, реальная почта НЕ шлётся)
 ```
 
-Gateway маршрутизирует по одному origin: `/api/users/*` → user, `/api/*` → auth,
-`/` → landing. Регистрация создаёт
+Gateway маршрутизирует по одному origin: `/api/users/*` → user, `/api/courses` →
+course, `/api/access` → access, `/api/payments` → payment, `/api/*` → auth,
+`/` → landing (длинный префикс выигрывает у `/api/`). Регистрация создаёт
 неподтверждённого юзера и шлёт письмо через notification; **вход заблокирован до
 подтверждения** (ссылка `/verify?token=`). Смена email — через `/confirm-email?token=`
 (меняется только после подтверждения). notification наружу через gateway НЕ
@@ -59,7 +60,7 @@ Gateway маршрутизирует по одному origin: `/api/users/*` �
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e shared/schemas -e "services/auth[dev]" ruff mypy pre-commit
-docker compose up -d                                   # только postgres + redis
+docker compose up -d                                   # postgres + redis + mailhog
 set -a; source .env; set +a
 cd services/auth && alembic upgrade head && uvicorn app.main:app --reload   # :8000
 ```
@@ -217,11 +218,15 @@ HTML-макеты — папка `SOS/макеты страниц` на маши
 - ✅ Система покупок курсов: сервисы `course` + `access` + `payment` (по форме `auth`; общий postgres,
   свои `alembic_version_*`; JWT валидируется локально общим `secret_key`). Флагман «под ключ» —
   помесячная оплата с продлением (+1 мес за платёж, кап по `closes_at`), остальные — разовый платёж
-  (доступ до `closes_at`). Оплата — **mock (dev)**: `POST /api/payments` сразу «оплачено» и выдаёт
-  доступ (`payment` дёргает `course` за ценой и внутренний `access/grant` по `X-Internal-Token`;
-  реальный провайдер — позже, контракт не меняется, `INTERNAL_TOKEN` в `.env`). Фронт: коммерция из
-  `course`-API + владение из `access`-API собираются в `Course` (`lib/use-courses`), покупка/продление
-  через `lib/use-purchase`; профиль «Оплата и доступ» и «История покупок» — на реальных данных.
-- ⏭️ Кабинет («Перейти»/«Продолжить» пока `#`); реальный платёжный провайдер; прод-обвязка новых
+  (доступ до `closes_at`). Оплата — **СБП через эквайринг Т-Банка, тест-режим** (реальных денег нет;
+  прод = смена ключей терминала, контракт не меняется). СБП асинхронный: `POST /api/payments` заводит
+  платёж `pending` и возвращает QR (Init→GetQr), доступ выдаётся ТОЛЬКО после подтверждения — вебхуком
+  `POST /api/payments/notifications` (подпись `Token`) или опросом `GET /api/payments/{id}` (fallback).
+  Подтверждение идёт через атомарный `pending→paid` (guard от двойной выдачи; `payment` дёргает `course`
+  за ценой/`closes_at` и внутренний `access/grant` по `X-Internal-Token`). Ключи терминала `TBANK_*`,
+  `WEBHOOK_BASE_URL` (локально — туннель) в `.env`. Фронт: коммерция из `course`-API + владение из
+  `access`-API собираются в `Course` (`lib/use-courses`); покупка/продление — `lib/use-purchase` +
+  QR-модалка `PaymentQrModal` с опросом статуса; профиль «Оплата и доступ» и «История покупок» — на реальных данных.
+- ⏭️ Кабинет («Перейти»/«Продолжить» пока `#`); боевой терминал Т-Банка (сейчас тест-режим); прод-обвязка новых
   сервисов (`deploy/nginx/sfc.conf` + `docker-compose.prod.yml` отстают — там нет и `user`/`notification`);
   смена пароля из профиля в залогиненном состоянии (пока не запрошена).

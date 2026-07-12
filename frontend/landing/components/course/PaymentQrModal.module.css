@@ -1,0 +1,115 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(24, 35, 29, 0.45);
+}
+
+.modal {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  padding: 32px 28px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  text-align: center;
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  border: 0;
+  background: none;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--graphite);
+  cursor: pointer;
+  opacity: 0.5;
+}
+.close:hover {
+  opacity: 1;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--graphite);
+}
+
+.sub {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #5c6660;
+}
+
+.qr {
+  display: block;
+  width: 220px;
+  height: 220px;
+  margin: 0 auto 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.waiting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: #5c6660;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.note {
+  margin: 0;
+  font-size: 14px;
+  color: #5c6660;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: qrspin 0.7s linear infinite;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 24px;
+  color: #fff;
+}
+.badgeOk {
+  background: var(--green);
+}
+.badgeErr {
+  background: #b5462f;
+}
+
+@keyframes qrspin {
+  to {
+    transform: rotate(360deg);
+  }
+}

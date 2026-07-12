@@ -46,3 +46,24 @@ class PaymentSchema(ORMModel):
     kind: PaymentKind
     status: PaymentStatus
     created_at: datetime
+
+
+class PaymentIntentSchema(ORMModel):
+    """Response to *creating* a payment: the pending purchase plus how to pay it.
+
+    SBP is asynchronous — the payment starts ``pending`` and the caller shows the
+    QR (``qr_svg``) until a webhook / status poll flips it to ``paid``. ``payment_url``
+    is the same-device fallback link (open the bank app directly). Access is granted
+    only once the payment is confirmed, never here.
+    """
+
+    id: UUID
+    course_id: str
+    amount: int
+    kind: PaymentKind
+    status: PaymentStatus
+    created_at: datetime
+    # SVG QR image (SBP) returned by the acquirer; rendered as an <img> data-URI.
+    qr_svg: str
+    # Same-device payment link (open the bank app directly).
+    payment_url: str

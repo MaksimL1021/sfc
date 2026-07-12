@@ -7,7 +7,7 @@ build-backend = "hatchling.build"
 [project]
 name = "sfc-payment"
 version = "0.1.0"
-description = "SFC payment service (course purchases + history, mock provider)"
+description = "SFC payment service (course purchases + history via T-Bank SBP)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.111,<1",
