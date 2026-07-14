@@ -1,0 +1,384 @@
+.page {
+  padding: clamp(28px, 4vw, 64px) 0 clamp(64px, 8vw, 120px);
+}
+
+/* Заголовок экрана */
+.head {
+  margin-bottom: clamp(28px, 4vw, 52px);
+}
+.title {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--graphite);
+}
+.lead {
+  margin-top: 12px;
+  max-width: 62ch;
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: var(--muted-3);
+}
+
+.block {
+  margin-top: clamp(36px, 5vw, 64px);
+}
+.h2 {
+  font-size: var(--fs-sec);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+  margin-bottom: 20px;
+}
+
+/* 1. Прежде чем начать — свёрнутые видео */
+.videos {
+  display: grid;
+  gap: 14px;
+}
+.video {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  background: var(--white);
+  overflow: hidden;
+}
+.videoSummary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px;
+  cursor: pointer;
+  list-style: none;
+}
+.videoSummary::-webkit-details-marker {
+  display: none;
+}
+.videoTitle {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--graphite);
+}
+.videoHint {
+  font-size: 15px;
+  color: var(--muted);
+}
+.videoToggle {
+  margin-left: auto;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.video[open] .videoToggle {
+  transform: rotate(-135deg);
+}
+.videoBody {
+  padding: 0 22px 22px;
+}
+.videoSlot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: var(--highlight);
+  color: var(--muted-2);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* 2. Переключатель баллов */
+.scoreRow {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.scoreLabel {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--muted-3);
+}
+.switcher {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  background: var(--highlight);
+  border-radius: var(--radius-pill);
+}
+.scoreBtn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 9px 20px;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  transition:
+    background 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
+}
+.scoreBtn:hover {
+  color: var(--graphite);
+}
+.scoreBtnOn {
+  background: var(--white);
+  color: var(--green);
+  box-shadow: var(--shadow-soft);
+}
+
+/* 3a. Статистика плана — три карточки Рекомендуем | У тебя */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.stat {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  overflow: hidden;
+  background: var(--white);
+}
+.statTitle {
+  padding: 14px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--graphite);
+  border-bottom: 1px solid var(--border);
+}
+.statBody {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.statSide {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.statSideYou {
+  border-left: 1px solid var(--border);
+  background: var(--green-tint);
+}
+.statCap {
+  font-size: 13px;
+  color: var(--muted-2);
+}
+.statSideYou .statCap {
+  color: var(--green);
+}
+.statRec {
+  font-size: var(--fs-num);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--muted-2);
+}
+.statYou {
+  font-size: var(--fs-num);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--green);
+}
+.note {
+  margin-top: 14px;
+  max-width: 70ch;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* 3b. Фичи без точной цели — строки */
+.features {
+  margin-top: 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  overflow: hidden;
+}
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 22px;
+}
+.feature + .feature {
+  border-top: 1px solid var(--border);
+}
+.featureText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.featureTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--graphite);
+}
+.featureHint {
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 68ch;
+}
+.featureFact {
+  margin-left: auto;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.featureFactNum {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--green);
+}
+.featureFactCap {
+  font-size: 13px;
+  color: var(--muted-2);
+}
+
+/* 4. Роудмап */
+.roadmap {
+  display: grid;
+  gap: 30px;
+}
+.stage {
+  display: grid;
+  gap: 14px;
+}
+.stageTitle {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-2);
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  transition:
+    border-color 0.18s,
+    background 0.18s;
+}
+.item:hover {
+  border-color: var(--border-soft);
+}
+.itemDone {
+  background: var(--green-tint);
+  border-color: rgba(47, 90, 67, 0.28);
+}
+.itemN {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--graphite);
+  min-width: 42px;
+}
+.grani {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.gran {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-3);
+  transition:
+    border-color 0.18s,
+    color 0.18s;
+}
+.gran:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.granCount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-2);
+}
+.gran:hover .granCount {
+  color: var(--green);
+}
+
+/* Галочка прохождения */
+.check {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+.check input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.checkBox {
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--white);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+  position: relative;
+}
+.check input:checked + .checkBox {
+  background: var(--green);
+  border-color: var(--green);
+}
+.check input:checked + .checkBox::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  width: 5px;
+  height: 10px;
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(45deg);
+}
+.check input:focus-visible + .checkBox {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+  .videoHint {
+    display: none;
+  }
+  .feature {
+    flex-wrap: wrap;
+  }
+  .featureFact {
+    margin-left: 0;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+  }
+}

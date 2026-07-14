@@ -77,10 +77,13 @@ export function CourseCard({ course, state }: CourseCardProps) {
             Подробнее
           </Link>
           {state === 'active' ? (
-            // Кабинет ещё заглушка — «Перейти» пока ведёт в никуда.
-            <a href="#" className={`btn btn-outline btn-sm ${styles.action}`}>
+            // Владелец заходит внутрь курса, на стартовый экран «План».
+            <Link
+              href={`/learn/${course.id}`}
+              className={`btn btn-outline btn-sm ${styles.action}`}
+            >
               Перейти
-            </a>
+            </Link>
           ) : state === 'soon' ? (
             <button type="button" className={`btn btn-outline btn-sm ${styles.action}`} disabled>
               Купить
