@@ -19,6 +19,9 @@ export function Header() {
   const pathname = usePathname();
   const { user } = useAuth();
 
+  // Внутри курса действует своя шапка (CourseHeader), сайтовая скрывается.
+  if (pathname.startsWith('/learn/')) return null;
+
   const onProfile = pathname === '/profile' || pathname.startsWith('/profile/');
 
   return (

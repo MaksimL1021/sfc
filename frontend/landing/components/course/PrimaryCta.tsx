@@ -49,9 +49,9 @@ export function PrimaryCta({
   }
 
   if (state === 'owner') {
-    // Кабинет ещё заглушка — «Продолжить» пока ведёт в никуда.
+    // Владелец продолжает в самом курсе — на стартовый экран «План».
     return (
-      <a href="#" className={cls}>
+      <a href={`/learn/${course.id}`} className={cls}>
         Продолжить
       </a>
     );
