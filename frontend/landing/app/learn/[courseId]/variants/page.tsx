@@ -1,12 +1,7 @@
-import { SectionStub } from '@/components/learn/SectionStub';
+import { VariantsScreen } from '@/components/learn/VariantsScreen';
 
 export const metadata = { title: 'Варианты, курс SFC' };
 
-export default function VariantsPage() {
-  return (
-    <SectionStub
-      title="Варианты"
-      note="Финальная проверка себя на время, целиком как на экзамене. Скоро: полные варианты с таймером и разбором."
-    />
-  );
+export default function VariantsPage({ params }: { params: { courseId: string } }) {
+  return <VariantsScreen courseId={params.courseId} />;
 }

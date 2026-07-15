@@ -1,12 +1,7 @@
-import { SectionStub } from '@/components/learn/SectionStub';
+import { AnnouncementsScreen } from '@/components/learn/AnnouncementsScreen';
 
 export const metadata = { title: 'Объявления, курс SFC' };
 
-export default function AnnouncementsPage() {
-  return (
-    <SectionStub
-      title="Объявления"
-      note="Важные анонсы по курсу, вещание без открытого чата. Экран в работе."
-    />
-  );
+export default function AnnouncementsPage({ params }: { params: { courseId: string } }) {
+  return <AnnouncementsScreen courseId={params.courseId} />;
 }

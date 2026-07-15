@@ -1,12 +1,7 @@
-import { SectionStub } from '@/components/learn/SectionStub';
+import { FavoritesScreen } from '@/components/learn/FavoritesScreen';
 
 export const metadata = { title: 'Избранное, курс SFC' };
 
-export default function FavoritesPage() {
-  return (
-    <SectionStub
-      title="Избранное"
-      note="Сквозной список задач, которые ты отметил звёздочкой по всему курсу. Пусто, пока ничего не отмечено. Экран в работе."
-    />
-  );
+export default function FavoritesPage({ params }: { params: { courseId: string } }) {
+  return <FavoritesScreen courseId={params.courseId} />;
 }
