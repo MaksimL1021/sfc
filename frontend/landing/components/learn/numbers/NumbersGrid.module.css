@@ -1,0 +1,72 @@
+.page {
+  padding: clamp(28px, 4vw, 64px) 0 clamp(60px, 8vw, 120px);
+}
+.head {
+  max-width: 760px;
+  margin-bottom: clamp(28px, 4vw, 52px);
+}
+.title {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+.lead {
+  margin-top: 18px;
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: var(--muted-3);
+}
+
+/* 5 в ряд на широком экране; закрывается ровно 5×5 (25 карточек). */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: clamp(12px, 1.4vw, 20px);
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  background: var(--white);
+  color: var(--graphite);
+  transition:
+    border-color 0.18s,
+    box-shadow 0.2s,
+    transform 0.2s,
+    background 0.18s;
+}
+.card:hover {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--white);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+.num {
+  font-size: clamp(22px, 2.2vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Планшет: 4 в ряд; узкий экран: 3, потом 2 (мобильная точная раскладка —
+   открытый вопрос спеки; здесь разумный дефолт, чтобы 5 не мялись). */
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 460px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
