@@ -55,13 +55,15 @@ jobs:
             "$DEPLOY_USER@$DEPLOY_HOST" \
             'cd /opt/sfc/deploy && docker compose -f docker-compose.prod.yml up -d --build && docker compose -f docker-compose.prod.yml ps'
 
-      - name: Refresh nginx gateway
+      - name: Refresh nginx gateway (best-effort)
         # The system nginx config (deploy/nginx/sfc.conf -> /etc/nginx/conf.d/) is
-        # NOT deployed by the containers, so refresh it here after the stack is up.
-        # install-gateway.sh is idempotent (cp + nginx -t + graceful reload) and
-        # never touches the co-hosted egesosite.ru block.
-        # NOTE: runs `sudo` non-interactively — the deploy user needs passwordless
-        # sudo for cp/nginx -t/systemctl reload, or this step will fail.
+        # NOT deployed by the containers. install-gateway.sh refreshes it, but it
+        # needs `sudo` (cp / nginx -t / systemctl reload) and the CI deploy user has
+        # no passwordless sudo over a TTY-less SSH session — so this step is
+        # best-effort: continue-on-error keeps a failure from failing the deploy.
+        # The gateway conf is stable; re-run install-gateway.sh on the server by
+        # hand if deploy/nginx/sfc.conf ever changes.
+        continue-on-error: true
         run: |
           ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
