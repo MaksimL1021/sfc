@@ -47,10 +47,42 @@ jobs:
             --exclude '__pycache__' --exclude '.ruff_cache' --exclude '.mypy_cache' \
             --exclude 'deploy/.env' \
             -e "ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes" \
-            ./ "$DEPLOY_USER@$DEPLOY_HOST:/home/$DEPLOY_USER/sfc/"
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:/opt/sfc/"
 
       - name: Build and restart containers
         run: |
           ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
-            'cd ~/sfc/deploy && docker compose -f docker-compose.prod.yml up -d --build && docker compose -f docker-compose.prod.yml ps'
+            'cd /opt/sfc/deploy && docker compose -f docker-compose.prod.yml up -d --build && docker compose -f docker-compose.prod.yml ps'
+
+      - name: Refresh nginx gateway
+        # The system nginx config (deploy/nginx/sfc.conf -> /etc/nginx/conf.d/) is
+        # NOT deployed by the containers, so refresh it here after the stack is up.
+        # install-gateway.sh is idempotent (cp + nginx -t + graceful reload) and
+        # never touches the co-hosted egesosite.ru block.
+        # NOTE: runs `sudo` non-interactively — the deploy user needs passwordless
+        # sudo for cp/nginx -t/systemctl reload, or this step will fail.
+        run: |
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            '/opt/sfc/deploy/install-gateway.sh'
+
+      - name: Health check
+        run: |
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<'EOF'
+          set -euo pipefail
+          # Containers may need a moment after `up -d --build`; retry briefly.
+          for i in $(seq 1 20); do
+            root=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/ || true)
+            api=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/api/docs || true)
+            if [ "$root" = "200" ] && [ "$api" = "200" ]; then
+              echo "OK: site=$root api=$api"
+              exit 0
+            fi
+            echo "Attempt $i: site=$root api=$api — waiting..."
+            sleep 3
+          done
+          echo "Health check failed (site=$root api=$api)." >&2
+          exit 1
+          EOF
