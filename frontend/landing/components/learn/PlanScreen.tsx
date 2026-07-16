@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 import {
   DEFAULT_SCORE,
   doneTotals,
+  EXAM_AT,
   krDz,
   routeNumbers,
   routeTotals,
@@ -19,10 +20,10 @@ import styles from './PlanScreen.module.css';
 /**
  * Course-interior «План» — the start screen of the flagship course. Spec:
  * Confluence «Страница „План“ …». Owns two pieces of per-user state, both
- * persisted to localStorage: the target-score (переключатель баллов) and the
- * set of completed numbers (галочки роудмапа). Statistics are live — derived
- * from those, so ticking a number moves the counters. Mock data lives in
- * lib/plan-data; the real course service will feed this later.
+ * persisted to localStorage: the target-score (селектор баллов) and the set of
+ * completed numbers (галочки маршрута). Everything on the hero is derived live
+ * from those: the four figures (Номера/КР/ДЗ/Python), the readiness gauge, and
+ * the exam countdown. Mock data lives in lib/plan-data.
  */
 export function PlanScreen({ courseId }: { courseId: string }) {
   const scoreKey = `sfc:plan:${courseId}:score`;
@@ -74,73 +75,68 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   const route = new Set(routeNumbers(score));
   const soft = SOFT[score];
 
+  const recTotal = rec.num + rec.kr + rec.dz + rec.py;
+  const youTotal = you.num + you.kr + you.dz + you.py;
+  const pct = recTotal > 0 ? Math.round((youTotal / recTotal) * 100) : 0;
+
+  const figures: { label: string; rec: number; you: number }[] = [
+    { label: 'Номера', rec: rec.num, you: you.num },
+    { label: 'КР', rec: rec.kr, you: you.kr },
+    { label: 'ДЗ', rec: rec.dz, you: you.dz },
+    { label: 'Python', rec: rec.py, you: you.py },
+  ];
+
   return (
     <div className={styles.page}>
-      <div className="container">
-        <header className={styles.head}>
-          <h1 className={styles.title}>План</h1>
-          <p className={styles.lead}>
-            Ты зашёл, дальше по порядку. Ниже рекомендованный маршрут под твой балл и живая
-            статистика: отмечаешь пройденное, счётчики двигаются сами.
-          </p>
-        </header>
+      {/* ───────── Хиро: балл + готовность + объём + таймер ───────── */}
+      <section className={styles.hero} aria-label="План курса">
+        <div className={`container ${styles.heroInner}`}>
+          <div className={styles.heroLeft}>
+            <div className={styles.heading}>
+              <span className={styles.eyebrow}>Курс под ключ · ЕГЭ, информатика</span>
+              <h1 className={styles.title}>План</h1>
+            </div>
 
-        <BeforeYouStart />
+            <Countdown />
 
-        <section className={styles.block} aria-label="Целевой балл">
-          <div className={styles.scoreRow}>
-            <span className={styles.scoreLabel}>Целевой балл</span>
-            <div className={styles.switcher} role="group" aria-label="Переключатель целевого балла">
-              {SCORES.map((o) => (
-                <button
-                  key={o.value}
-                  type="button"
-                  className={`${styles.scoreBtn}${o.value === score ? ` ${styles.scoreBtnOn}` : ''}`}
-                  aria-pressed={o.value === score}
-                  onClick={() => pickScore(o.value)}
-                >
-                  {o.label}
-                </button>
+            <div className={styles.scoresGroup}>
+              <span className={styles.groupLabel}>Целевой балл</span>
+              <div className={styles.scores} role="group" aria-label="Целевой балл">
+                {SCORES.map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    className={`${styles.scoreBlock}${o.value === score ? ` ${styles.scoreBlockOn}` : ''}`}
+                    aria-pressed={o.value === score}
+                    onClick={() => pickScore(o.value)}
+                  >
+                    <span className={styles.scoreNum}>{o.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.panel}>
+            <div className={styles.gaugeWrap}>
+              <Gauge pct={pct} />
+            </div>
+            <div className={styles.figures} aria-live="polite">
+              {figures.map((f) => (
+                <FigureRow key={f.label} label={f.label} you={f.you} rec={f.rec} />
               ))}
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* 3a. План — точные цели по маршруту (Рекомендуем vs У тебя). */}
-        <section className={styles.block} aria-label="Статистика по плану">
-          <div className={styles.stats}>
-            <StatCard title="Номера" rec={rec.num} you={you.num} />
-            <StatCard title="КР" rec={rec.kr} you={you.kr} />
-            <StatCard title="ДЗ" rec={rec.dz} you={you.dz} />
-          </div>
-          <p className={styles.note}>
-            КР и ДЗ не привязаны к номерам один к одному: номер это контейнер, внутри разное
-            количество работ. Цели посчитаны по нашему рекомендованному маршруту, поэтому их
-            больше, чем номеров.
-          </p>
+        <a className={styles.scrollHint} href="#roadmap" aria-label="К маршруту">
+          <span className={styles.scrollArrow} aria-hidden="true" />
+        </a>
+      </section>
 
-          {/* 3b. Фичи, у которых точной цели нет — только факт. */}
-          <div className={styles.features}>
-            <FeatureRow
-              title="NEW, свежие задачи"
-              hint="Появляются постоянно, цели нет. Решай по возможности, держит в тонусе."
-              fact={0}
-            />
-            <FeatureRow
-              title="Повторения"
-              hint={`Чем больше прорешаешь, тем крепче держится материал. Мягкий ориентир: ${soft.repeats}.`}
-              fact={0}
-            />
-            <FeatureRow
-              title="Варианты"
-              hint={`Финальная проверка себя на время, целиком как на экзамене. Мягкий ориентир: ${soft.variants}.`}
-              fact={0}
-            />
-          </div>
-        </section>
-
-        {/* 4. Роудмап — только номера маршрута (варианты/повторения вне маршрута). */}
-        <section className={styles.block} aria-label="Роудмап">
+      {/* ───────── Ниже хиро: маршрут ───────── */}
+      <div className="container">
+        <section id="roadmap" className={styles.block} aria-label="Маршрут">
           <h2 className={styles.h2}>Маршрут</h2>
           <div className={styles.roadmap} aria-busy={!ready}>
             {STAGES.map((stage) => {
@@ -164,68 +160,152 @@ export function PlanScreen({ courseId }: { courseId: string }) {
               );
             })}
           </div>
+          <p className={styles.note}>
+            Мягкие ориентиры под этот балл: повторения {soft.repeats}, варианты {soft.variants}. КР и
+            ДЗ не привязаны к номерам один к одному, номер это контейнер, внутри разное количество
+            работ.
+          </p>
         </section>
       </div>
     </div>
   );
 }
 
-function BeforeYouStart() {
-  const videos = [
-    { title: 'Как устроен курс', hint: 'Обзор разделов и как всё связано' },
-    { title: 'Как заниматься', hint: 'Ритм, маршрут и отметки прохождения' },
-  ];
-  return (
-    <section className={styles.block} aria-label="Прежде чем начать">
-      <h2 className={styles.h2}>Прежде чем начать</h2>
-      <div className={styles.videos}>
-        {videos.map((v) => (
-          <details key={v.title} className={styles.video}>
-            <summary className={styles.videoSummary}>
-              <span className={styles.videoTitle}>{v.title}</span>
-              <span className={styles.videoHint}>{v.hint}</span>
-              <span className={styles.videoToggle} aria-hidden="true" />
-            </summary>
-            <div className={styles.videoBody}>
-              <div className={styles.videoSlot} role="img" aria-label={`Видео: ${v.title}`}>
-                Видео скоро
-              </div>
-            </div>
-          </details>
-        ))}
-      </div>
-    </section>
-  );
-}
+/* Полукруговой gauge готовности. Дуга заполняется через stroke-dashoffset
+ * (pathLength=100), поэтому анимируется при загрузке и смене балла. Glow-точка
+ * на кончике считается по углу. */
+function Gauge({ pct }: { pct: number }) {
+  const R = 82;
+  const cx = 100;
+  const cy = 100;
+  const f = Math.max(0, Math.min(1, pct / 100));
 
-function StatCard({ title, rec, you }: { title: string; rec: number; you: number }) {
   return (
-    <div className={styles.stat}>
-      <div className={styles.statTitle}>{title}</div>
-      <div className={styles.statBody}>
-        <div className={styles.statSide}>
-          <span className={styles.statCap}>Рекомендуем</span>
-          <span className={styles.statRec}>{rec}</span>
-        </div>
-        <div className={`${styles.statSide} ${styles.statSideYou}`}>
-          <span className={styles.statCap}>У тебя</span>
-          <span className={styles.statYou}>{you}</span>
-        </div>
+    <div className={styles.gauge}>
+      <svg
+        className={styles.gaugeSvg}
+        viewBox="0 0 200 200"
+        role="img"
+        aria-label={`Готовность ${pct} процентов`}
+      >
+        <circle className={styles.gaugeTrack} cx={cx} cy={cy} r={R} />
+        <circle
+          className={styles.gaugeValue}
+          cx={cx}
+          cy={cy}
+          r={R}
+          pathLength={100}
+          transform={`rotate(-90 ${cx} ${cy})`}
+          style={{ strokeDashoffset: 100 - Math.round(f * 100) }}
+        />
+      </svg>
+      <div className={styles.gaugeCenter}>
+        <span className={styles.gaugePct}>
+          {pct}
+          <span className={styles.gaugeSign}>%</span>
+        </span>
+        <span className={styles.gaugeCap}>готовность</span>
       </div>
     </div>
   );
 }
 
-function FeatureRow({ title, hint, fact }: { title: string; hint: string; fact: number }) {
+function FigureRow({ label, you, rec }: { label: string; you: number; rec: number }) {
+  const w = rec > 0 ? Math.min(100, Math.round((you / rec) * 100)) : 0;
+  const full = rec > 0 && you >= rec;
   return (
-    <div className={styles.feature}>
-      <div className={styles.featureText}>
-        <span className={styles.featureTitle}>{title}</span>
-        <span className={styles.featureHint}>{hint}</span>
+    <div className={styles.figure}>
+      <span className={styles.figLabel}>{label}</span>
+      <div className={styles.figBar}>
+        <div className={styles.figFill} style={{ width: `${w}%` }} />
       </div>
-      <div className={styles.featureFact}>
-        <span className={styles.featureFactNum}>{fact}</span>
-        <span className={styles.featureFactCap}>сделано</span>
+      <span className={styles.figVal}>
+        <b>{you}</b>
+        <span className={styles.figSep}>/</span>
+        {rec}
+        {full && <span className={styles.figDone} aria-hidden="true" />}
+      </span>
+    </div>
+  );
+}
+
+/* Русское склонение по числу: 1 день, 2-4 дня, 5-20 дней. Учитывает «-надцать»
+ * (11-14 → дней) и старшие разряды (21 день, 22 дня, 25 дней). */
+function plural(n: number, one: string, few: string, many: string): string {
+  const mod100 = n % 100;
+  const mod10 = n % 10;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+  return many;
+}
+
+/* Отсчёт до экзамена для тёмного пульта: крупное число дней как центр внимания
+ * плюс строка часы:минуты:секунды. Значение считается только на клиенте (после
+ * mount), чтобы не разошлась гидрация; до этого показываем прочерк. */
+function Countdown() {
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const target = new Date(EXAM_AT).getTime();
+  const diff = now === null ? null : Math.max(0, target - now);
+  const pad = (x: number) => String(x).padStart(2, '0');
+
+  let dv = 0;
+  let hv = 0;
+  let mv = 0;
+  let sv = 0;
+  if (diff !== null) {
+    const t = Math.floor(diff / 1000);
+    dv = Math.floor(t / 86400);
+    hv = Math.floor((t % 86400) / 3600);
+    mv = Math.floor((t % 3600) / 60);
+    sv = t % 60;
+  }
+
+  const off = now === null;
+  const clock: { label: string; text: string; live?: boolean }[] = [
+    { label: 'часов', text: off ? '—' : pad(hv) },
+    { label: 'минут', text: off ? '—' : pad(mv) },
+    { label: 'секунд', text: off ? '—' : pad(sv), live: true },
+  ];
+
+  return (
+    <div
+      className={styles.cd}
+      role="timer"
+      aria-label={`До экзамена: ${dv} ${plural(dv, 'день', 'дня', 'дней')} ${hv} ${plural(hv, 'час', 'часа', 'часов')} ${mv} ${plural(mv, 'минута', 'минуты', 'минут')}`}
+    >
+      <div className={styles.cdHead}>
+        <span className={styles.cdPulse} aria-hidden="true" />
+        <span className={styles.cdTop}>До экзамена</span>
+      </div>
+
+      <div className={styles.cdDays}>
+        <span className={styles.cdDaysNum}>{off ? '—' : dv}</span>
+        <span className={styles.cdDaysLabel}>{plural(dv, 'день', 'дня', 'дней')} до экзамена</span>
+      </div>
+
+      <div className={styles.cdClock}>
+        {clock.map((c, i) => (
+          <Fragment key={c.label}>
+            {i > 0 && (
+              <span className={styles.cdColon} aria-hidden="true">
+                :
+              </span>
+            )}
+            <div className={styles.cdUnit}>
+              <span className={`${styles.cdUnitNum}${c.live ? ` ${styles.cdLive}` : ''}`}>
+                {c.text}
+              </span>
+              <span className={styles.cdUnitLabel}>{c.label}</span>
+            </div>
+          </Fragment>
+        ))}
       </div>
     </div>
   );
