@@ -57,9 +57,7 @@ def test_render_verification_email_carries_code() -> None:
 
 
 def test_render_escapes_html_in_name() -> None:
-    rendered = render_verification_email(
-        full_name="<script>", code="123456", product_name="SFC"
-    )
+    rendered = render_verification_email(full_name="<script>", code="123456", product_name="SFC")
     assert "<script>" not in rendered.html
     assert "&lt;script&gt;" in rendered.html
 
