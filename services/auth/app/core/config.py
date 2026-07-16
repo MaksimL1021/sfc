@@ -19,17 +19,15 @@ class Settings(BaseSettings):
     # Lets FastAPI generate correct docs/openapi URLs. Empty when served at root.
     root_path: str = ""
 
-    # Redis holds short-lived, one-time email-verification tokens (token -> user id).
+    # Redis holds short-lived, one-time confirmation codes (user id -> 6-digit code).
     redis_url: str = "redis://localhost:6379/0"
-    # How long a verification link stays valid.
-    verification_ttl_minutes: int = 60 * 24
-    # Password-reset links are shorter-lived for security.
-    reset_ttl_minutes: int = 60
+    # How long a registration verification code stays valid.
+    verification_ttl_minutes: int = 30
+    # Password-reset codes are shorter-lived for security.
+    reset_ttl_minutes: int = 15
 
     # Where the notification service lives (auth POSTs it the email to send).
     notification_url: str = "http://localhost:8002"
-    # Public site origin used to build the absolute link that goes into the email.
-    public_base_url: str = "http://localhost:8080"
 
 
 @lru_cache

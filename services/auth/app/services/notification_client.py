@@ -19,13 +19,11 @@ logger = logging.getLogger(__name__)
 class NotificationClient(Protocol):
     """Sends transactional emails through the notification service."""
 
-    async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
+    async def send_verification_email(self, *, email: str, full_name: str, code: str) -> None:
         """Ask the notification service to deliver an email-verification message."""
         ...
 
-    async def send_password_reset_email(
-        self, *, email: str, full_name: str, reset_url: str
-    ) -> None:
+    async def send_password_reset_email(self, *, email: str, full_name: str, code: str) -> None:
         """Ask the notification service to deliver a password-reset message."""
         ...
 
@@ -36,14 +34,12 @@ class HttpNotificationClient:
     def __init__(self, settings: Settings) -> None:
         self._base_url = settings.notification_url.rstrip("/")
 
-    async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
-        payload = VerifyEmailNotification(email=email, full_name=full_name, verify_url=verify_url)
+    async def send_verification_email(self, *, email: str, full_name: str, code: str) -> None:
+        payload = VerifyEmailNotification(email=email, full_name=full_name, code=code)
         await self._post("/notifications/verify-email", payload.model_dump(), email)
 
-    async def send_password_reset_email(
-        self, *, email: str, full_name: str, reset_url: str
-    ) -> None:
-        payload = PasswordResetNotification(email=email, full_name=full_name, reset_url=reset_url)
+    async def send_password_reset_email(self, *, email: str, full_name: str, code: str) -> None:
+        payload = PasswordResetNotification(email=email, full_name=full_name, code=code)
         await self._post("/notifications/reset-password", payload.model_dump(), email)
 
     async def _post(self, path: str, json: dict[str, str], recipient: str) -> None:

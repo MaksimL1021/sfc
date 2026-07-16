@@ -19,13 +19,13 @@ from sfc_schemas.notification import PasswordResetNotification, VerifyEmailNotif
 NOTIFICATION = VerifyEmailNotification(
     email="ann@example.com",
     full_name="Ann",
-    verify_url="http://localhost:8080/verify?token=abc123",
+    code="123456",
 )
 
 RESET_NOTIFICATION = PasswordResetNotification(
     email="ann@example.com",
     full_name="Ann",
-    reset_url="http://localhost:8080/reset-password?token=abc123",
+    code="654321",
 )
 
 
@@ -46,19 +46,19 @@ class FailingSender:
         raise ConnectionError("smtp down")
 
 
-def test_render_verification_email_carries_url() -> None:
+def test_render_verification_email_carries_code() -> None:
     rendered = render_verification_email(
-        full_name="Ann", verify_url=NOTIFICATION.verify_url, product_name="SFC"
+        full_name="Ann", code=NOTIFICATION.code, product_name="SFC"
     )
-    assert NOTIFICATION.verify_url in rendered.text
-    assert NOTIFICATION.verify_url in rendered.html
+    assert NOTIFICATION.code in rendered.text
+    assert NOTIFICATION.code in rendered.html
     assert "SFC" in rendered.subject
     assert "Ann" in rendered.text
 
 
 def test_render_escapes_html_in_name() -> None:
     rendered = render_verification_email(
-        full_name="<script>", verify_url="http://x/y", product_name="SFC"
+        full_name="<script>", code="123456", product_name="SFC"
     )
     assert "<script>" not in rendered.html
     assert "&lt;script&gt;" in rendered.html
@@ -78,12 +78,12 @@ async def test_service_maps_transport_failure(settings: Settings) -> None:
         await service.send_verification_email(NOTIFICATION)
 
 
-def test_render_password_reset_email_carries_url() -> None:
+def test_render_password_reset_email_carries_code() -> None:
     rendered = render_password_reset_email(
-        full_name="Ann", reset_url=RESET_NOTIFICATION.reset_url, product_name="SFC"
+        full_name="Ann", code=RESET_NOTIFICATION.code, product_name="SFC"
     )
-    assert RESET_NOTIFICATION.reset_url in rendered.text
-    assert RESET_NOTIFICATION.reset_url in rendered.html
+    assert RESET_NOTIFICATION.code in rendered.text
+    assert RESET_NOTIFICATION.code in rendered.html
     assert "пароля" in rendered.subject.lower()
 
 

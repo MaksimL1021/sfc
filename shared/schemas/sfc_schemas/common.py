@@ -2,6 +2,11 @@
 
 from pydantic import BaseModel, ConfigDict
 
+# Regex for the six-digit numeric confirmation codes emailed for account
+# verification, password reset and email change. Shared so every schema that
+# validates one uses the exact same shape.
+CONFIRMATION_CODE_PATTERN = r"^\d{6}$"
+
 
 class ORMModel(BaseModel):
     """Base for response schemas built from SQLAlchemy ORM objects."""
