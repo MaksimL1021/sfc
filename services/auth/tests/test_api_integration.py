@@ -21,7 +21,8 @@ if not os.getenv("TEST_DATABASE_URL"):
 DB_URL = os.environ["TEST_DATABASE_URL"]
 
 import pytest_asyncio
-from app.api.deps import get_notifier, get_reset_token_store, get_token_store
+from app.api.deps import get_code_store, get_notifier, get_reset_code_store
+from app.core.tokens import generate_code
 from app.db.base import Base
 from app.db.session import get_session
 from app.main import app
@@ -29,48 +30,49 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 
-class FakeTokenStore:
-    """In-memory one-time verification token store, exposing the last token issued."""
+class FakeCodeStore:
+    """In-memory confirmation-code store, exposing the last code issued."""
 
     def __init__(self) -> None:
-        self._store: dict[str, uuid.UUID] = {}
-        self.last_token: str | None = None
+        self._store: dict[uuid.UUID, str] = {}
+        self.last_code: str | None = None
 
     async def issue(self, user_id: uuid.UUID, ttl_seconds: int) -> str:
-        token = uuid.uuid4().hex
-        self._store[token] = user_id
-        self.last_token = token
-        return token
+        code = generate_code()
+        self._store[user_id] = code
+        self.last_code = code
+        return code
 
-    async def consume(self, token: str) -> uuid.UUID | None:
-        return self._store.pop(token, None)
+    async def verify(self, user_id: uuid.UUID, code: str) -> bool:
+        if self._store.get(user_id) != code:
+            return False
+        del self._store[user_id]
+        return True
 
 
 class FakeNotifier:
     """No-op notification client."""
 
-    async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
+    async def send_verification_email(self, *, email: str, full_name: str, code: str) -> None:
         return None
 
-    async def send_password_reset_email(
-        self, *, email: str, full_name: str, reset_url: str
-    ) -> None:
+    async def send_password_reset_email(self, *, email: str, full_name: str, code: str) -> None:
         return None
 
 
 @pytest_asyncio.fixture
-async def token_store() -> FakeTokenStore:
-    return FakeTokenStore()
+async def code_store() -> FakeCodeStore:
+    return FakeCodeStore()
 
 
 @pytest_asyncio.fixture
-async def reset_token_store() -> FakeTokenStore:
-    return FakeTokenStore()
+async def reset_code_store() -> FakeCodeStore:
+    return FakeCodeStore()
 
 
 @pytest_asyncio.fixture
 async def client(
-    token_store: FakeTokenStore, reset_token_store: FakeTokenStore
+    code_store: FakeCodeStore, reset_code_store: FakeCodeStore
 ) -> AsyncIterator[AsyncClient]:
     """HTTP client wired to a fresh schema, with fake Redis + notifier."""
     engine = create_async_engine(DB_URL)
@@ -89,8 +91,8 @@ async def client(
                 raise
 
     app.dependency_overrides[get_session] = override_session
-    app.dependency_overrides[get_token_store] = lambda: token_store
-    app.dependency_overrides[get_reset_token_store] = lambda: reset_token_store
+    app.dependency_overrides[get_code_store] = lambda: code_store
+    app.dependency_overrides[get_reset_code_store] = lambda: reset_code_store
     app.dependency_overrides[get_notifier] = FakeNotifier
     transport = ASGITransport(app=app)
     try:
@@ -112,7 +114,7 @@ def _registration() -> dict[str, str]:
     }
 
 
-async def test_full_auth_flow(client: AsyncClient, token_store: FakeTokenStore) -> None:
+async def test_full_auth_flow(client: AsyncClient, code_store: FakeCodeStore) -> None:
     reg = _registration()
 
     created = await client.post("/auth/register", json=reg)
@@ -130,7 +132,9 @@ async def test_full_auth_flow(client: AsyncClient, token_store: FakeTokenStore) 
     )
     assert blocked.status_code == 403
 
-    verified = await client.post("/auth/verify", json={"token": token_store.last_token})
+    verified = await client.post(
+        "/auth/verify", json={"email": reg["email"], "code": code_store.last_code}
+    )
     assert verified.status_code == 200, verified.text
 
     logged_in = await client.post(
@@ -154,8 +158,10 @@ async def test_full_auth_flow(client: AsyncClient, token_store: FakeTokenStore) 
     assert wrong_type.status_code == 401
 
 
-async def test_verify_rejects_unknown_token(client: AsyncClient) -> None:
-    bad = await client.post("/auth/verify", json={"token": "definitely-not-a-token"})
+async def test_verify_rejects_wrong_code(client: AsyncClient) -> None:
+    reg = _registration()
+    await client.post("/auth/register", json=reg)
+    bad = await client.post("/auth/verify", json={"email": reg["email"], "code": "000000"})
     assert bad.status_code == 400
 
 
@@ -169,19 +175,23 @@ async def test_login_with_wrong_password_is_rejected(client: AsyncClient) -> Non
 
 
 async def test_password_reset_flow(
-    client: AsyncClient, token_store: FakeTokenStore, reset_token_store: FakeTokenStore
+    client: AsyncClient, code_store: FakeCodeStore, reset_code_store: FakeCodeStore
 ) -> None:
     reg = _registration()
     await client.post("/auth/register", json=reg)
-    await client.post("/auth/verify", json={"token": token_store.last_token})
+    await client.post("/auth/verify", json={"email": reg["email"], "code": code_store.last_code})
 
     forgot = await client.post("/auth/forgot-password", json={"email": reg["email"]})
     assert forgot.status_code == 200
-    assert reset_token_store.last_token is not None
+    assert reset_code_store.last_code is not None
 
     reset = await client.post(
         "/auth/reset-password",
-        json={"token": reset_token_store.last_token, "new_password": "brand-new-pass-1"},
+        json={
+            "email": reg["email"],
+            "code": reset_code_store.last_code,
+            "new_password": "brand-new-pass-1",
+        },
     )
     assert reset.status_code == 200, reset.text
 
@@ -196,9 +206,13 @@ async def test_password_reset_flow(
     assert new.status_code == 200
 
 
-async def test_reset_password_rejects_unknown_token(client: AsyncClient) -> None:
+async def test_reset_password_rejects_wrong_code(client: AsyncClient) -> None:
+    reg = _registration()
+    await client.post("/auth/register", json=reg)
+    await client.post("/auth/forgot-password", json={"email": reg["email"]})
     bad = await client.post(
-        "/auth/reset-password", json={"token": "nope", "new_password": "whatever-123"}
+        "/auth/reset-password",
+        json={"email": reg["email"], "code": "000000", "new_password": "whatever-123"},
     )
     assert bad.status_code == 400
 

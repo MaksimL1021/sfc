@@ -5,10 +5,10 @@ from fastapi import APIRouter, status
 from app.api.deps import CurrentUserDep, UserServiceDep
 from sfc_schemas.common import ErrorResponse, MessageResponse
 from sfc_schemas.user import (
+    ConfirmEmailCodeRequest,
     EmailChangeRequest,
     UserSchema,
     UserUpdate,
-    VerifyTokenRequest,
 )
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -40,26 +40,22 @@ async def update_me(
 async def request_email_change(
     data: EmailChangeRequest, current_user: CurrentUserDep, service: UserServiceDep
 ) -> MessageResponse:
-    """Send a confirmation link to a new email; the change applies once confirmed."""
+    """Send a confirmation code to a new email; the change applies once confirmed."""
     await service.request_email_change(current_user, data.new_email)
-    return MessageResponse(detail="Confirmation link sent to the new address.")
+    return MessageResponse(detail="Confirmation code sent to the new address.")
 
 
 @router.post(
-    "/email/confirm",
-    response_model=MessageResponse,
+    "/me/email/confirm",
+    response_model=UserSchema,
     responses={
         status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
         status.HTTP_409_CONFLICT: {"model": ErrorResponse},
     },
 )
 async def confirm_email_change(
-    data: VerifyTokenRequest, service: UserServiceDep
-) -> MessageResponse:
-    """Apply a pending email change from the token in the confirmation email.
-
-    Public on purpose: the token itself authorizes the change, so the link works
-    even if opened in a browser without an active session.
-    """
-    await service.confirm_email_change(data.token)
-    return MessageResponse(detail="Email address updated.")
+    data: ConfirmEmailCodeRequest, current_user: CurrentUserDep, service: UserServiceDep
+) -> UserSchema:
+    """Apply the current user's pending email change from the six-digit code."""
+    user = await service.confirm_email_change(current_user, data.code)
+    return UserSchema.model_validate(user)

@@ -10,7 +10,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import InvalidTokenError, UserNotFoundError
 from app.core.redis_client import get_redis
 from app.core.security import TokenDecodeError, decode_access_token
-from app.core.tokens import EmailChangeTokenStore, RedisEmailChangeTokenStore
+from app.core.tokens import EmailChangeCodeStore, RedisEmailChangeCodeStore
 from app.db.session import get_session
 from app.models.user import User
 from app.repositories.user import UserRepository
@@ -24,9 +24,9 @@ _bearer_scheme = HTTPBearer(auto_error=False)
 BearerDep = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)]
 
 
-def get_token_store() -> EmailChangeTokenStore:
-    """Email-change token store (overridable in tests)."""
-    return RedisEmailChangeTokenStore(get_redis())
+def get_code_store() -> EmailChangeCodeStore:
+    """Email-change code store (overridable in tests)."""
+    return RedisEmailChangeCodeStore(get_redis())
 
 
 def get_notifier(settings: SettingsDep) -> NotificationClient:
@@ -34,7 +34,7 @@ def get_notifier(settings: SettingsDep) -> NotificationClient:
     return HttpNotificationClient(settings)
 
 
-TokenStoreDep = Annotated[EmailChangeTokenStore, Depends(get_token_store)]
+CodeStoreDep = Annotated[EmailChangeCodeStore, Depends(get_code_store)]
 NotifierDep = Annotated[NotificationClient, Depends(get_notifier)]
 
 
@@ -49,11 +49,11 @@ UserRepositoryDep = Annotated[UserRepository, Depends(get_user_repository)]
 def get_user_service(
     repo: UserRepositoryDep,
     settings: SettingsDep,
-    tokens: TokenStoreDep,
+    codes: CodeStoreDep,
     notifier: NotifierDep,
 ) -> UserService:
     """Assemble the user service for the current request."""
-    return UserService(repo, settings, tokens, notifier)
+    return UserService(repo, settings, codes, notifier)
 
 
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]

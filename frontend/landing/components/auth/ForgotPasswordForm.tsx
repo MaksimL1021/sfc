@@ -7,6 +7,7 @@ import { ApiError } from '@/lib/api';
 import { forgotPassword } from '@/lib/auth-api';
 
 import styles from './AuthForm.module.css';
+import { ResetPasswordForm } from './ResetPasswordForm';
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState('');
@@ -27,28 +28,16 @@ export function ForgotPasswordForm() {
     }
   }
 
+  // Step two: the code has been emailed — collect it plus the new password.
   if (sent) {
-    return (
-      <div className={styles.wrap}>
-        <div className={styles.card}>
-          <h1 className={styles.title}>Проверьте почту</h1>
-          <p className={styles.subtitle}>
-            Если аккаунт с адресом <strong>{email}</strong> существует, мы отправили на него ссылку
-            для сброса пароля. Ссылка действует ограниченное время.
-          </p>
-          <p className={styles.switch}>
-            <Link href="/login">Вернуться ко входу</Link>
-          </p>
-        </div>
-      </div>
-    );
+    return <ResetPasswordForm initialEmail={email} />;
   }
 
   return (
     <div className={styles.wrap}>
       <div className={styles.card}>
         <h1 className={styles.title}>Сброс пароля</h1>
-        <p className={styles.subtitle}>Укажите почту, и мы пришлём ссылку для сброса пароля.</p>
+        <p className={styles.subtitle}>Укажите почту, и мы пришлём код для сброса пароля.</p>
 
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.field}>
@@ -70,7 +59,7 @@ export function ForgotPasswordForm() {
             className={`btn btn-primary ${styles.submit}`}
             disabled={submitting}
           >
-            {submitting ? 'Подождите…' : 'Прислать ссылку'}
+            {submitting ? 'Подождите…' : 'Прислать код'}
           </button>
         </form>
 

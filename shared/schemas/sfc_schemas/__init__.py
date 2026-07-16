@@ -7,6 +7,7 @@ from sfc_schemas.notification import PasswordResetNotification, VerifyEmailNotif
 from sfc_schemas.payment import PaymentCreate, PaymentKind, PaymentSchema, PaymentStatus
 from sfc_schemas.token import TokenPair, TokenPayload
 from sfc_schemas.user import (
+    ConfirmEmailCodeRequest,
     EmailChangeRequest,
     ForgotPasswordRequest,
     ResendVerificationRequest,
@@ -15,12 +16,13 @@ from sfc_schemas.user import (
     UserLogin,
     UserSchema,
     UserUpdate,
-    VerifyTokenRequest,
+    VerifyEmailCodeRequest,
 )
 
 __all__ = [
     "AccessGrantRequest",
     "AccessGrantSchema",
+    "ConfirmEmailCodeRequest",
     "CourseSchema",
     "CourseStatus",
     "EmailChangeRequest",
@@ -41,6 +43,6 @@ __all__ = [
     "UserLogin",
     "UserSchema",
     "UserUpdate",
+    "VerifyEmailCodeRequest",
     "VerifyEmailNotification",
-    "VerifyTokenRequest",
 ]

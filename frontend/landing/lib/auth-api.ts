@@ -48,9 +48,9 @@ export function fetchMe(token: string): Promise<User> {
   return apiFetch<User>('/auth/me', { token });
 }
 
-/** Confirm the account from the token in the registration email. */
-export function verifyEmail(token: string): Promise<{ detail: string }> {
-  return apiFetch<{ detail: string }>('/auth/verify', { method: 'POST', body: { token } });
+/** Confirm the account with the six-digit code from the registration email. */
+export function verifyEmailCode(email: string, code: string): Promise<{ detail: string }> {
+  return apiFetch<{ detail: string }>('/auth/verify', { method: 'POST', body: { email, code } });
 }
 
 /** Ask auth to send the verification email again (silent if already verified). */
@@ -61,7 +61,7 @@ export function resendVerification(email: string): Promise<{ detail: string }> {
   });
 }
 
-/** Ask auth to email a password-reset link (silent if the account is unknown). */
+/** Ask auth to email a password-reset code (silent if the account is unknown). */
 export function forgotPassword(email: string): Promise<{ detail: string }> {
   return apiFetch<{ detail: string }>('/auth/forgot-password', {
     method: 'POST',
@@ -69,11 +69,15 @@ export function forgotPassword(email: string): Promise<{ detail: string }> {
   });
 }
 
-/** Set a new password using the one-time token from the reset email. */
-export function resetPassword(token: string, newPassword: string): Promise<{ detail: string }> {
+/** Set a new password using the six-digit code from the reset email. */
+export function resetPassword(
+  email: string,
+  code: string,
+  newPassword: string,
+): Promise<{ detail: string }> {
   return apiFetch<{ detail: string }>('/auth/reset-password', {
     method: 'POST',
-    body: { token, new_password: newPassword },
+    body: { email, code, new_password: newPassword },
   });
 }
 

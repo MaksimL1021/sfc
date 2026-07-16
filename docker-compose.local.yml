@@ -70,8 +70,6 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
       REDIS_URL: redis://redis:6379/0
       NOTIFICATION_URL: http://notification:8000
-      # Origin the emailed verification link points at (the gateway).
-      PUBLIC_BASE_URL: http://localhost:${SITE_PORT:-8080}
       # Mounted under /api by the gateway -> correct docs/openapi URLs.
       ROOT_PATH: /api
     depends_on:
@@ -95,7 +93,6 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
       REDIS_URL: redis://redis:6379/0
       NOTIFICATION_URL: http://notification:8000
-      PUBLIC_BASE_URL: http://localhost:${SITE_PORT:-8080}
       ROOT_PATH: /api
     depends_on:
       postgres:

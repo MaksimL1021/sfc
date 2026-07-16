@@ -1,17 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { ApiError } from '@/lib/api';
 import { resetPassword } from '@/lib/auth-api';
 
 import styles from './AuthForm.module.css';
+import { PasswordField } from './PasswordField';
 
-export function ResetPasswordForm() {
-  const token = useSearchParams().get('token');
-
+/**
+ * Set a new password using the six-digit code emailed by "forgot password".
+ * `initialEmail` pre-fills the address when the form is reached straight from
+ * the forgot-password step (the user still sees/can correct it).
+ */
+export function ResetPasswordForm({ initialEmail = '' }: { initialEmail?: string }) {
+  const [email, setEmail] = useState(initialEmail);
+  const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -25,13 +30,9 @@ export function ResetPasswordForm() {
       setError('Пароли не совпадают.');
       return;
     }
-    if (token === null) {
-      setError('Ссылка неполная: в ней нет токена.');
-      return;
-    }
     setSubmitting(true);
     try {
-      await resetPassword(token, password);
+      await resetPassword(email, code, password);
       setDone(true);
     } catch (err) {
       setError(
@@ -55,61 +56,61 @@ export function ResetPasswordForm() {
     );
   }
 
-  if (token === null) {
-    return (
-      <div className={styles.wrap}>
-        <div className={styles.card}>
-          <h1 className={styles.title}>Ссылка недействительна</h1>
-          <p className={styles.subtitle}>
-            В ссылке нет токена. Откройте письмо и перейдите по ссылке целиком, либо запросите сброс
-            заново.
-          </p>
-          <p className={styles.switch}>
-            <Link href="/forgot-password">Запросить ссылку заново</Link>
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className={styles.wrap}>
       <div className={styles.card}>
         <h1 className={styles.title}>Новый пароль</h1>
-        <p className={styles.subtitle}>Придумайте новый пароль для входа.</p>
+        <p className={styles.subtitle}>
+          Введите код из письма и придумайте новый пароль для входа.
+        </p>
 
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.field}>
-            <label htmlFor="password">Новый пароль</label>
+            <label htmlFor="email">Email</label>
             <input
-              id="password"
-              type="password"
-              autoComplete="new-password"
+              id="email"
+              type="email"
+              autoComplete="email"
               required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
           <div className={styles.field}>
-            <label htmlFor="confirm_password">Подтвердите пароль</label>
+            <label htmlFor="code">Код из письма</label>
             <input
-              id="confirm_password"
-              type="password"
-              autoComplete="new-password"
+              id="code"
+              className={styles.codeInput}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="\d{6}"
+              maxLength={6}
               required
-              minLength={8}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             />
           </div>
+          <PasswordField
+            id="password"
+            label="Новый пароль"
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+          />
+          <PasswordField
+            id="confirm_password"
+            label="Подтвердите пароль"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            autoComplete="new-password"
+          />
 
           {error && <div className={styles.error}>{error}</div>}
 
           <button
             type="submit"
             className={`btn btn-primary ${styles.submit}`}
-            disabled={submitting}
+            disabled={submitting || code.length < 6}
           >
             {submitting ? 'Подождите…' : 'Сменить пароль'}
           </button>

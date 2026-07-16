@@ -45,25 +45,25 @@ class EmailNotVerifiedError(HTTPException):
     def __init__(self) -> None:
         super().__init__(
             status.HTTP_403_FORBIDDEN,
-            "Email address is not verified. Check your inbox for the confirmation link.",
+            "Email address is not verified. Check your inbox for the confirmation code.",
         )
 
 
-class InvalidVerificationTokenError(HTTPException):
-    """Raised when an email-verification token is unknown, expired or already used."""
+class InvalidVerificationCodeError(HTTPException):
+    """Raised when an email-verification code is wrong, expired or already used."""
 
     def __init__(self) -> None:
         super().__init__(
             status.HTTP_400_BAD_REQUEST,
-            "Verification link is invalid or has expired",
+            "Verification code is invalid or has expired",
         )
 
 
-class InvalidResetTokenError(HTTPException):
-    """Raised when a password-reset token is unknown, expired or already used."""
+class InvalidResetCodeError(HTTPException):
+    """Raised when a password-reset code is wrong, expired or already used."""
 
     def __init__(self) -> None:
         super().__init__(
             status.HTTP_400_BAD_REQUEST,
-            "Password reset link is invalid or has expired",
+            "Password reset code is invalid or has expired",
         )
