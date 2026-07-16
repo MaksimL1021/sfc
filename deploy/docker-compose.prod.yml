@@ -37,15 +37,47 @@ services:
     environment:
       # Points the service at the postgres container (overrides any value in .env).
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      # Each container has its own localhost — reach redis/notification by their
+      # compose service name (same principle as DATABASE_URL's @postgres above).
+      REDIS_URL: redis://redis:6379/0
+      NOTIFICATION_URL: http://notification:8000
+      # Absolute origin baked into the /verify link inside the email. MUST be the
+      # public address, not localhost, or the link won't open for the recipient.
+      PUBLIC_BASE_URL: http://83.220.175.235
       # Served under /api by the gateway → correct docs/openapi URLs.
       ROOT_PATH: /api
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_started
+      notification:
+        condition: service_started
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
     ports:
       # Host port is configurable via AUTH_PORT in deploy/.env (default 8000).
       - "${AUTH_PORT:-8000}:8000"
+
+  notification:
+    build:
+      context: ..
+      dockerfile: services/notification/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    # Real transactional mail over SMTP. Values come from MAIL_SMTP_* in deploy/.env;
+    # if unset they fall back to harmless localhost defaults (mail is silently NOT
+    # delivered), so set real creds on the server to actually send verification mail.
+    environment:
+      SMTP_HOST: ${MAIL_SMTP_HOST:-localhost}
+      SMTP_PORT: ${MAIL_SMTP_PORT:-1025}
+      SMTP_USERNAME: ${MAIL_SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${MAIL_SMTP_PASSWORD:-}
+      SMTP_USE_TLS: ${MAIL_SMTP_USE_TLS:-false}
+      SMTP_START_TLS: ${MAIL_SMTP_START_TLS:-false}
+      SMTP_FROM: ${MAIL_SMTP_FROM:-SFC <no-reply@sfc.local>}
+    # Stateless SMTP relay (no DB) — not published to the host; only auth reaches
+    # it over the docker network.
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
 
   landing:
     build:
