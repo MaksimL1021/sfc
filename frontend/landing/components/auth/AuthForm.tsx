@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { ApiError } from '@/lib/api';
-import { resendVerification } from '@/lib/auth-api';
+import { resendVerification, verifyEmailCode } from '@/lib/auth-api';
 import { useAuth } from '@/lib/auth';
 
 import styles from './AuthForm.module.css';
+import { PasswordField } from './PasswordField';
 
 type Mode = 'login' | 'register';
 
@@ -42,9 +43,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // Set after a successful registration: we show a "check your inbox" panel
-  // instead of redirecting, because login is blocked until the email is verified.
-  const [registered, setRegistered] = useState(false);
+  // Set after a successful registration: we swap the form for a code-entry
+  // panel (the six-digit code was emailed) and keep the password in memory so
+  // we can log the user in automatically once the code checks out.
+  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [code, setCode] = useState('');
   // Set when login fails specifically because the email is not verified yet.
   const [needsVerification, setNeedsVerification] = useState(false);
   const [resent, setResent] = useState(false);
@@ -61,7 +64,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     try {
       if (mode === 'register') {
         await register({ email, password, full_name: fullName });
-        setRegistered(true);
+        setAwaitingCode(true);
+        setSubmitting(false);
       } else {
         await login({ email, password });
         router.push('/courses');
@@ -71,6 +75,23 @@ export function AuthForm({ mode }: { mode: Mode }) {
         setNeedsVerification(true);
       }
       setError(err instanceof ApiError ? err.message : 'Что-то пошло не так. Попробуйте ещё раз.');
+      setSubmitting(false);
+    }
+  }
+
+  async function handleVerify(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await verifyEmailCode(email, code);
+      // Verified — log in with the credentials still in memory and go home.
+      await login({ email, password });
+      router.push('/');
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Не удалось подтвердить код. Попробуйте ещё раз.',
+      );
       setSubmitting(false);
     }
   }
@@ -85,30 +106,50 @@ export function AuthForm({ mode }: { mode: Mode }) {
     }
   }
 
-  if (registered) {
+  if (awaitingCode) {
     return (
       <div className={styles.wrap}>
         <div className={styles.card}>
-          <h1 className={styles.title}>Проверьте почту</h1>
+          <h1 className={styles.title}>Введите код</h1>
           <p className={styles.subtitle}>
-            Мы отправили письмо со ссылкой для подтверждения на <strong>{email}</strong>. Перейдите
-            по ссылке, чтобы активировать аккаунт и войти.
+            Мы отправили шестизначный код на <strong>{email}</strong>. Введите его, чтобы подтвердить
+            почту и войти.
           </p>
-          <button
-            type="button"
-            className={`btn btn-outline ${styles.submit}`}
-            onClick={handleResend}
-          >
-            Отправить письмо ещё раз
-          </button>
-          {resent && (
-            <p className={styles.hint}>
-              Готово. Если аккаунт ещё не подтверждён, письмо ушло снова.
-            </p>
-          )}
-          <p className={styles.switch}>
-            Подтвердили почту? <Link href="/login">Войти</Link>
-          </p>
+
+          <form className={styles.form} onSubmit={handleVerify}>
+            <div className={styles.field}>
+              <label htmlFor="code">Код из письма</label>
+              <input
+                id="code"
+                className={styles.codeInput}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="\d{6}"
+                maxLength={6}
+                required
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              />
+            </div>
+
+            {error && <div className={styles.error}>{error}</div>}
+
+            <button
+              type="submit"
+              className={`btn btn-primary ${styles.submit}`}
+              disabled={submitting || code.length < 6}
+            >
+              {submitting ? 'Подождите…' : 'Подтвердить'}
+            </button>
+          </form>
+
+          <div className={styles.resend}>
+            <button type="button" className={styles.linkBtn} onClick={handleResend}>
+              Отправить код ещё раз
+            </button>
+            {resent && <span className={styles.hint}>Код отправлен.</span>}
+          </div>
         </div>
       </div>
     );
@@ -145,36 +186,26 @@ export function AuthForm({ mode }: { mode: Mode }) {
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
-          <div className={styles.field}>
-            <label htmlFor="password">Пароль</label>
-            <input
-              id="password"
-              type="password"
-              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
+          <PasswordField
+            id="password"
+            label="Пароль"
+            value={password}
+            onChange={setPassword}
+            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+          />
           {mode === 'login' && (
             <p className={styles.forgot}>
               <Link href="/forgot-password">Забыли пароль?</Link>
             </p>
           )}
           {mode === 'register' && (
-            <div className={styles.field}>
-              <label htmlFor="confirm_password">Подтвердите пароль</label>
-              <input
-                id="confirm_password"
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-            </div>
+            <PasswordField
+              id="confirm_password"
+              label="Подтвердите пароль"
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              autoComplete="new-password"
+            />
           )}
 
           {error && <div className={styles.error}>{error}</div>}
@@ -182,9 +213,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
           {needsVerification && (
             <div className={styles.resend}>
               <button type="button" className={styles.linkBtn} onClick={handleResend}>
-                Отправить письмо для подтверждения ещё раз
+                Отправить код для подтверждения ещё раз
               </button>
-              {resent && <span className={styles.hint}>Письмо отправлено.</span>}
+              {resent && <span className={styles.hint}>Код отправлен.</span>}
             </div>
           )}
 

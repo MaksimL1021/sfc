@@ -14,7 +14,7 @@ from sfc_schemas.user import (
     UserCreate,
     UserLogin,
     UserSchema,
-    VerifyTokenRequest,
+    VerifyEmailCodeRequest,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -27,7 +27,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     responses={status.HTTP_409_CONFLICT: {"model": ErrorResponse}},
 )
 async def register(data: UserCreate, service: AuthServiceDep) -> UserSchema:
-    """Register a new user (unverified) and email them a verification link."""
+    """Register a new user (unverified) and email them a verification code."""
     user = await service.register(data)
     return UserSchema.model_validate(user)
 
@@ -37,9 +37,9 @@ async def register(data: UserCreate, service: AuthServiceDep) -> UserSchema:
     response_model=MessageResponse,
     responses={status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse}},
 )
-async def verify_email(data: VerifyTokenRequest, service: AuthServiceDep) -> MessageResponse:
-    """Confirm an account from the one-time token in the verification email."""
-    await service.verify_email(data.token)
+async def verify_email(data: VerifyEmailCodeRequest, service: AuthServiceDep) -> MessageResponse:
+    """Confirm an account from the six-digit code in the verification email."""
+    await service.verify_email(data.email, data.code)
     return MessageResponse(detail="Email verified. You can now sign in.")
 
 
@@ -49,14 +49,14 @@ async def resend_verification(
 ) -> MessageResponse:
     """Re-send the verification email (silent if the account is unknown/verified)."""
     await service.resend_verification(data.email)
-    return MessageResponse(detail="If the account needs verification, a new link was sent.")
+    return MessageResponse(detail="If the account needs verification, a new code was sent.")
 
 
 @router.post("/forgot-password", response_model=MessageResponse)
 async def forgot_password(data: ForgotPasswordRequest, service: AuthServiceDep) -> MessageResponse:
-    """Email a password-reset link (silent if the account is unknown)."""
+    """Email a password-reset code (silent if the account is unknown)."""
     await service.request_password_reset(data.email)
-    return MessageResponse(detail="If an account exists for this email, a reset link was sent.")
+    return MessageResponse(detail="If an account exists for this email, a reset code was sent.")
 
 
 @router.post(
@@ -65,8 +65,8 @@ async def forgot_password(data: ForgotPasswordRequest, service: AuthServiceDep) 
     responses={status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse}},
 )
 async def reset_password(data: ResetPasswordRequest, service: AuthServiceDep) -> MessageResponse:
-    """Set a new password using the one-time token from the reset email."""
-    await service.reset_password(data.token, data.new_password)
+    """Set a new password using the six-digit code from the reset email."""
+    await service.reset_password(data.email, data.code, data.new_password)
     return MessageResponse(detail="Password updated. You can now sign in.")
 
 

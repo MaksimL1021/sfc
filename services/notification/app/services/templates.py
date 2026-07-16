@@ -16,36 +16,39 @@ class RenderedEmail:
     html: str
 
 
-def render_verification_email(
-    *, full_name: str, verify_url: str, product_name: str
-) -> RenderedEmail:
+def _code_block_html(code: str) -> str:
+    """A large, easy-to-read rendering of the six-digit confirmation code."""
+    safe_code = escape(code)
+    return (
+        '<p style="margin:28px 0">'
+        f'<span style="display:inline-block;background:#F3F6F4;color:#18231D;'
+        "font-size:30px;font-weight:700;letter-spacing:8px;padding:14px 24px;"
+        f'border-radius:12px">{safe_code}</span>'
+        "</p>"
+    )
+
+
+def render_verification_email(*, full_name: str, code: str, product_name: str) -> RenderedEmail:
     """Build the "confirm your email" message for registration or email change."""
-    subject = f"Подтвердите почту на {product_name}"
+    subject = f"Код подтверждения на {product_name}"
 
     text = (
         f"Здравствуйте, {full_name}!\n\n"
-        f"Чтобы подтвердить почту на {product_name}, перейдите по ссылке:\n"
-        f"{verify_url}\n\n"
-        "Ссылка действует ограниченное время. "
+        f"Ваш код подтверждения почты на {product_name}:\n"
+        f"{code}\n\n"
+        "Введите его на сайте. Код действует ограниченное время. "
         "Если вы не регистрировались, просто проигнорируйте это письмо.\n"
     )
 
     safe_name = escape(full_name)
-    safe_url = escape(verify_url, quote=True)
     safe_product = escape(product_name)
     html = (
         '<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;'
         'color:#18231D;line-height:1.5">'
         f"<p>Здравствуйте, {safe_name}!</p>"
-        f"<p>Чтобы подтвердить почту на {safe_product}, нажмите на кнопку ниже.</p>"
-        f'<p style="margin:28px 0">'
-        f'<a href="{safe_url}" '
-        'style="display:inline-block;background:#2F5A43;color:#fff;text-decoration:none;'
-        'padding:12px 24px;border-radius:50px;font-weight:600">Подтвердить почту</a>'
-        "</p>"
-        '<p style="color:#5b665f;font-size:14px">Если кнопка не работает, '
-        f'скопируйте ссылку:<br><a href="{safe_url}">{safe_url}</a></p>'
-        '<p style="color:#5b665f;font-size:14px">Ссылка действует ограниченное время. '
+        f"<p>Ваш код подтверждения почты на {safe_product}. Введите его на сайте.</p>"
+        f"{_code_block_html(code)}"
+        '<p style="color:#5b665f;font-size:14px">Код действует ограниченное время. '
         "Если вы не регистрировались, просто проигнорируйте это письмо.</p>"
         "</div>"
     )
@@ -53,38 +56,28 @@ def render_verification_email(
     return RenderedEmail(subject=subject, text=text, html=html)
 
 
-def render_password_reset_email(
-    *, full_name: str, reset_url: str, product_name: str
-) -> RenderedEmail:
+def render_password_reset_email(*, full_name: str, code: str, product_name: str) -> RenderedEmail:
     """Build the "reset your password" message."""
-    subject = f"Сброс пароля на {product_name}"
+    subject = f"Код для сброса пароля на {product_name}"
 
     text = (
         f"Здравствуйте, {full_name}!\n\n"
-        f"Вы запросили сброс пароля на {product_name}. Чтобы задать новый пароль, "
-        f"перейдите по ссылке:\n"
-        f"{reset_url}\n\n"
-        "Ссылка действует ограниченное время. "
+        f"Вы запросили сброс пароля на {product_name}. Код для смены пароля:\n"
+        f"{code}\n\n"
+        "Введите его на сайте. Код действует ограниченное время. "
         "Если вы не запрашивали сброс, просто проигнорируйте это письмо, пароль останется прежним.\n"
     )
 
     safe_name = escape(full_name)
-    safe_url = escape(reset_url, quote=True)
     safe_product = escape(product_name)
     html = (
         '<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;'
         'color:#18231D;line-height:1.5">'
         f"<p>Здравствуйте, {safe_name}!</p>"
-        f"<p>Вы запросили сброс пароля на {safe_product}. Нажмите на кнопку ниже, "
+        f"<p>Вы запросили сброс пароля на {safe_product}. Введите этот код на сайте, "
         "чтобы задать новый пароль.</p>"
-        f'<p style="margin:28px 0">'
-        f'<a href="{safe_url}" '
-        'style="display:inline-block;background:#2F5A43;color:#fff;text-decoration:none;'
-        'padding:12px 24px;border-radius:50px;font-weight:600">Задать новый пароль</a>'
-        "</p>"
-        '<p style="color:#5b665f;font-size:14px">Если кнопка не работает, '
-        f'скопируйте ссылку:<br><a href="{safe_url}">{safe_url}</a></p>'
-        '<p style="color:#5b665f;font-size:14px">Ссылка действует ограниченное время. '
+        f"{_code_block_html(code)}"
+        '<p style="color:#5b665f;font-size:14px">Код действует ограниченное время. '
         "Если вы не запрашивали сброс, просто проигнорируйте это письмо.</p>"
         "</div>"
     )

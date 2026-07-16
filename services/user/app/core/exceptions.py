@@ -35,11 +35,11 @@ class SameEmailError(HTTPException):
         super().__init__(status.HTTP_400_BAD_REQUEST, "New email matches the current one")
 
 
-class InvalidEmailChangeTokenError(HTTPException):
-    """Raised when an email-change token is unknown, expired or already used."""
+class InvalidEmailChangeCodeError(HTTPException):
+    """Raised when an email-change code is wrong, expired or already used."""
 
     def __init__(self) -> None:
         super().__init__(
             status.HTTP_400_BAD_REQUEST,
-            "Confirmation link is invalid or has expired",
+            "Confirmation code is invalid or has expired",
         )

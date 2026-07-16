@@ -1,6 +1,5 @@
 """Unit tests for AuthService using in-memory collaborators (no DB, no Redis)."""
 
-import secrets
 import uuid
 from datetime import UTC, datetime
 
@@ -10,10 +9,11 @@ from app.core.exceptions import (
     EmailAlreadyExistsError,
     EmailNotVerifiedError,
     InvalidCredentialsError,
-    InvalidResetTokenError,
+    InvalidResetCodeError,
     InvalidTokenError,
-    InvalidVerificationTokenError,
+    InvalidVerificationCodeError,
 )
+from app.core.tokens import generate_code
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.auth import AuthService
@@ -59,21 +59,24 @@ class InMemoryUserRepository(UserRepository):
         return user
 
 
-class FakeTokenStore:
-    """In-memory one-time verification token store."""
+class FakeCodeStore:
+    """In-memory one-time confirmation-code store, keyed by user id."""
 
     def __init__(self) -> None:
-        self._store: dict[str, uuid.UUID] = {}
-        self.last_token: str | None = None
+        self._store: dict[uuid.UUID, str] = {}
+        self.last_code: str | None = None
 
     async def issue(self, user_id: uuid.UUID, ttl_seconds: int) -> str:
-        token = secrets.token_urlsafe(8)
-        self._store[token] = user_id
-        self.last_token = token
-        return token
+        code = generate_code()
+        self._store[user_id] = code
+        self.last_code = code
+        return code
 
-    async def consume(self, token: str) -> uuid.UUID | None:
-        return self._store.pop(token, None)
+    async def verify(self, user_id: uuid.UUID, code: str) -> bool:
+        if self._store.get(user_id) != code:
+            return False
+        del self._store[user_id]
+        return True
 
 
 class FakeNotifier:
@@ -83,13 +86,11 @@ class FakeNotifier:
         self.sent: list[tuple[str, str]] = []
         self.reset_sent: list[tuple[str, str]] = []
 
-    async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
-        self.sent.append((email, verify_url))
+    async def send_verification_email(self, *, email: str, full_name: str, code: str) -> None:
+        self.sent.append((email, code))
 
-    async def send_password_reset_email(
-        self, *, email: str, full_name: str, reset_url: str
-    ) -> None:
-        self.reset_sent.append((email, reset_url))
+    async def send_password_reset_email(self, *, email: str, full_name: str, code: str) -> None:
+        self.reset_sent.append((email, code))
 
 
 @pytest.fixture
@@ -98,13 +99,13 @@ def repo() -> InMemoryUserRepository:
 
 
 @pytest.fixture
-def tokens() -> FakeTokenStore:
-    return FakeTokenStore()
+def codes() -> FakeCodeStore:
+    return FakeCodeStore()
 
 
 @pytest.fixture
-def reset_tokens() -> FakeTokenStore:
-    return FakeTokenStore()
+def reset_codes() -> FakeCodeStore:
+    return FakeCodeStore()
 
 
 @pytest.fixture
@@ -116,18 +117,18 @@ def notifier() -> FakeNotifier:
 def service(
     repo: InMemoryUserRepository,
     settings: Settings,
-    tokens: FakeTokenStore,
-    reset_tokens: FakeTokenStore,
+    codes: FakeCodeStore,
+    reset_codes: FakeCodeStore,
     notifier: FakeNotifier,
 ) -> AuthService:
-    return AuthService(repo, settings, tokens, reset_tokens, notifier)
+    return AuthService(repo, settings, codes, reset_codes, notifier)
 
 
-async def _register_and_verify(service: AuthService, tokens: FakeTokenStore) -> None:
-    """Register the standard user and follow the emailed verification token."""
+async def _register_and_verify(service: AuthService, codes: FakeCodeStore) -> None:
+    """Register the standard user and confirm with the emailed verification code."""
     await service.register(REGISTRATION)
-    assert tokens.last_token is not None
-    await service.verify_email(tokens.last_token)
+    assert codes.last_code is not None
+    await service.verify_email(REGISTRATION.email, codes.last_code)
 
 
 async def test_register_creates_hashed_user(service: AuthService) -> None:
@@ -158,18 +159,25 @@ async def test_login_is_blocked_until_verified(service: AuthService) -> None:
 
 
 async def test_login_succeeds_after_verification(
-    service: AuthService, tokens: FakeTokenStore
+    service: AuthService, codes: FakeCodeStore
 ) -> None:
-    await _register_and_verify(service, tokens)
+    await _register_and_verify(service, codes)
     pair = await service.authenticate(CREDENTIALS)
     assert pair.access_token
     assert pair.refresh_token
 
 
-async def test_verify_rejects_unknown_token(service: AuthService) -> None:
+async def test_verify_rejects_wrong_code(service: AuthService) -> None:
     await service.register(REGISTRATION)
-    with pytest.raises(InvalidVerificationTokenError):
-        await service.verify_email("not-a-real-token")
+    with pytest.raises(InvalidVerificationCodeError):
+        await service.verify_email(REGISTRATION.email, "000000")
+
+
+async def test_verify_rejects_unknown_email(service: AuthService, codes: FakeCodeStore) -> None:
+    await service.register(REGISTRATION)
+    assert codes.last_code is not None
+    with pytest.raises(InvalidVerificationCodeError):
+        await service.verify_email("nobody@example.com", codes.last_code)
 
 
 async def test_authenticate_rejects_wrong_password(service: AuthService) -> None:
@@ -179,9 +187,9 @@ async def test_authenticate_rejects_wrong_password(service: AuthService) -> None
 
 
 async def test_refresh_issues_new_pair_for_verified_user(
-    service: AuthService, tokens: FakeTokenStore
+    service: AuthService, codes: FakeCodeStore
 ) -> None:
-    await _register_and_verify(service, tokens)
+    await _register_and_verify(service, codes)
     pair = await service.authenticate(CREDENTIALS)
     refreshed = await service.refresh(pair.refresh_token)
     assert refreshed.access_token
@@ -200,12 +208,12 @@ async def test_refresh_rejects_garbage_token(service: AuthService) -> None:
 
 
 async def test_forgot_password_sends_reset_email(
-    service: AuthService, notifier: FakeNotifier, reset_tokens: FakeTokenStore
+    service: AuthService, notifier: FakeNotifier, reset_codes: FakeCodeStore
 ) -> None:
     await service.register(REGISTRATION)
     await service.request_password_reset(REGISTRATION.email)
     assert notifier.reset_sent[0][0] == REGISTRATION.email
-    assert reset_tokens.last_token is not None
+    assert reset_codes.last_code is not None
 
 
 async def test_forgot_password_unknown_email_is_silent(
@@ -216,12 +224,12 @@ async def test_forgot_password_unknown_email_is_silent(
 
 
 async def test_reset_password_changes_the_password(
-    service: AuthService, tokens: FakeTokenStore, reset_tokens: FakeTokenStore
+    service: AuthService, codes: FakeCodeStore, reset_codes: FakeCodeStore
 ) -> None:
-    await _register_and_verify(service, tokens)
+    await _register_and_verify(service, codes)
     await service.request_password_reset(REGISTRATION.email)
-    assert reset_tokens.last_token is not None
-    await service.reset_password(reset_tokens.last_token, "new-password-456")
+    assert reset_codes.last_code is not None
+    await service.reset_password(REGISTRATION.email, reset_codes.last_code, "new-password-456")
 
     # Old password no longer works; the new one authenticates.
     with pytest.raises(InvalidCredentialsError):
@@ -232,6 +240,8 @@ async def test_reset_password_changes_the_password(
     assert pair.access_token
 
 
-async def test_reset_password_rejects_bad_token(service: AuthService) -> None:
-    with pytest.raises(InvalidResetTokenError):
-        await service.reset_password("not-a-real-token", "new-password-456")
+async def test_reset_password_rejects_bad_code(service: AuthService) -> None:
+    await service.register(REGISTRATION)
+    await service.request_password_reset(REGISTRATION.email)
+    with pytest.raises(InvalidResetCodeError):
+        await service.reset_password(REGISTRATION.email, "999999", "new-password-456")

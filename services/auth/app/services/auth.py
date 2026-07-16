@@ -1,6 +1,5 @@
 """Auth business logic. All authorization decisions live here, not in routes."""
 
-from urllib.parse import quote
 from uuid import UUID
 
 from app.core.config import Settings
@@ -9,9 +8,9 @@ from app.core.exceptions import (
     EmailNotVerifiedError,
     InactiveUserError,
     InvalidCredentialsError,
-    InvalidResetTokenError,
+    InvalidResetCodeError,
     InvalidTokenError,
-    InvalidVerificationTokenError,
+    InvalidVerificationCodeError,
 )
 from app.core.security import (
     REFRESH_TOKEN,
@@ -21,7 +20,7 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
-from app.core.tokens import UserTokenStore
+from app.core.tokens import CodeStore
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.notification_client import NotificationClient
@@ -36,18 +35,18 @@ class AuthService:
         self,
         users: UserRepository,
         settings: Settings,
-        tokens: UserTokenStore,
-        reset_tokens: UserTokenStore,
+        codes: CodeStore,
+        reset_codes: CodeStore,
         notifier: NotificationClient,
     ) -> None:
         self._users = users
         self._settings = settings
-        self._tokens = tokens
-        self._reset_tokens = reset_tokens
+        self._codes = codes
+        self._reset_codes = reset_codes
         self._notifier = notifier
 
     async def register(self, data: UserCreate) -> User:
-        """Create a new (unverified) user and email them a verification link."""
+        """Create a new (unverified) user and email them a verification code."""
         if await self._users.get_by_email(data.email) is not None:
             raise EmailAlreadyExistsError()
         user = await self._users.create(
@@ -58,14 +57,11 @@ class AuthService:
         await self._send_verification(user)
         return user
 
-    async def verify_email(self, token: str) -> None:
-        """Confirm an account from a one-time verification token."""
-        user_id = await self._tokens.consume(token)
-        if user_id is None:
-            raise InvalidVerificationTokenError()
-        user = await self._users.get_by_id(user_id)
-        if user is None:
-            raise InvalidVerificationTokenError()
+    async def verify_email(self, email: str, code: str) -> None:
+        """Confirm an account from the six-digit code emailed at registration."""
+        user = await self._users.get_by_email(email)
+        if user is None or not await self._codes.verify(user.id, code):
+            raise InvalidVerificationCodeError()
         if not user.is_verified:
             await self._users.mark_verified(user)
 
@@ -80,7 +76,7 @@ class AuthService:
             await self._send_verification(user)
 
     async def request_password_reset(self, email: str) -> None:
-        """Email a password-reset link if the account exists.
+        """Email a password-reset code if the account exists.
 
         Always returns silently so callers cannot probe which emails are
         registered (no account enumeration).
@@ -89,21 +85,16 @@ class AuthService:
         if user is None:
             return
         ttl_seconds = self._settings.reset_ttl_minutes * 60
-        token = await self._reset_tokens.issue(user.id, ttl_seconds)
-        base = self._settings.public_base_url.rstrip("/")
-        reset_url = f"{base}/reset-password?token={quote(token)}"
+        code = await self._reset_codes.issue(user.id, ttl_seconds)
         await self._notifier.send_password_reset_email(
-            email=user.email, full_name=user.full_name, reset_url=reset_url
+            email=user.email, full_name=user.full_name, code=code
         )
 
-    async def reset_password(self, token: str, new_password: str) -> None:
-        """Set a new password from a valid one-time reset token."""
-        user_id = await self._reset_tokens.consume(token)
-        if user_id is None:
-            raise InvalidResetTokenError()
-        user = await self._users.get_by_id(user_id)
-        if user is None:
-            raise InvalidResetTokenError()
+    async def reset_password(self, email: str, code: str, new_password: str) -> None:
+        """Set a new password from a valid six-digit reset code."""
+        user = await self._users.get_by_email(email)
+        if user is None or not await self._reset_codes.verify(user.id, code):
+            raise InvalidResetCodeError()
         await self._users.update_password(user, hash_password(new_password))
 
     async def authenticate(self, data: UserLogin) -> TokenPair:
@@ -140,10 +131,9 @@ class AuthService:
         return user
 
     async def _send_verification(self, user: User) -> None:
-        """Issue a fresh token and hand the email off to the notification service."""
+        """Issue a fresh code and hand the email off to the notification service."""
         ttl_seconds = self._settings.verification_ttl_minutes * 60
-        token = await self._tokens.issue(user.id, ttl_seconds)
-        verify_url = f"{self._settings.public_base_url.rstrip('/')}/verify?token={quote(token)}"
+        code = await self._codes.issue(user.id, ttl_seconds)
         await self._notifier.send_verification_email(
-            email=user.email, full_name=user.full_name, verify_url=verify_url
+            email=user.email, full_name=user.full_name, code=code
         )

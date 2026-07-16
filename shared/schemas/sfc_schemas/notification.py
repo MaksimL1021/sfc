@@ -2,17 +2,19 @@
 
 from pydantic import BaseModel, EmailStr, Field
 
+from sfc_schemas.common import CONFIRMATION_CODE_PATTERN
+
 
 class VerifyEmailNotification(BaseModel):
     """Ask the notification service to send an email-verification message.
 
-    Used both for registration and for changing the account email — only the
-    ``verify_url`` (which carries the one-time token) differs between the two.
+    Used both for registration and for changing the account email — the
+    ``code`` is the six-digit confirmation the user types back into the site.
     """
 
     email: EmailStr
     full_name: str = Field(min_length=1, max_length=200)
-    verify_url: str = Field(min_length=1, max_length=2048)
+    code: str = Field(pattern=CONFIRMATION_CODE_PATTERN)
 
 
 class PasswordResetNotification(BaseModel):
@@ -20,4 +22,4 @@ class PasswordResetNotification(BaseModel):
 
     email: EmailStr
     full_name: str = Field(min_length=1, max_length=200)
-    reset_url: str = Field(min_length=1, max_length=2048)
+    code: str = Field(pattern=CONFIRMATION_CODE_PATTERN)

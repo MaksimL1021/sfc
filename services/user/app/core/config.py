@@ -18,14 +18,12 @@ class Settings(BaseSettings):
 
     root_path: str = ""
 
-    # Redis holds one-time email-change tokens (token -> user id + new email).
+    # Redis holds one-time email-change codes (user id -> 6-digit code + new email).
     redis_url: str = "redis://localhost:6379/0"
-    email_change_ttl_minutes: int = 60 * 24
+    email_change_ttl_minutes: int = 30
 
     # Notification service (sends the "confirm your new email" message).
     notification_url: str = "http://localhost:8002"
-    # Public site origin used to build the absolute confirmation link.
-    public_base_url: str = "http://localhost:8080"
 
 
 @lru_cache
