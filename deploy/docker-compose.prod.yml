@@ -55,6 +55,31 @@ services:
       # Host port is configurable via AUTH_PORT in deploy/.env (default 8000).
       - "${AUTH_PORT:-8000}:8000"
 
+  user:
+    build:
+      context: ..
+      dockerfile: services/user/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Shares the users table + JWT secret with auth (SECRET_KEY from .env).
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/0
+      NOTIFICATION_URL: http://notification:8000
+      # Served under /api/users by the gateway → correct docs/openapi URLs.
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      notification:
+        condition: service_started
+    # No migrations: auth owns the users-table schema. Dockerfile CMD runs uvicorn.
+    ports:
+      # Host port for the gateway's /api/users/ route (matches deploy/nginx/sfc.conf).
+      - "${USER_PORT:-8081}:8000"
+
   notification:
     build:
       context: ..
