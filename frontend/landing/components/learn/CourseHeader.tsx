@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { useAuth } from '@/lib/auth';
 import { useAnnouncementsRead } from '@/lib/use-announcements';
 
 import styles from './CourseHeader.module.css';
@@ -17,7 +18,10 @@ import styles from './CourseHeader.module.css';
  */
 export function CourseHeader({ courseId }: { courseId: string }) {
   const pathname = usePathname();
+  const { user } = useAuth();
   const base = `/learn/${courseId}`;
+  const profileHref = `${base}/profile`;
+  const onProfile = pathname === profileHref || pathname.startsWith(`${profileHref}/`);
   // Зелёный кружок непрочитанного у «Объявлений» — гаснет, когда прочитано всё.
   const { hasUnread } = useAnnouncementsRead(courseId);
 
@@ -57,9 +61,32 @@ export function CourseHeader({ courseId }: { courseId: string }) {
           ))}
         </nav>
 
-        <Link href="/profile" className={styles.profile}>
-          Профиль
-        </Link>
+        {user ? (
+          <Link
+            href={profileHref}
+            className={`${styles.profile}${onProfile ? ` ${styles.profileActive}` : ''}`}
+            aria-current={onProfile ? 'page' : undefined}
+          >
+            <span className={styles.profileName}>{user.full_name}</span>
+            <span className={styles.avatar} aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.7}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="8" r="3.4" />
+                <path d="M5.5 19.5c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6" />
+              </svg>
+            </span>
+          </Link>
+        ) : (
+          <Link href={profileHref} className={styles.profileText}>
+            Профиль
+          </Link>
+        )}
       </div>
     </header>
   );

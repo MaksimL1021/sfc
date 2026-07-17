@@ -1,56 +1,82 @@
 .page {
   padding: clamp(28px, 4vw, 64px) 0 clamp(60px, 8vw, 120px);
 }
-.head {
-  max-width: 760px;
-  margin-bottom: clamp(28px, 4vw, 52px);
-}
-.title {
-  font-size: var(--fs-h2);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.02;
-}
-.lead {
-  margin-top: 18px;
-  font-size: var(--fs-lead);
-  line-height: 1.5;
-  color: var(--muted-3);
-}
 
 /* 5 в ряд на широком экране; закрывается ровно 5×5 (25 карточек). */
 .grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: clamp(12px, 1.4vw, 20px);
+  gap: clamp(14px, 1.6vw, 24px);
 }
 
 .card {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  aspect-ratio: 1 / 1;
+  text-align: center;
+  min-height: clamp(190px, 16vw, 248px);
+  padding: clamp(18px, 1.6vw, 24px) clamp(18px, 1.6vw, 26px);
   border: 1px solid var(--border);
-  border-radius: var(--radius-course);
+  border-radius: var(--radius-card);
   background: var(--white);
   color: var(--graphite);
+  box-shadow: var(--shadow-soft);
   transition:
     border-color 0.18s,
     box-shadow 0.2s,
-    transform 0.2s,
-    background 0.18s;
+    transform 0.2s;
 }
 .card:hover {
   border-color: var(--green);
-  background: var(--green);
-  color: var(--white);
   box-shadow: var(--shadow-hover);
   transform: translateY(-2px);
 }
-.num {
-  font-size: clamp(22px, 2.2vw, 40px);
+
+/* «Шапочка» номера — пилюля с обводкой сверху карточки. */
+.badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 22px;
+  border: 1.5px solid var(--green);
+  border-radius: var(--radius-pill);
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
+  color: var(--green);
+  white-space: nowrap;
+}
+
+/* Тема номера — занимает середину, текст по центру. */
+.topic {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 2px;
+  font-size: clamp(15px, 1vw, 17px);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--muted-3);
+}
+
+/* Зелёная кнопка перехода внутрь номера (вся карточка — ссылка). */
+.open {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 30px;
+  border-radius: var(--radius-pill);
+  background: var(--green);
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 0.18s;
+}
+.card:hover .open {
+  background: var(--green-deep);
 }
 
 /* Планшет: 4 в ряд; узкий экран: 3, потом 2 (мобильная точная раскладка —

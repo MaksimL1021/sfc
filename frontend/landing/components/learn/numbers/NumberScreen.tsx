@@ -1,143 +1,133 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useState } from 'react';
 
-import {
-  DEFAULT_FACE,
-  FACES,
-  numberContent,
-  type Block,
-  type Face,
-  type Task,
-} from '@/lib/numbers-data';
+import { useFavorites, type FavoriteTask } from '@/lib/favorites';
+import { buildTopicTable, numberContent, type Block, type Face } from '@/lib/numbers-data';
 
+import { TaskCard } from './TaskCard';
 import styles from './NumberScreen.module.css';
 
+type Ctx = { cardId: string; cardLabel: string; face: Face; faceLabel: string };
+type FavApi = { has: (id: string) => boolean; toggle: (fav: FavoriteTask) => void };
+
+const FACE_LABEL: Record<Face, string> = { kr: 'КР', dz: 'ДЗ', new: 'NEW', repeat: 'Повторение' };
+
 /**
- * Экран номера (уровень 2 раздела «Номера»). Spec: Confluence «Под ключ · Раздел
- * „Номера"» + грани КР / ДЗ / Повторение / NEW. Под глобальной шапкой курса
- * появляется локальная шапка номера (№17 · КР · ДЗ · NEW · Повторение); грани
- * переключаются, не выходя из номера, по умолчанию открыта КР, выбор запоминается
- * (localStorage — «номер помнит последнюю грань»). КР/ДЗ/Повторение это список
- * блоков → блок (видео + таймкоды + карусель), NEW — связки без блоков. Тело
- * задачи оставлено заглушкой, как требует спека.
+ * Страница номера — таблица в стиле ШАД (референс автора): левая колонка «№» с
+ * номером, дальше 4 колонки-грани (Классная работа · Домашнее задание · NEW ·
+ * Повторение), в ячейках — работы номера строками (КР1, ДЗ1…). Клик по работе
+ * открывает разбор (видео + таймкоды + карусель задач). `initialFace`/`initialBlock`
+ * (диплинк из «Избранного») открывают работу сразу. Прогресс — mock.
  */
-export function NumberScreen({ courseId, cardId }: { courseId: string; cardId: string }) {
-  const content = numberContent(cardId);
-  const faceKey = `sfc:num:${courseId}:${cardId}:face`;
-  const [face, setFace] = useState<Face>(DEFAULT_FACE);
-
-  useEffect(() => {
-    try {
-      const f = localStorage.getItem(faceKey);
-      if (f && FACES.some((o) => o.id === f)) setFace(f as Face);
-    } catch {
-      /* private mode — остаёмся на КР */
-    }
-  }, [faceKey]);
-
-  const pick = (f: Face) => {
-    setFace(f);
-    try {
-      localStorage.setItem(faceKey, f);
-    } catch {
-      /* ignore */
-    }
-  };
-
-  if (!content) return null; // страница гейтит через notFound()
-
-  return (
-    <>
-      <div className={styles.local}>
-        <div className={`container ${styles.localInner}`}>
-          <Link href={`/learn/${courseId}/numbers`} className={styles.localNum}>
-            {content.card.label}
-          </Link>
-          <div className={styles.faces} role="tablist" aria-label="Грани номера">
-            {FACES.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                role="tab"
-                aria-selected={f.id === face}
-                className={`${styles.face}${f.id === face ? ` ${styles.faceOn}` : ''}`}
-                onClick={() => pick(f.id)}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className={styles.page}>
-        <div className="container">
-          {face === 'new' ? (
-            <NewFace bundles={content.bundles} />
-          ) : (
-            <BlockFace key={face} blocks={content[face]} />
-          )}
-        </div>
-      </div>
-    </>
+export function NumberScreen({
+  courseId,
+  cardId,
+  initialFace,
+  initialBlock,
+}: {
+  courseId: string;
+  cardId: string;
+  initialFace?: Face;
+  initialBlock?: string;
+}) {
+  const [open, setOpen] = useState<{ section: Face; id: string } | null>(
+    initialFace && initialBlock ? { section: initialFace, id: initialBlock } : null,
   );
-}
+  const fav = useFavorites(courseId);
 
-/** КР / ДЗ / Повторение: список блоков → внутрь блока. */
-function BlockFace({ blocks }: { blocks: Block[] }) {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const current = blocks.find((b) => b.id === openId) ?? null;
+  const table = buildTopicTable(cardId);
+  const content = numberContent(cardId);
+  if (!table || !content) return null; // страница гейтит через notFound()
 
-  if (current) {
-    return (
-      <div>
-        <button type="button" className={styles.back} onClick={() => setOpenId(null)}>
-          ← Все блоки
-        </button>
-        <BlockView block={current} />
-      </div>
-    );
+  const favApi: FavApi = { has: fav.has, toggle: fav.toggle };
+
+  // Разбор работы.
+  if (open) {
+    const blocks = open.section === 'new' ? content.bundles : content[open.section];
+    const block = blocks.find((b) => b.id === open.id);
+    if (block) {
+      const ctx: Ctx = {
+        cardId,
+        cardLabel: `№${table.numberDisplay}`,
+        face: open.section,
+        faceLabel: FACE_LABEL[open.section],
+      };
+      return (
+        <div className={styles.detail}>
+          <button type="button" className={styles.back} onClick={() => setOpen(null)}>
+            ← Все работы
+          </button>
+          <BlockView ctx={ctx} block={block} favApi={favApi} />
+        </div>
+      );
+    }
   }
 
   return (
-    <ul className={styles.blockList}>
-      {blocks.map((b) => (
-        <li key={b.id}>
-          <button type="button" className={styles.blockRow} onClick={() => setOpenId(b.id)}>
-            <span className={styles.blockTitle}>{b.title}</span>
-            <span className={styles.blockMeta}>
-              {b.tasks.length} задач · видео с таймкодами
-            </span>
-            <span className={styles.blockChevron} aria-hidden="true" />
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** NEW: связки без блоков, у каждой своё видео + карусель. */
-function NewFace({ bundles }: { bundles: Block[] }) {
-  return (
-    <div className={styles.bundles}>
-      <p className={styles.newLead}>
-        Свежие подтипы задач. У каждой связки свой разбор: первая задача разобрана с ответом,
-        остальные решаешь сам.
-      </p>
-      {bundles.map((b) => (
-        <section key={b.id} className={styles.bundle}>
-          <h2 className={styles.bundleTitle}>{b.title}</h2>
-          <BlockView block={b} />
-        </section>
-      ))}
+    <div className={styles.page}>
+      <div className={styles.wrap}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col" className={styles.thNum}>
+                №
+              </th>
+              {table.columns.map((c) => (
+                <th key={c.key} scope="col">
+                  {c.heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td className={styles.numCell}>{table.numberDisplay}</td>
+              {table.columns.map((c) => (
+                <td key={c.key} className={styles.cell}>
+                  {c.works.length === 0 ? (
+                    <p className={styles.empty}>Пока нет работ</p>
+                  ) : (
+                    <ul className={styles.works}>
+                      {c.works.map((w) => (
+                        <li key={w.id}>
+                          <button
+                            type="button"
+                            className={styles.work}
+                            onClick={() => setOpen({ section: c.key, id: w.id })}
+                          >
+                            <span className={styles.workBadge}>{w.badge}</span>
+                            <span className={styles.workRight}>
+                              <span className={styles.workMeta}>
+                                {w.solved}/{w.total}
+                              </span>
+                              {w.status === 'done' && (
+                                <svg
+                                  className={styles.workDone}
+                                  viewBox="0 0 16 16"
+                                  aria-hidden="true"
+                                >
+                                  <path d="M3.5 8.5l3 3 6-6.5" />
+                                </svg>
+                              )}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
-/** Внутренность блока/связки: видео на весь блок + плашка таймкодов + карусель задач. */
-function BlockView({ block }: { block: Block }) {
+/** Внутренность работы: видео на весь блок + плашка таймкодов + карусель задач. */
+function BlockView({ ctx, block, favApi }: { ctx: Ctx; block: Block; favApi: FavApi }) {
   const jump = block.timecodes[Math.min(1, block.timecodes.length - 1)]?.time ?? '00:00';
   return (
     <div>
@@ -160,20 +150,43 @@ function BlockView({ block }: { block: Block }) {
           </ul>
         </div>
       </div>
-      <Carousel tasks={block.tasks} jump={jump} />
+      <Carousel ctx={ctx} block={block} jump={jump} favApi={favApi} />
     </div>
   );
 }
 
 /** Карусель задач: на экране одна, переключаешься вперёд/назад, виден счётчик. */
-function Carousel({ tasks, jump }: { tasks: Task[]; jump: string }) {
+function Carousel({
+  ctx,
+  block,
+  jump,
+  favApi,
+}: {
+  ctx: Ctx;
+  block: Block;
+  jump: string;
+  favApi: FavApi;
+}) {
   const [i, setI] = useState(0);
-  const task = tasks[i];
+  const task = block.tasks[i];
+  const fav: FavoriteTask = {
+    id: task.id,
+    cardId: ctx.cardId,
+    cardLabel: ctx.cardLabel,
+    face: ctx.face,
+    faceLabel: ctx.faceLabel,
+    blockId: block.id,
+    blockTitle: block.title,
+    taskLabel: task.label,
+    kind: task.kind,
+    answer: task.answer,
+    jump,
+  };
   return (
     <div className={styles.carousel}>
       <div className={styles.carHead}>
         <span className={styles.carPos}>
-          Задача {i + 1} / {tasks.length}
+          Задача {i + 1} / {block.tasks.length}
         </span>
         <div className={styles.carNav}>
           <button
@@ -188,7 +201,7 @@ function Carousel({ tasks, jump }: { tasks: Task[]; jump: string }) {
           <button
             type="button"
             className={styles.carBtn}
-            disabled={i === tasks.length - 1}
+            disabled={i === block.tasks.length - 1}
             onClick={() => setI((v) => v + 1)}
             aria-label="Следующая задача"
           >
@@ -196,80 +209,14 @@ function Carousel({ tasks, jump }: { tasks: Task[]; jump: string }) {
           </button>
         </div>
       </div>
-      <TaskCard key={task.id} task={task} jump={jump} />
+      <TaskCard
+        key={task.id}
+        task={task}
+        jump={jump}
+        headerLabel={task.label}
+        starred={favApi.has(task.id)}
+        onToggleStar={() => favApi.toggle(fav)}
+      />
     </div>
-  );
-}
-
-type Verdict = 'correct' | 'incorrect' | 'empty';
-
-/** Карточка задачи. КР-тип: решение с ответом в конце, без ввода. ДЗ-тип: поле
- * ввода + «Ответить» (Верно/Неверно/Введите ответ), решение без ответа. */
-function TaskCard({ task, jump }: { task: Task; jump: string }) {
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState('');
-  const [verdict, setVerdict] = useState<Verdict | null>(null);
-
-  const check = () => {
-    const v = value.trim();
-    setVerdict(!v ? 'empty' : v === task.answer ? 'correct' : 'incorrect');
-  };
-
-  return (
-    <article className={styles.task}>
-      <div className={styles.taskHead}>{task.label}</div>
-      <div className={styles.taskBody}>Тело задачи · заглушка</div>
-
-      {task.kind === 'dz' && (
-        <div className={styles.answer}>
-          <div className={styles.answerRow}>
-            <input
-              className={styles.input}
-              value={value}
-              onChange={(e) => {
-                setValue(e.target.value);
-                setVerdict(null);
-              }}
-              placeholder="Твой ответ"
-              aria-label="Твой ответ"
-            />
-            <button type="button" className="btn btn-lg" onClick={check}>
-              Ответить
-            </button>
-          </div>
-          {verdict && (
-            <p className={`${styles.verdict} ${styles[verdict]}`} role="status">
-              {verdict === 'correct' ? 'Верно' : verdict === 'incorrect' ? 'Неверно' : 'Введите ответ'}
-            </p>
-          )}
-        </div>
-      )}
-
-      <button
-        type="button"
-        className={styles.solToggle}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        {open ? 'Скрыть решение' : 'Показать решение'}
-      </button>
-
-      {open && (
-        <div className={styles.solution}>
-          <button type="button" className={styles.tc}>
-            → смотреть в видео с {jump}
-          </button>
-          <p className={styles.solText}>
-            Здесь будет разбор этой задачи. Подробное тело и решение появятся позже, пока спека
-            держит их заглушкой.
-          </p>
-          {task.kind === 'kr' && (
-            <p className={styles.ansLine}>
-              <span className={styles.ansCap}>Ответ:</span> {task.answer}
-            </p>
-          )}
-        </div>
-      )}
-    </article>
   );
 }

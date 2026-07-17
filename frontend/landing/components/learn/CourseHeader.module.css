@@ -69,7 +69,56 @@
   border-radius: 2px;
 }
 /* Профиль — тонкая пилюля справа (аккаунт, выход из курса). */
+/* Профиль — один в один с сайтовой шапкой (components/layout/Header): имя + аватар. */
 .profile {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 7px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--graphite);
+  white-space: nowrap;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    color 0.18s;
+}
+.profile:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.profileName {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+}
+.avatar svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.profileActive {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--green-tint);
+}
+/* Фолбэк, если внутри курса пользователь не залогинен (обычно он залогинен). */
+.profileText {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -84,7 +133,7 @@
     border-color 0.18s,
     color 0.18s;
 }
-.profile:hover {
+.profileText:hover {
   border-color: var(--green);
   color: var(--green);
 }
