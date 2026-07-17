@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
 
-from sfc_schemas.common import ORMModel
+from sfc_schemas.common import CONFIRMATION_CODE_PATTERN, ORMModel
 
 
 class UserRole(StrEnum):
@@ -60,10 +60,17 @@ class EmailChangeRequest(BaseModel):
     new_email: EmailStr
 
 
-class VerifyTokenRequest(BaseModel):
-    """Confirm a one-time email verification token (registration or email change)."""
+class VerifyEmailCodeRequest(BaseModel):
+    """Confirm a registration email with the six-digit code sent to it."""
 
-    token: str = Field(min_length=1, max_length=512)
+    email: EmailStr
+    code: str = Field(pattern=CONFIRMATION_CODE_PATTERN)
+
+
+class ConfirmEmailCodeRequest(BaseModel):
+    """Apply a pending email change with the six-digit code sent to the new address."""
+
+    code: str = Field(pattern=CONFIRMATION_CODE_PATTERN)
 
 
 class ResendVerificationRequest(BaseModel):
@@ -73,13 +80,14 @@ class ResendVerificationRequest(BaseModel):
 
 
 class ForgotPasswordRequest(BaseModel):
-    """Ask the auth service to email a password-reset link."""
+    """Ask the auth service to email a password-reset code."""
 
     email: EmailStr
 
 
 class ResetPasswordRequest(BaseModel):
-    """Set a new password using a one-time reset token from the email link."""
+    """Set a new password using the six-digit code sent to the account email."""
 
-    token: str = Field(min_length=1, max_length=512)
+    email: EmailStr
+    code: str = Field(pattern=CONFIRMATION_CODE_PATTERN)
     new_password: str = Field(min_length=8, max_length=128)

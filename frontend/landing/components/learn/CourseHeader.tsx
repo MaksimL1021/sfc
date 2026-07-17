@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { useAuth } from '@/lib/auth';
+import { useAnnouncementsRead } from '@/lib/use-announcements';
+
 import styles from './CourseHeader.module.css';
 
 /**
@@ -20,14 +22,17 @@ export function CourseHeader({ courseId }: { courseId: string }) {
   const base = `/learn/${courseId}`;
   const profileHref = `${base}/profile`;
   const onProfile = pathname === profileHref || pathname.startsWith(`${profileHref}/`);
+  // Зелёный кружок непрочитанного у «Объявлений» — гаснет, когда прочитано всё.
+  const { hasUnread } = useAnnouncementsRead(courseId);
 
+  const announcementsHref = `${base}/announcements`;
   const sections = [
     { href: base, label: 'План' },
     { href: `${base}/python`, label: 'Python' },
     { href: `${base}/numbers`, label: 'Номера' },
     { href: `${base}/variants`, label: 'Варианты' },
     { href: `${base}/favorites`, label: 'Избранное' },
-    { href: `${base}/announcements`, label: 'Объявления' },
+    { href: announcementsHref, label: 'Объявления' },
   ];
 
   const isActive = (href: string) =>
@@ -49,6 +54,9 @@ export function CourseHeader({ courseId }: { courseId: string }) {
               aria-current={isActive(s.href) ? 'page' : undefined}
             >
               {s.label}
+              {s.href === announcementsHref && hasUnread && (
+                <span className={styles.dot} aria-label="Есть непрочитанные" />
+              )}
             </Link>
           ))}
         </nav>

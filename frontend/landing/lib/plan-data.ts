@@ -12,33 +12,34 @@
  *    they are computed from the per-number КР/ДЗ table below, not hardcoded.
  */
 
-export type Score = '70' | '80' | '90' | '100';
+export type Score = '65' | '75' | '85' | '95';
 
 /** Target-score switcher options, low to high. */
 export const SCORES: { value: Score; label: string }[] = [
-  { value: '70', label: '70+' },
-  { value: '80', label: '80+' },
-  { value: '90', label: '90+' },
-  { value: '100', label: '100' },
+  { value: '65', label: '65+' },
+  { value: '75', label: '75+' },
+  { value: '85', label: '85+' },
+  { value: '95', label: '95+' },
 ];
 
-/** Первый заход открывается на 100 (максимально полный маршрут). */
-export const DEFAULT_SCORE: Score = '100';
+/** Первый заход открывается на 95+ (максимально полный маршрут). */
+export const DEFAULT_SCORE: Score = '95';
 
-/** Per-number weight: how many КР and ДЗ a number contains (a number is a
- * container, not 1:1 with КР/ДЗ). Placeholder counts. */
-type NumberSpec = { n: number; kr: number; dz: number };
+/** Per-number weight: how many КР, ДЗ and Python-tasks a number contains (a
+ * number is a container, not 1:1 with these). Placeholder counts. Python (py)
+ * is heavier on the programming-side numbers, near zero on the early ones. */
+type NumberSpec = { n: number; kr: number; dz: number; py: number };
 
 const NUMBERS: NumberSpec[] = [
-  { n: 1, kr: 1, dz: 1 }, { n: 2, kr: 1, dz: 1 }, { n: 3, kr: 2, dz: 1 },
-  { n: 4, kr: 1, dz: 2 }, { n: 5, kr: 2, dz: 1 }, { n: 6, kr: 2, dz: 2 },
-  { n: 7, kr: 1, dz: 1 }, { n: 8, kr: 2, dz: 1 }, { n: 9, kr: 1, dz: 2 },
-  { n: 10, kr: 2, dz: 2 }, { n: 11, kr: 2, dz: 1 }, { n: 12, kr: 1, dz: 1 },
-  { n: 13, kr: 2, dz: 2 }, { n: 14, kr: 1, dz: 1 }, { n: 15, kr: 2, dz: 1 },
-  { n: 16, kr: 2, dz: 2 }, { n: 17, kr: 3, dz: 2 }, { n: 18, kr: 2, dz: 2 },
-  { n: 19, kr: 1, dz: 1 }, { n: 20, kr: 2, dz: 1 }, { n: 21, kr: 1, dz: 2 },
-  { n: 22, kr: 2, dz: 2 }, { n: 23, kr: 3, dz: 2 }, { n: 24, kr: 2, dz: 3 },
-  { n: 25, kr: 2, dz: 2 }, { n: 26, kr: 3, dz: 2 }, { n: 27, kr: 3, dz: 3 },
+  { n: 1, kr: 1, dz: 1, py: 0 }, { n: 2, kr: 1, dz: 1, py: 0 }, { n: 3, kr: 2, dz: 1, py: 1 },
+  { n: 4, kr: 1, dz: 2, py: 1 }, { n: 5, kr: 2, dz: 1, py: 1 }, { n: 6, kr: 2, dz: 2, py: 1 },
+  { n: 7, kr: 1, dz: 1, py: 0 }, { n: 8, kr: 2, dz: 1, py: 1 }, { n: 9, kr: 1, dz: 2, py: 1 },
+  { n: 10, kr: 2, dz: 2, py: 1 }, { n: 11, kr: 2, dz: 1, py: 1 }, { n: 12, kr: 1, dz: 1, py: 0 },
+  { n: 13, kr: 2, dz: 2, py: 1 }, { n: 14, kr: 1, dz: 1, py: 0 }, { n: 15, kr: 2, dz: 1, py: 1 },
+  { n: 16, kr: 2, dz: 2, py: 1 }, { n: 17, kr: 3, dz: 2, py: 2 }, { n: 18, kr: 2, dz: 2, py: 2 },
+  { n: 19, kr: 1, dz: 1, py: 1 }, { n: 20, kr: 2, dz: 1, py: 2 }, { n: 21, kr: 1, dz: 2, py: 1 },
+  { n: 22, kr: 2, dz: 2, py: 2 }, { n: 23, kr: 3, dz: 2, py: 2 }, { n: 24, kr: 2, dz: 3, py: 2 },
+  { n: 25, kr: 2, dz: 2, py: 2 }, { n: 26, kr: 3, dz: 2, py: 2 }, { n: 27, kr: 3, dz: 3, py: 3 },
 ];
 
 const BY_N = new Map<number, NumberSpec>(NUMBERS.map((s) => [s.n, s]));
@@ -55,10 +56,10 @@ export const STAGES: { title: string; numbers: number[] }[] = [
 /** Recommended route per target score: which numbers are in the plan. Higher
  * score => more numbers. Placeholder selection. */
 const EXCLUDED: Record<Score, number[]> = {
-  '100': [],
-  '90': [7, 14, 19],
-  '80': [2, 7, 12, 14, 19, 21],
-  '70': [2, 4, 7, 9, 12, 14, 16, 19, 21, 24],
+  '95': [],
+  '85': [7, 14, 19],
+  '75': [2, 7, 12, 14, 19, 21],
+  '65': [2, 4, 7, 9, 12, 14, 16, 19, 21, 24],
 };
 
 /** Numbers of the recommended route for a score, in order. */
@@ -72,39 +73,51 @@ export function krDz(n: number): { kr: number; dz: number } {
   return { kr: s?.kr ?? 0, dz: s?.dz ?? 0 };
 }
 
-/** Recommended totals (Номера/КР/ДЗ) for a score, summed over its route. */
-export function routeTotals(score: Score): { num: number; kr: number; dz: number } {
+/** Full per-number weights (КР/ДЗ/Python), used by the plan totals. */
+function weights(n: number): { kr: number; dz: number; py: number } {
+  const s = BY_N.get(n);
+  return { kr: s?.kr ?? 0, dz: s?.dz ?? 0, py: s?.py ?? 0 };
+}
+
+export type PlanTotals = { num: number; kr: number; dz: number; py: number };
+
+/** Recommended totals (Номера/КР/ДЗ/Python) for a score, summed over its route. */
+export function routeTotals(score: Score): PlanTotals {
   const route = routeNumbers(score);
-  return route.reduce(
+  return route.reduce<PlanTotals>(
     (acc, n) => {
-      const { kr, dz } = krDz(n);
-      return { num: acc.num + 1, kr: acc.kr + kr, dz: acc.dz + dz };
+      const { kr, dz, py } = weights(n);
+      return { num: acc.num + 1, kr: acc.kr + kr, dz: acc.dz + dz, py: acc.py + py };
     },
-    { num: 0, kr: 0, dz: 0 },
+    { num: 0, kr: 0, dz: 0, py: 0 },
   );
 }
 
 /** «У тебя»: totals over the checked numbers that are part of the current route. */
-export function doneTotals(score: Score, done: Set<number>): { num: number; kr: number; dz: number } {
+export function doneTotals(score: Score, done: Set<number>): PlanTotals {
   const route = new Set(routeNumbers(score));
-  let num = 0;
-  let kr = 0;
-  let dz = 0;
+  const acc: PlanTotals = { num: 0, kr: 0, dz: 0, py: 0 };
   for (const n of done) {
     if (!route.has(n)) continue;
-    const w = krDz(n);
-    num += 1;
-    kr += w.kr;
-    dz += w.dz;
+    const w = weights(n);
+    acc.num += 1;
+    acc.kr += w.kr;
+    acc.dz += w.dz;
+    acc.py += w.py;
   }
-  return { num, kr, dz };
+  return acc;
 }
 
 /** Soft, non-strict orienters for the «фичи» that are hard to quantify. Grow
  * with the target score. */
 export const SOFT: Record<Score, { repeats: string; variants: string }> = {
-  '70': { repeats: 'от 6', variants: 'от 3' },
-  '80': { repeats: 'от 8', variants: 'от 4' },
-  '90': { repeats: 'от 10', variants: 'от 5' },
-  '100': { repeats: 'от 12', variants: 'от 6' },
+  '65': { repeats: 'от 6', variants: 'от 3' },
+  '75': { repeats: 'от 8', variants: 'от 4' },
+  '85': { repeats: 'от 10', variants: 'от 5' },
+  '95': { repeats: 'от 12', variants: 'от 6' },
 };
+
+/** Preliminary exam date (ЕГЭ, информатика) that the plan hero counts down to.
+ * Placeholder until the real schedule lands: 29 June 2027, 10:00 Moscow time. */
+export const EXAM_AT = '2027-06-29T10:00:00+03:00';
+export const EXAM_LABEL = '29 июня 2027, 10:00';

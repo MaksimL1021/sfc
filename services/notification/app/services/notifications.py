@@ -22,7 +22,7 @@ class NotificationService:
         """Render and deliver the email-verification message."""
         email = render_verification_email(
             full_name=data.full_name,
-            verify_url=data.verify_url,
+            code=data.code,
             product_name=self._settings.product_name,
         )
         await self._deliver(data.email, email)
@@ -31,7 +31,7 @@ class NotificationService:
         """Render and deliver the password-reset message."""
         email = render_password_reset_email(
             full_name=data.full_name,
-            reset_url=data.reset_url,
+            code=data.code,
             product_name=self._settings.product_name,
         )
         await self._deliver(data.email, email)

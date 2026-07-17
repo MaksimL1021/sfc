@@ -7,10 +7,10 @@ import pytest
 from app.core.config import Settings
 from app.core.exceptions import (
     EmailAlreadyExistsError,
-    InvalidEmailChangeTokenError,
+    InvalidEmailChangeCodeError,
     SameEmailError,
 )
-from app.core.tokens import PendingEmailChange
+from app.core.tokens import PendingEmailChange, generate_code
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.user import UserService
@@ -52,21 +52,25 @@ class InMemoryUserRepository(UserRepository):
         return user
 
 
-class FakeTokenStore:
-    """In-memory email-change token store, exposing the last token issued."""
+class FakeCodeStore:
+    """In-memory email-change code store, exposing the last code issued."""
 
     def __init__(self) -> None:
-        self._store: dict[str, PendingEmailChange] = {}
-        self.last_token: str | None = None
+        self._store: dict[uuid.UUID, tuple[str, PendingEmailChange]] = {}
+        self.last_code: str | None = None
 
     async def issue(self, change: PendingEmailChange, ttl_seconds: int) -> str:
-        token = uuid.uuid4().hex
-        self._store[token] = change
-        self.last_token = token
-        return token
+        code = generate_code()
+        self._store[change.user_id] = (code, change)
+        self.last_code = code
+        return code
 
-    async def consume(self, token: str) -> PendingEmailChange | None:
-        return self._store.pop(token, None)
+    async def verify(self, user_id: uuid.UUID, code: str) -> PendingEmailChange | None:
+        entry = self._store.get(user_id)
+        if entry is None or entry[0] != code:
+            return None
+        del self._store[user_id]
+        return entry[1]
 
 
 class FakeNotifier:
@@ -75,8 +79,8 @@ class FakeNotifier:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str]] = []
 
-    async def send_verification_email(self, *, email: str, full_name: str, verify_url: str) -> None:
-        self.sent.append((email, verify_url))
+    async def send_verification_email(self, *, email: str, full_name: str, code: str) -> None:
+        self.sent.append((email, code))
 
 
 @pytest.fixture
@@ -85,8 +89,8 @@ def repo() -> InMemoryUserRepository:
 
 
 @pytest.fixture
-def tokens() -> FakeTokenStore:
-    return FakeTokenStore()
+def codes() -> FakeCodeStore:
+    return FakeCodeStore()
 
 
 @pytest.fixture
@@ -98,10 +102,10 @@ def notifier() -> FakeNotifier:
 def service(
     repo: InMemoryUserRepository,
     settings: Settings,
-    tokens: FakeTokenStore,
+    codes: FakeCodeStore,
     notifier: FakeNotifier,
 ) -> UserService:
-    return UserService(repo, settings, tokens, notifier)
+    return UserService(repo, settings, codes, notifier)
 
 
 async def test_update_name(service: UserService, repo: InMemoryUserRepository) -> None:
@@ -127,27 +131,34 @@ async def test_email_change_rejects_taken_email(
         await service.request_email_change(user, "taken@example.com")
 
 
-async def test_email_change_sends_link_to_new_address(
+async def test_email_change_sends_code_to_new_address(
     service: UserService, repo: InMemoryUserRepository, notifier: FakeNotifier
 ) -> None:
     user = repo.add(email="ann@example.com")
     await service.request_email_change(user, "new@example.com")
     assert notifier.sent[0][0] == "new@example.com"
-    assert "confirm-email?token=" in notifier.sent[0][1]
-    # Current address is unchanged until the link is confirmed.
+    # A six-digit code, not a link, goes to the new address.
+    assert notifier.sent[0][1].isdigit()
+    assert len(notifier.sent[0][1]) == 6
+    # Current address is unchanged until the code is confirmed.
     assert user.email == "ann@example.com"
 
 
 async def test_email_change_confirm_applies(
-    service: UserService, repo: InMemoryUserRepository, tokens: FakeTokenStore
+    service: UserService, repo: InMemoryUserRepository, codes: FakeCodeStore
 ) -> None:
     user = repo.add(email="ann@example.com")
     await service.request_email_change(user, "new@example.com")
-    assert tokens.last_token is not None
-    await service.confirm_email_change(tokens.last_token)
+    assert codes.last_code is not None
+    updated = await service.confirm_email_change(user, codes.last_code)
+    assert updated.email == "new@example.com"
     assert user.email == "new@example.com"
 
 
-async def test_email_change_confirm_rejects_bad_token(service: UserService) -> None:
-    with pytest.raises(InvalidEmailChangeTokenError):
-        await service.confirm_email_change("nope")
+async def test_email_change_confirm_rejects_bad_code(
+    service: UserService, repo: InMemoryUserRepository
+) -> None:
+    user = repo.add(email="ann@example.com")
+    await service.request_email_change(user, "new@example.com")
+    with pytest.raises(InvalidEmailChangeCodeError):
+        await service.confirm_email_change(user, "000000")
