@@ -2,363 +2,203 @@
   padding-bottom: clamp(64px, 8vw, 120px);
 }
 
-/* ─────────────────────────── Хиро ─────────────────────────── */
-/* Хиро на весь экран; снизу оставлен воздух под плавающую стрелку к маршруту. */
+/* ─────────────────────────── Хиро (бенто) ─────────────────────────── */
+/* Хиро ровно в один экран (вьюпорт минус шапка): при входе на «План» все
+   четыре плитки видны целиком, без прокрутки. Маршрут начинается ниже фолда.
+   min-height страхует совсем низкие окна, там уже допускаем прокрутку. */
 .hero {
   position: relative;
-  min-height: calc(100dvh - 75px);
+  height: calc(100dvh - 75px);
+  min-height: 460px;
   display: flex;
-  align-items: center;
-  padding: clamp(24px, 3.5vw, 48px) 0 clamp(84px, 12vh, 124px);
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(16px, 2.5vh, 36px) 0;
   overflow: hidden;
-}
-
-/* Плавающая зелёная стрелка-поплавок к маршруту */
-.scrollHint {
-  position: absolute;
-  left: 50%;
-  bottom: clamp(20px, 3.4vh, 40px);
-  transform: translateX(-50%);
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--green);
-  color: #ffffff;
-  box-shadow: 0 10px 24px rgba(47, 90, 67, 0.28);
-  animation: scrollBounce 2s ease-in-out infinite;
-  transition:
-    background 0.18s,
-    box-shadow 0.18s;
-}
-.scrollHint:hover {
-  background: var(--green-deep);
-  box-shadow: var(--shadow-hover);
-}
-.scrollArrow {
-  width: 11px;
-  height: 11px;
-  margin-top: -3px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg);
 }
 .heroInner {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(24px, 3vw, 56px);
-  align-items: stretch;
-  max-width: 1440px;
+  max-width: 1400px;
   margin-inline: auto;
   width: 100%;
-}
-
-/* Левая колонка — флагманская зелёная панель (как блок оплаты на странице курса) */
-.heroLeft {
-  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(22px, 2.6vw, 42px);
-  min-width: 0;
-  padding: clamp(22px, 2.6vw, 42px);
-  border-radius: var(--radius-course);
-  color: #ffffff;
-  background: #2f5a43;
-  box-shadow: var(--shadow-soft);
-  overflow: hidden;
-}
-.heading {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  gap: clamp(12px, 2vh, 22px);
 }
 .eyebrow {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
-}
-.title {
-  font-size: var(--fs-h2);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 0.98;
-  color: #ffffff;
-}
-/* Целевой балл — четыре блока */
-.scoresGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.groupLabel {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.68);
-}
-.scores {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-}
-.scoreBlock {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 15px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-  font-family: inherit;
-  color: rgba(255, 255, 255, 0.9);
-  transition:
-    border-color 0.18s,
-    color 0.18s,
-    background 0.2s,
-    box-shadow 0.2s,
-    transform 0.18s;
-}
-.scoreBlock:hover {
-  border-color: #ffffff;
-  color: #ffffff;
-  transform: translateY(-2px);
-}
-.scoreBlockOn {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: var(--green);
-}
-.scoreBlockOn:hover {
-  border-color: #ffffff;
-  color: var(--green);
-  transform: none;
-}
-.scoreNum {
-  font-size: clamp(19px, 1.5vw, 25px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-/* Таймер до экзамена — крупное число дней + строка ч:мин:сек (тёмный пульт) */
-.cd {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(14px, 1.8vw, 24px);
-}
-.cdHead {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.cdPulse {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.45);
-  animation: cdpulse 2.4s ease-out infinite;
-}
-.cdTop {
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.68);
-}
-.cdDays {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.cdDaysNum {
-  font-size: clamp(60px, 7vw, 120px);
-  font-weight: 700;
-  line-height: 0.86;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-}
-.cdDaysLabel {
-  font-size: clamp(12px, 1vw, 15px);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
-}
-.cdClock {
-  display: flex;
-  align-items: flex-end;
-  gap: clamp(10px, 1.4vw, 20px);
-}
-.cdUnit {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.cdUnitNum {
-  font-size: clamp(26px, 2.6vw, 40px);
-  font-weight: 700;
-  line-height: 1;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.cdLive {
-  color: #ffffff;
-}
-.cdUnitLabel {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.58);
-}
-.cdColon {
-  font-size: clamp(22px, 2.2vw, 32px);
-  font-weight: 700;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.4);
-  padding-bottom: 20px;
-}
-
-/* ── Панель готовности (правая колонка) ── */
-.panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(16px, 2vw, 26px);
-  padding: clamp(22px, 2.6vw, 42px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-course);
-  background: var(--white);
-  box-shadow: var(--shadow-soft);
-}
-.gaugeWrap {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.gauge {
-  position: relative;
-  width: 100%;
-  max-width: clamp(210px, 19vw, 260px);
-  aspect-ratio: 1;
-  margin: 0 auto;
-}
-.gaugeSvg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.gaugeTrack {
-  fill: none;
-  stroke: var(--highlight);
-  stroke-width: 13;
-}
-.gaugeValue {
-  fill: none;
-  stroke: var(--green);
-  stroke-width: 13;
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  transition: stroke-dashoffset 0.95s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.gaugeCenter {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  pointer-events: none;
-}
-.gaugePct {
-  display: inline-flex;
-  align-items: baseline;
-  font-size: clamp(52px, 5.6vw, 78px);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--graphite);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.gaugeSign {
-  font-size: 0.5em;
-  font-weight: 700;
-  color: var(--green);
-  margin-left: 2px;
-}
-.gaugeCap {
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted-2);
 }
 
-/* Четыре показателя: Номера / КР / ДЗ / Python */
-.figures {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-}
-.figure {
+/* Сетка бенто: шесть колонок. Три плитки по две (равный голос сверху),
+   плитка объёма во всю строку (span 6). Линейке нужна ширина: в узкой
+   колонке засечки схлопываются в кашу, а ради них всё и затевалось. */
+.bento {
   display: grid;
-  grid-template-columns: 74px 1fr auto;
-  align-items: center;
+  grid-template-columns: repeat(6, 1fr);
   gap: 14px;
 }
-.figLabel {
-  font-size: 14.5px;
-  font-weight: 600;
-  color: var(--graphite);
-}
-.figBar {
-  height: 7px;
-  border-radius: 50px;
-  background: var(--highlight);
+.tile {
+  position: relative;
   overflow: hidden;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  padding: clamp(14px, 1.6vw, 22px);
+  display: flex;
+  flex-direction: column;
 }
-.figFill {
-  height: 100%;
-  border-radius: 50px;
-  background: linear-gradient(90deg, var(--green-deep), var(--green));
-  transition: width 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+.tile2 {
+  grid-column: span 2;
 }
-.figVal {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 14.5px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.tile6 {
+  grid-column: span 6;
 }
-.figVal b {
-  color: var(--green);
-  font-weight: 700;
-}
-.figSep {
+.tileEyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--muted-2);
 }
-.figDone {
-  width: 7px;
-  height: 7px;
-  margin-left: 4px;
-  border-radius: 50%;
+/* Фоновая фигура плитки: декоративный акцент, торчит из угла. */
+.tileArt {
+  position: absolute;
+  pointer-events: none;
+}
+.tileArt svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tileArtTree {
+  right: -24px;
+  bottom: -18px;
+  width: 118px;
+  opacity: 0.22;
+}
+.tileArtSpiral {
+  right: -26px;
+  bottom: -26px;
+  width: 124px;
+  opacity: 0.26;
+}
+.tileArtHilbert {
+  right: -14px;
+  bottom: -14px;
+  width: 108px;
+  opacity: 0.3;
+}
+.tileBig {
+  font-size: clamp(32px, 3.2vw, 50px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-top: 10px;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.tileBigSign {
+  font-size: 0.62em;
+  margin-left: 1px;
+}
+/* Готовность — графитовая, чтобы отличаться от зелёного числа дней. */
+.tile:nth-child(3) .tileBig {
+  color: var(--graphite);
+}
+.tileSub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.tileClock {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Целевой балл: сетка 2×2. Столбик из четырёх кнопок делал плитку самой
+   высокой в ряду и выпихивал линейку под фолд; 2×2 держит верхний ряд низким,
+   и все четыре плитки помещаются в один экран. */
+.scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+  position: relative;
+}
+.score {
+  width: 100%;
+  text-align: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 0.16s,
+    color 0.16s,
+    background 0.16s;
+}
+.score:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.scoreOn {
   background: var(--green);
+  border-color: var(--green);
+  color: var(--white);
+}
+.scoreOn:hover {
+  color: var(--white);
+}
+
+/* ── Линейка объёма ──────────────────────────────────────────────── */
+.ruler {
+  margin-top: 6px;
+}
+.metric {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  gap: clamp(10px, 1.6vw, 22px);
+  align-items: center;
+  padding: 7px 0;
+}
+.metric + .metric {
+  border-top: 1px solid var(--border);
+}
+.metricLabel {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.metricBar {
+  min-width: 0;
+}
+/* Высота засечек фиксирована в пикселях (SVG растягивается по ширине через
+   preserveAspectRatio="none"). Меняешь размер полосок — меняешь тут. */
+.metricBar svg {
+  display: block;
+  width: 100%;
+  height: 20px;
+}
+.metricValue {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.metricValueRec {
+  color: var(--muted-2);
+  font-weight: 400;
 }
 
 /* ─────────────────────────── Маршрут ─────────────────────────── */
@@ -501,58 +341,50 @@
   color: var(--muted);
 }
 
-@keyframes cdpulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.45);
-  }
-  70% {
-    box-shadow: 0 0 0 9px rgba(255, 255, 255, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
-  }
-}
-@keyframes scrollBounce {
-  0%,
-  100% {
-    transform: translateX(-50%) translateY(0);
-  }
-  50% {
-    transform: translateX(-50%) translateY(5px);
-  }
-}
 /* ─────────────────────────── Адаптив ─────────────────────────── */
 @media (max-width: 900px) {
   .hero {
-    min-height: 0;
-    padding: clamp(28px, 7vw, 48px) 0 clamp(20px, 5vw, 40px);
+    padding: clamp(24px, 6vw, 44px) 0 clamp(8px, 3vw, 20px);
   }
-  .scrollHint {
-    display: none;
+  .bento {
+    grid-template-columns: repeat(2, 1fr);
   }
-  .heroInner {
-    grid-template-columns: 1fr;
-    gap: 22px;
-  }
-  .panel {
-    max-width: 100%;
+  .tile2,
+  .tile6 {
+    grid-column: span 2;
   }
 }
-@media (max-width: 460px) {
-  .figure {
-    grid-template-columns: 68px 1fr auto;
-    gap: 10px;
+@media (max-width: 560px) {
+  .bento {
+    grid-template-columns: 1fr;
+  }
+  .tile2,
+  .tile6 {
+    grid-column: span 1;
+  }
+  /* 49 засечек в строку на телефоне становятся частоколом: метка уходит
+     наверх, прямая получает всю ширину. */
+  .metric {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'label value'
+      'bar bar';
+    gap: 4px 12px;
+  }
+  .metricLabel {
+    grid-area: label;
+  }
+  .metricValue {
+    grid-area: value;
+    justify-self: end;
+  }
+  .metricBar {
+    grid-area: bar;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gaugeValue,
-  .figFill,
-  .scoreBlock {
+  .score {
     transition: none;
-  }
-  .cdPulse,
-  .scrollHint {
-    animation: none;
   }
 }
