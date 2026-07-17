@@ -13,18 +13,17 @@ export function NumbersGrid({ courseId }: { courseId: string }) {
   return (
     <div className={styles.page}>
       <div className="container">
-        <header className={styles.head}>
-          <h1 className={styles.title}>Номера</h1>
-          <p className={styles.lead}>
-            Выбери номер, чтобы провалиться внутрь. У каждого номера свои грани: КР, ДЗ, NEW и
-            Повторение. Номера 19, 20 и 21 идут единой связкой, поэтому это одна карточка.
-          </p>
-        </header>
-
         <nav className={styles.grid} aria-label="Сетка номеров">
           {CARDS.map((card) => (
-            <Link key={card.id} href={`/learn/${courseId}/numbers/${card.id}`} className={styles.card}>
-              <span className={styles.num}>{card.label}</span>
+            <Link
+              key={card.id}
+              href={`/learn/${courseId}/numbers/${card.id}`}
+              className={styles.card}
+              aria-label={`${card.label}: ${card.topic}`}
+            >
+              <span className={styles.badge}>{card.label}</span>
+              <span className={styles.topic}>{card.topic}</span>
+              <span className={styles.open}>Открыть</span>
             </Link>
           ))}
         </nav>

@@ -63,21 +63,33 @@ function IconClock() {
   );
 }
 
-const NAV = [
-  { href: '/profile', label: 'Личные данные', hint: 'Имя, почта и аккаунт', Icon: IconPerson },
-  {
-    href: '/profile/payment',
-    label: 'Оплата и доступ',
-    hint: 'Курсы и сроки доступа',
-    Icon: IconCard,
-  },
-  { href: '/profile/history', label: 'История покупок', hint: 'Платежи и чеки', Icon: IconClock },
-] as const;
-
-export function ProfileShell({ children }: { children: ReactNode }) {
+export function ProfileShell({
+  children,
+  basePath = '/profile',
+}: {
+  children: ReactNode;
+  /** База путей профиля: `/profile` снаружи курса, `/learn/[id]/profile` внутри курса. */
+  basePath?: string;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, loading, logout } = useAuth();
+
+  const nav = [
+    { href: basePath, label: 'Личные данные', hint: 'Имя, почта и аккаунт', Icon: IconPerson },
+    {
+      href: `${basePath}/payment`,
+      label: 'Оплата и доступ',
+      hint: 'Курсы и сроки доступа',
+      Icon: IconCard,
+    },
+    {
+      href: `${basePath}/history`,
+      label: 'История покупок',
+      hint: 'Платежи и чеки',
+      Icon: IconClock,
+    },
+  ];
 
   // Только для авторизованных: как только сессия подтянулась и юзера нет — на вход.
   useEffect(() => {
@@ -115,7 +127,7 @@ export function ProfileShell({ children }: { children: ReactNode }) {
             </div>
 
             <nav className={styles.nav}>
-              {NAV.map(({ href, label, hint, Icon }) => {
+              {nav.map(({ href, label, hint, Icon }) => {
                 const active = pathname === href;
                 return (
                   <Link

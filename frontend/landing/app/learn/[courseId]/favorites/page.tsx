@@ -1,4 +1,4 @@
-import { FavoritesScreen } from '@/components/learn/FavoritesScreen';
+import { FavoritesScreen } from '@/components/learn/favorites/FavoritesScreen';
 
 export const metadata = { title: 'Избранное, курс SFC' };
 
