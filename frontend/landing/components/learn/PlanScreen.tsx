@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   DEFAULT_SCORE,
@@ -15,22 +15,37 @@ import {
   type Score,
 } from '@/lib/plan-data';
 
+import { HilbertArt, SpiralArt, TreeArt } from './PlanArt';
 import styles from './PlanScreen.module.css';
 
 /**
- * Course-interior «План» — the start screen of the flagship course. Spec:
- * Confluence «Страница „План“ …». Owns two pieces of per-user state, both
- * persisted to localStorage: the target-score (селектор баллов) and the set of
- * completed numbers (галочки маршрута). Everything on the hero is derived live
- * from those: the four figures (Номера/КР/ДЗ/Python), the readiness gauge, and
- * the exam countdown. Mock data lives in lib/plan-data.
+ * Ширина одной засечки линейки считается от ЭТОГО числа, а не от максимума
+ * текущего балла. Это самый большой ряд на самом полном маршруте (КР на 95+).
+ * Благодаря фиксированной базе при переключении балла засечки остаются одного
+ * размера, меняется только их количество (на низких баллах ряд короче).
+ */
+const RULER_MAX = (() => {
+  const top = SCORES[SCORES.length - 1].value;
+  const t = routeTotals(top);
+  return Math.max(t.num, t.kr, t.dz, t.py);
+})();
+
+/**
+ * Course-interior «План» — стартовый экран флагманского курса. Хиро собран как
+ * «Бенто»: три плитки (целевой балл / до экзамена / готовность) и плитка «Объём»
+ * с линейкой во всю ширину. У каждой плитки своя фоновая фигура из PlanArt.
+ *
+ * Владеет двумя кусками пер-юзер-состояния, оба в localStorage: целевой балл и
+ * множество пройденных номеров (галочки маршрута ниже хиро). Всё на хиро
+ * считается из них живьём: линейка объёма, готовность, а также таймер до
+ * экзамена. Мок-данные в lib/plan-data.
  */
 export function PlanScreen({ courseId }: { courseId: string }) {
   const scoreKey = `sfc:plan:${courseId}:score`;
   const doneKey = `sfc:plan:${courseId}:done`;
 
-  // First render (and SSR) uses defaults to avoid a hydration mismatch; the
-  // persisted values load in an effect right after mount.
+  // Первый рендер (и SSR) на дефолтах, чтобы не разошлась гидрация; сохранённые
+  // значения подгружаются в эффекте сразу после mount.
   const [score, setScore] = useState<Score>(DEFAULT_SCORE);
   const [done, setDone] = useState<Set<number>>(new Set());
   const [ready, setReady] = useState(false);
@@ -74,64 +89,78 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   const you = doneTotals(score, done);
   const route = new Set(routeNumbers(score));
   const soft = SOFT[score];
+  const scoreIndex = SCORES.findIndex((o) => o.value === score);
 
   const recTotal = rec.num + rec.kr + rec.dz + rec.py;
   const youTotal = you.num + you.kr + you.dz + you.py;
   const pct = recTotal > 0 ? Math.round((youTotal / recTotal) * 100) : 0;
 
-  const figures: { label: string; rec: number; you: number }[] = [
-    { label: 'Номера', rec: rec.num, you: you.num },
-    { label: 'КР', rec: rec.kr, you: you.kr },
-    { label: 'ДЗ', rec: rec.dz, you: you.dz },
-    { label: 'Python', rec: rec.py, you: you.py },
+  const figures: { label: string; you: number; rec: number }[] = [
+    { label: 'Номера', you: you.num, rec: rec.num },
+    { label: 'КР', you: you.kr, rec: rec.kr },
+    { label: 'ДЗ', you: you.dz, rec: rec.dz },
+    { label: 'Python', you: you.py, rec: rec.py },
   ];
 
   return (
     <div className={styles.page}>
-      {/* ───────── Хиро: балл + готовность + объём + таймер ───────── */}
+      {/* ───────── Хиро: бенто ───────── */}
       <section className={styles.hero} aria-label="План курса">
         <div className={`container ${styles.heroInner}`}>
-          <div className={styles.heroLeft}>
-            <div className={styles.heading}>
-              <span className={styles.eyebrow}>Курс под ключ · ЕГЭ, информатика</span>
-              <h1 className={styles.title}>План</h1>
-            </div>
+          <span className={styles.eyebrow}>Курс под ключ, ЕГЭ информатика</span>
 
-            <Countdown />
-
-            <div className={styles.scoresGroup}>
-              <span className={styles.groupLabel}>Целевой балл</span>
+          <div className={styles.bento}>
+            {/* Целевой балл */}
+            <section className={`${styles.tile} ${styles.tile2}`} aria-label="Целевой балл">
+              <span className={styles.tileEyebrow}>Целевой балл</span>
+              <div className={`${styles.tileArt} ${styles.tileArtTree}`}>
+                <TreeArt pick={scoreIndex < 0 ? 0 : scoreIndex} />
+              </div>
               <div className={styles.scores} role="group" aria-label="Целевой балл">
                 {SCORES.map((o) => (
                   <button
                     key={o.value}
                     type="button"
-                    className={`${styles.scoreBlock}${o.value === score ? ` ${styles.scoreBlockOn}` : ''}`}
+                    className={`${styles.score}${o.value === score ? ` ${styles.scoreOn}` : ''}`}
                     aria-pressed={o.value === score}
                     onClick={() => pickScore(o.value)}
                   >
-                    <span className={styles.scoreNum}>{o.label}</span>
+                    {o.label}
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
+            </section>
 
-          <div className={styles.panel}>
-            <div className={styles.gaugeWrap}>
-              <Gauge pct={pct} />
-            </div>
-            <div className={styles.figures} aria-live="polite">
-              {figures.map((f) => (
-                <FigureRow key={f.label} label={f.label} you={f.you} rec={f.rec} />
-              ))}
-            </div>
+            {/* До экзамена */}
+            <section className={`${styles.tile} ${styles.tile2}`} aria-label="До экзамена">
+              <span className={styles.tileEyebrow}>До экзамена</span>
+              <Countdown />
+            </section>
+
+            {/* Готовность */}
+            <section className={`${styles.tile} ${styles.tile2}`} aria-label="Готовность">
+              <span className={styles.tileEyebrow}>Готовность</span>
+              <div className={`${styles.tileArt} ${styles.tileArtHilbert}`}>
+                <HilbertArt ratio={pct / 100} />
+              </div>
+              <div className={styles.tileBig} aria-live="polite">
+                {pct}
+                <span className={styles.tileBigSign}>%</span>
+              </div>
+              <div className={styles.tileSub}>на {score}+</div>
+            </section>
+
+            {/* Объём маршрута — линейка во всю ширину */}
+            <section className={`${styles.tile} ${styles.tile6}`} aria-label="Объём маршрута">
+              <span className={styles.tileEyebrow}>Объём маршрута</span>
+              <div className={styles.ruler} aria-live="polite" aria-busy={!ready}>
+                {figures.map((f) => (
+                  <Metric key={f.label} label={f.label} you={f.you} rec={f.rec} max={RULER_MAX} />
+                ))}
+              </div>
+            </section>
           </div>
         </div>
-
-        <a className={styles.scrollHint} href="#roadmap" aria-label="К маршруту">
-          <span className={styles.scrollArrow} aria-hidden="true" />
-        </a>
       </section>
 
       {/* ───────── Ниже хиро: маршрут ───────── */}
@@ -161,8 +190,8 @@ export function PlanScreen({ courseId }: { courseId: string }) {
             })}
           </div>
           <p className={styles.note}>
-            Мягкие ориентиры под этот балл: повторения {soft.repeats}, варианты {soft.variants}. КР и
-            ДЗ не привязаны к номерам один к одному, номер это контейнер, внутри разное количество
+            Мягкие ориентиры под этот балл: повторения {soft.repeats}, варианты {soft.variants}. КР
+            и ДЗ не привязаны к номерам один к одному, номер это контейнер, внутри разное количество
             работ.
           </p>
         </section>
@@ -171,59 +200,64 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   );
 }
 
-/* Полукруговой gauge готовности. Дуга заполняется через stroke-dashoffset
- * (pathLength=100), поэтому анимируется при загрузке и смене балла. Glow-точка
- * на кончике считается по углу. */
-function Gauge({ pct }: { pct: number }) {
-  const R = 82;
-  const cx = 100;
-  const cy = 100;
-  const f = Math.max(0, Math.min(1, pct / 100));
-
+/* Линейка объёма: каждая работа это засечка. Ширина засечки ОДНА на все метрики
+ * (единый max по строкам), поэтому строка КР длиннее строки Номера ровно во
+ * столько раз, во сколько там больше работы. Нормировать каждую строку на свой
+ * максимум нельзя: тогда все станут одной длины и объём исчезнет. */
+function Metric({
+  label,
+  you,
+  rec,
+  max,
+}: {
+  label: string;
+  you: number;
+  rec: number;
+  max: number;
+}) {
+  // Высота задаётся в CSS (.metricBar svg), а не пропорцией: preserveAspectRatio
+  // "none" развязывает высоту от ширины строки, иначе тянущийся на всю ширину
+  // SVG раздувает засечки по вертикали. h/shortH — внутренние единицы viewBox.
+  const unit = 4.4;
+  const tick = 2.2;
+  const h = 10;
+  const shortH = 6;
+  const rx = 0.7;
+  const bars: JSX.Element[] = [];
+  for (let i = 0; i < rec; i += 1) {
+    const done = i < you;
+    bars.push(
+      <rect
+        key={i}
+        x={+(i * unit).toFixed(1)}
+        y={done ? 0 : (h - shortH) / 2}
+        width={tick}
+        height={done ? h : shortH}
+        rx={rx}
+        fill="#2f5a43"
+        fillOpacity={done ? 0.92 : 0.2}
+      />,
+    );
+  }
   return (
-    <div className={styles.gauge}>
-      <svg
-        className={styles.gaugeSvg}
-        viewBox="0 0 200 200"
-        role="img"
-        aria-label={`Готовность ${pct} процентов`}
-      >
-        <circle className={styles.gaugeTrack} cx={cx} cy={cy} r={R} />
-        <circle
-          className={styles.gaugeValue}
-          cx={cx}
-          cy={cy}
-          r={R}
-          pathLength={100}
-          transform={`rotate(-90 ${cx} ${cy})`}
-          style={{ strokeDashoffset: 100 - Math.round(f * 100) }}
-        />
-      </svg>
-      <div className={styles.gaugeCenter}>
-        <span className={styles.gaugePct}>
-          {pct}
-          <span className={styles.gaugeSign}>%</span>
-        </span>
-        <span className={styles.gaugeCap}>готовность</span>
+    <div className={styles.metric}>
+      <span className={styles.metricLabel}>{label}</span>
+      <div className={styles.metricBar}>
+        <svg
+          viewBox={`0 0 ${(max * unit).toFixed(1)} ${h}`}
+          preserveAspectRatio="none"
+          fill="none"
+          aria-hidden="true"
+        >
+          {bars}
+        </svg>
       </div>
-    </div>
-  );
-}
-
-function FigureRow({ label, you, rec }: { label: string; you: number; rec: number }) {
-  const w = rec > 0 ? Math.min(100, Math.round((you / rec) * 100)) : 0;
-  const full = rec > 0 && you >= rec;
-  return (
-    <div className={styles.figure}>
-      <span className={styles.figLabel}>{label}</span>
-      <div className={styles.figBar}>
-        <div className={styles.figFill} style={{ width: `${w}%` }} />
-      </div>
-      <span className={styles.figVal}>
+      <span className={styles.metricValue}>
         <b>{you}</b>
-        <span className={styles.figSep}>/</span>
-        {rec}
-        {full && <span className={styles.figDone} aria-hidden="true" />}
+        <span className={styles.metricValueRec}>/{rec}</span>
+        <span className="sr-only">
+          {label}: сделано {you} из {rec}
+        </span>
       </span>
     </div>
   );
@@ -239,9 +273,9 @@ function plural(n: number, one: string, few: string, many: string): string {
   return many;
 }
 
-/* Отсчёт до экзамена для тёмного пульта: крупное число дней как центр внимания
- * плюс строка часы:минуты:секунды. Значение считается только на клиенте (после
- * mount), чтобы не разошлась гидрация; до этого показываем прочерк. */
+/* Плитка «До экзамена»: крупное число дней + спираль года на фоне + строка
+ * ч:мин:сек. Значение считается только на клиенте (после mount), чтобы не
+ * разошлась гидрация; до этого показываем прочерк и статичную спираль. */
 function Countdown() {
   const [now, setNow] = useState<number | null>(null);
 
@@ -256,58 +290,34 @@ function Countdown() {
   const pad = (x: number) => String(x).padStart(2, '0');
 
   let dv = 0;
-  let hv = 0;
-  let mv = 0;
-  let sv = 0;
+  let clock = '—';
   if (diff !== null) {
     const t = Math.floor(diff / 1000);
     dv = Math.floor(t / 86400);
-    hv = Math.floor((t % 86400) / 3600);
-    mv = Math.floor((t % 3600) / 60);
-    sv = t % 60;
+    clock = `${pad(Math.floor((t % 86400) / 3600))}:${pad(Math.floor((t % 3600) / 60))}:${pad(
+      t % 60,
+    )}`;
   }
-
-  const off = now === null;
-  const clock: { label: string; text: string; live?: boolean }[] = [
-    { label: 'часов', text: off ? '—' : pad(hv) },
-    { label: 'минут', text: off ? '—' : pad(mv) },
-    { label: 'секунд', text: off ? '—' : pad(sv), live: true },
-  ];
+  // Доля пройденного года для спирали (365 дней до экзамена = внешний край).
+  const elapsed = now === null ? 0 : Math.max(0, Math.min(1, (365 - dv) / 365));
 
   return (
-    <div
-      className={styles.cd}
-      role="timer"
-      aria-label={`До экзамена: ${dv} ${plural(dv, 'день', 'дня', 'дней')} ${hv} ${plural(hv, 'час', 'часа', 'часов')} ${mv} ${plural(mv, 'минута', 'минуты', 'минут')}`}
-    >
-      <div className={styles.cdHead}>
-        <span className={styles.cdPulse} aria-hidden="true" />
-        <span className={styles.cdTop}>До экзамена</span>
+    <>
+      <div className={`${styles.tileArt} ${styles.tileArtSpiral}`}>
+        <SpiralArt elapsed={elapsed} />
       </div>
-
-      <div className={styles.cdDays}>
-        <span className={styles.cdDaysNum}>{off ? '—' : dv}</span>
-        <span className={styles.cdDaysLabel}>{plural(dv, 'день', 'дня', 'дней')} до экзамена</span>
+      <div
+        className={styles.tileBig}
+        role="timer"
+        aria-label={
+          now === null ? 'До экзамена' : `До экзамена ${dv} ${plural(dv, 'день', 'дня', 'дней')}`
+        }
+      >
+        {now === null ? '—' : dv}
       </div>
-
-      <div className={styles.cdClock}>
-        {clock.map((c, i) => (
-          <Fragment key={c.label}>
-            {i > 0 && (
-              <span className={styles.cdColon} aria-hidden="true">
-                :
-              </span>
-            )}
-            <div className={styles.cdUnit}>
-              <span className={`${styles.cdUnitNum}${c.live ? ` ${styles.cdLive}` : ''}`}>
-                {c.text}
-              </span>
-              <span className={styles.cdUnitLabel}>{c.label}</span>
-            </div>
-          </Fragment>
-        ))}
-      </div>
-    </div>
+      <div className={styles.tileSub}>{plural(dv, 'день', 'дня', 'дней')}</div>
+      <div className={styles.tileClock}>{clock}</div>
+    </>
   );
 }
 
