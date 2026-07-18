@@ -2,163 +2,189 @@
   padding-bottom: clamp(64px, 8vw, 120px);
 }
 
-/* ─────────────────────────── Хиро (бенто) ─────────────────────────── */
-/* Хиро ровно в один экран (вьюпорт минус шапка): при входе на «План» все
-   четыре плитки видны целиком, без прокрутки. Маршрут начинается ниже фолда.
-   min-height страхует совсем низкие окна, там уже допускаем прокрутку. */
+/* ─────────────────────────── Хиро (открытая композиция) ─────────────────────────── */
+/* Без карточек: блоки на белом, разделяют только воздух и тонкие линии. Слева одной
+   ширины идут балл-ось, полукруг готовности и линейка объёма; справа геом-акцент. */
 .hero {
   position: relative;
-  height: calc(100dvh - 75px);
-  min-height: 460px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(16px, 2.5vh, 36px) 0;
+  padding: clamp(16px, 2.5vh, 40px) 0 clamp(18px, 3vh, 36px);
   overflow: hidden;
 }
 .heroInner {
-  max-width: 1400px;
-  margin-inline: auto;
-  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 2vh, 22px);
-}
-.eyebrow {
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--muted-2);
+  gap: clamp(16px, 2vh, 26px);
 }
 
-/* Сетка бенто: шесть колонок. Три плитки по две (равный голос сверху),
-   плитка объёма во всю строку (span 6). Линейке нужна ширина: в узкой
-   колонке засечки схлопываются в кашу, а ради них всё и затевалось. */
-.bento {
+/* Снизу: слева кольцо готовности (колонка по ширине круга), справа линейка.
+   Колонки одной высоты (по кругу), чтобы линейку можно было центрировать. */
+.readRow {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 14px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 60px);
+  align-items: stretch;
 }
-.tile {
-  position: relative;
-  overflow: hidden;
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-course);
-  padding: clamp(14px, 1.6vw, 22px);
+.readReady {
+  min-width: 0;
+}
+.readVol {
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
-.tile2 {
-  grid-column: span 2;
+/* Метрики центрируются по вертикали относительно круга (заголовок блока сверху). */
+.readVol .ruler {
+  margin-block: auto;
 }
-.tile6 {
-  grid-column: span 6;
-}
-.tileEyebrow {
+.lbl {
+  display: block;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted-2);
-}
-/* Фоновая фигура плитки: декоративный акцент, торчит из угла. */
-.tileArt {
-  position: absolute;
-  pointer-events: none;
-}
-.tileArt svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.tileArtTree {
-  right: -24px;
-  bottom: -18px;
-  width: 118px;
-  opacity: 0.22;
-}
-.tileArtSpiral {
-  right: -26px;
-  bottom: -26px;
-  width: 124px;
-  opacity: 0.26;
-}
-.tileArtHilbert {
-  right: -14px;
-  bottom: -14px;
-  width: 108px;
-  opacity: 0.3;
-}
-.tileBig {
-  font-size: clamp(32px, 3.2vw, 50px);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  margin-top: 10px;
-  color: var(--green);
-  font-variant-numeric: tabular-nums;
-}
-.tileBigSign {
-  font-size: 0.62em;
-  margin-left: 1px;
-}
-/* Готовность — графитовая, чтобы отличаться от зелёного числа дней. */
-.tile:nth-child(3) .tileBig {
-  color: var(--graphite);
-}
-.tileSub {
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 2px;
-}
-.tileClock {
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 8px;
-  font-variant-numeric: tabular-nums;
+  margin-bottom: 12px;
 }
 
-/* Целевой балл: сетка 2×2. Столбик из четырёх кнопок делал плитку самой
-   высокой в ряду и выпихивал линейку под фолд; 2×2 держит верхний ряд низким,
-   и все четыре плитки помещаются в один экран. */
-.scores {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-top: 10px;
+/* ── Целевой балл: ось с точками ── */
+.axis {
   position: relative;
-}
-.score {
   width: 100%;
-  text-align: center;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--white);
+  padding-top: 2px;
+}
+.axisLine {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  background: #e4e7e3;
+  border-radius: 2px;
+}
+.axisFill {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  height: 2px;
+  background: var(--green);
+  border-radius: 2px;
+  transition: width 0.22s ease;
+}
+.axisStops {
+  position: relative;
+  height: 44px;
+}
+/* Четыре точки: крайние прижаты к краям блока, средние — на равных третях. */
+.stop {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
   font-family: inherit;
-  font-size: 15px;
+}
+.stop:nth-child(1) {
+  left: 0;
+  align-items: flex-start;
+}
+.stop:nth-child(2) {
+  left: calc(6px + (100% - 12px) / 3);
+  transform: translateX(-50%);
+}
+.stop:nth-child(3) {
+  left: calc(6px + (100% - 12px) * 2 / 3);
+  transform: translateX(-50%);
+}
+.stop:nth-child(4) {
+  left: 100%;
+  transform: translateX(-100%);
+  align-items: flex-end;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: inset 0 0 0 2px var(--muted-2);
+  transition:
+    box-shadow 0.18s,
+    background 0.18s,
+    transform 0.18s;
+}
+.val {
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--muted);
-  cursor: pointer;
   font-variant-numeric: tabular-nums;
-  transition:
-    border-color 0.16s,
-    color 0.16s,
-    background 0.16s;
+  transition: color 0.18s;
 }
-.score:hover {
-  border-color: var(--green);
+.stop:hover .dot {
+  box-shadow: inset 0 0 0 2px var(--green);
+}
+.stop:hover .val {
   color: var(--green);
 }
-.scoreOn {
+.stopOn .dot {
   background: var(--green);
-  border-color: var(--green);
-  color: var(--white);
+  box-shadow: none;
+  transform: scale(1.3);
 }
-.scoreOn:hover {
-  color: var(--white);
+.stopOn .val {
+  color: var(--graphite);
+  font-weight: 700;
+}
+.stop:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ── Готовность: кольцо из 100 палочек, процент в центре ── */
+.ring {
+  position: relative;
+  width: clamp(170px, 22vw, 210px);
+  aspect-ratio: 1 / 1;
+}
+.ringArt {
+  position: absolute;
+  inset: 0;
+}
+.ringArt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ringCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.ringNum {
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+.ringPc {
+  font-size: 0.46em;
+  color: var(--muted);
+  font-weight: 600;
+  margin-left: 2px;
+}
+.ringNote {
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--muted);
 }
 
 /* ── Линейка объёма ──────────────────────────────────────────────── */
@@ -342,26 +368,17 @@
 }
 
 /* ─────────────────────────── Адаптив ─────────────────────────── */
-@media (max-width: 900px) {
-  .hero {
-    padding: clamp(24px, 6vw, 44px) 0 clamp(8px, 3vw, 20px);
+@media (max-width: 720px) {
+  /* На узком экране кольцо и линейка встают друг под другом. */
+  .readRow {
+    grid-template-columns: 1fr;
+    gap: 26px;
   }
-  .bento {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .tile2,
-  .tile6 {
-    grid-column: span 2;
+  .ring {
+    margin: 0 auto;
   }
 }
 @media (max-width: 560px) {
-  .bento {
-    grid-template-columns: 1fr;
-  }
-  .tile2,
-  .tile6 {
-    grid-column: span 1;
-  }
   /* 49 засечек в строку на телефоне становятся частоколом: метка уходит
      наверх, прямая получает всю ширину. */
   .metric {
@@ -384,7 +401,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .score {
+  .axisFill,
+  .dot,
+  .val {
     transition: none;
   }
 }

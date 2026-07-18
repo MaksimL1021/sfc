@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import {
   DEFAULT_SCORE,
   doneTotals,
-  EXAM_AT,
   krDz,
   routeNumbers,
   routeTotals,
@@ -15,7 +14,7 @@ import {
   type Score,
 } from '@/lib/plan-data';
 
-import { HilbertArt, SpiralArt, TreeArt } from './PlanArt';
+import { ReadinessGauge } from './PlanArt';
 import styles from './PlanScreen.module.css';
 
 /**
@@ -31,14 +30,14 @@ const RULER_MAX = (() => {
 })();
 
 /**
- * Course-interior «План» — стартовый экран флагманского курса. Хиро собран как
- * «Бенто»: три плитки (целевой балл / до экзамена / готовность) и плитка «Объём»
- * с линейкой во всю ширину. У каждой плитки своя фоновая фигура из PlanArt.
+ * Course-interior «План» — стартовый экран флагманского курса. Хиро открытой
+ * композицией, без карточек: сверху во всю ширину тумблер целевого балла (ось),
+ * снизу слева кольцо готовности (100 палочек, процент в центре), справа линейка
+ * объёма.
  *
  * Владеет двумя кусками пер-юзер-состояния, оба в localStorage: целевой балл и
- * множество пройденных номеров (галочки маршрута ниже хиро). Всё на хиро
- * считается из них живьём: линейка объёма, готовность, а также таймер до
- * экзамена. Мок-данные в lib/plan-data.
+ * множество пройденных номеров (галочки маршрута ниже хиро). Готовность и линейка
+ * считаются из них живьём. Мок-данные в lib/plan-data.
  */
 export function PlanScreen({ courseId }: { courseId: string }) {
   const scoreKey = `sfc:plan:${courseId}:score`;
@@ -89,7 +88,6 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   const you = doneTotals(score, done);
   const route = new Set(routeNumbers(score));
   const soft = SOFT[score];
-  const scoreIndex = SCORES.findIndex((o) => o.value === score);
 
   const recTotal = rec.num + rec.kr + rec.dz + rec.py;
   const youTotal = you.num + you.kr + you.dz + you.py;
@@ -104,61 +102,41 @@ export function PlanScreen({ courseId }: { courseId: string }) {
 
   return (
     <div className={styles.page}>
-      {/* ───────── Хиро: бенто ───────── */}
+      {/* ───────── Хиро ───────── */}
       <section className={styles.hero} aria-label="План курса">
         <div className={`container ${styles.heroInner}`}>
-          <span className={styles.eyebrow}>Курс под ключ, ЕГЭ информатика</span>
+          {/* Целевой балл — тумблер-ось во всю ширину */}
+          <div>
+            <span className={styles.lbl}>Целевой балл</span>
+            <ScoreAxis value={score} onPick={pickScore} />
+          </div>
 
-          <div className={styles.bento}>
-            {/* Целевой балл */}
-            <section className={`${styles.tile} ${styles.tile2}`} aria-label="Целевой балл">
-              <span className={styles.tileEyebrow}>Целевой балл</span>
-              <div className={`${styles.tileArt} ${styles.tileArtTree}`}>
-                <TreeArt pick={scoreIndex < 0 ? 0 : scoreIndex} />
+          {/* Снизу: слева кольцо готовности, справа линейка объёма */}
+          <div className={styles.readRow}>
+            <div className={styles.readReady}>
+              <span className={styles.lbl}>Готовность</span>
+              <div className={styles.ring}>
+                <div className={styles.ringArt}>
+                  <ReadinessGauge pct={pct} />
+                </div>
+                <div className={styles.ringCenter} aria-live="polite">
+                  <span className={styles.ringNum}>
+                    {pct}
+                    <span className={styles.ringPc}>%</span>
+                  </span>
+                  <span className={styles.ringNote}>на {score}+</span>
+                </div>
               </div>
-              <div className={styles.scores} role="group" aria-label="Целевой балл">
-                {SCORES.map((o) => (
-                  <button
-                    key={o.value}
-                    type="button"
-                    className={`${styles.score}${o.value === score ? ` ${styles.scoreOn}` : ''}`}
-                    aria-pressed={o.value === score}
-                    onClick={() => pickScore(o.value)}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </section>
+            </div>
 
-            {/* До экзамена */}
-            <section className={`${styles.tile} ${styles.tile2}`} aria-label="До экзамена">
-              <span className={styles.tileEyebrow}>До экзамена</span>
-              <Countdown />
-            </section>
-
-            {/* Готовность */}
-            <section className={`${styles.tile} ${styles.tile2}`} aria-label="Готовность">
-              <span className={styles.tileEyebrow}>Готовность</span>
-              <div className={`${styles.tileArt} ${styles.tileArtHilbert}`}>
-                <HilbertArt ratio={pct / 100} />
-              </div>
-              <div className={styles.tileBig} aria-live="polite">
-                {pct}
-                <span className={styles.tileBigSign}>%</span>
-              </div>
-              <div className={styles.tileSub}>на {score}+</div>
-            </section>
-
-            {/* Объём маршрута — линейка во всю ширину */}
-            <section className={`${styles.tile} ${styles.tile6}`} aria-label="Объём маршрута">
-              <span className={styles.tileEyebrow}>Объём маршрута</span>
+            <div className={styles.readVol}>
+              <span className={styles.lbl}>Объём маршрута</span>
               <div className={styles.ruler} aria-live="polite" aria-busy={!ready}>
                 {figures.map((f) => (
                   <Metric key={f.label} label={f.label} you={f.you} rec={f.rec} max={RULER_MAX} />
                 ))}
               </div>
-            </section>
+            </div>
           </div>
         </div>
       </section>
@@ -195,6 +173,44 @@ export function PlanScreen({ courseId }: { courseId: string }) {
             работ.
           </p>
         </section>
+      </div>
+    </div>
+  );
+}
+
+/* Целевой балл как ось: тонкая прямая с точками (65..95). Активная точка горит,
+ * заливка тянется до неё. Крайние точки прижаты к краям блока — по ширине ось
+ * совпадает с линейкой объёма ниже. */
+function ScoreAxis({ value, onPick }: { value: Score; onPick: (s: Score) => void }) {
+  const last = SCORES.length - 1;
+  const idx = Math.max(
+    0,
+    SCORES.findIndex((o) => o.value === value),
+  );
+  return (
+    <div className={styles.axis} role="group" aria-label="Целевой балл">
+      <div className={styles.axisLine} aria-hidden="true" />
+      <div
+        className={styles.axisFill}
+        aria-hidden="true"
+        style={{ width: `calc((100% - 12px) * ${idx} / ${last})` }}
+      />
+      <div className={styles.axisStops}>
+        {SCORES.map((o) => {
+          const on = o.value === value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              className={`${styles.stop}${on ? ` ${styles.stopOn}` : ''}`}
+              aria-pressed={on}
+              onClick={() => onPick(o.value)}
+            >
+              <span className={styles.dot} aria-hidden="true" />
+              <span className={styles.val}>{o.label}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -260,64 +276,6 @@ function Metric({
         </span>
       </span>
     </div>
-  );
-}
-
-/* Русское склонение по числу: 1 день, 2-4 дня, 5-20 дней. Учитывает «-надцать»
- * (11-14 → дней) и старшие разряды (21 день, 22 дня, 25 дней). */
-function plural(n: number, one: string, few: string, many: string): string {
-  const mod100 = n % 100;
-  const mod10 = n % 10;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
-}
-
-/* Плитка «До экзамена»: крупное число дней + спираль года на фоне + строка
- * ч:мин:сек. Значение считается только на клиенте (после mount), чтобы не
- * разошлась гидрация; до этого показываем прочерк и статичную спираль. */
-function Countdown() {
-  const [now, setNow] = useState<number | null>(null);
-
-  useEffect(() => {
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  const target = new Date(EXAM_AT).getTime();
-  const diff = now === null ? null : Math.max(0, target - now);
-  const pad = (x: number) => String(x).padStart(2, '0');
-
-  let dv = 0;
-  let clock = '—';
-  if (diff !== null) {
-    const t = Math.floor(diff / 1000);
-    dv = Math.floor(t / 86400);
-    clock = `${pad(Math.floor((t % 86400) / 3600))}:${pad(Math.floor((t % 3600) / 60))}:${pad(
-      t % 60,
-    )}`;
-  }
-  // Доля пройденного года для спирали (365 дней до экзамена = внешний край).
-  const elapsed = now === null ? 0 : Math.max(0, Math.min(1, (365 - dv) / 365));
-
-  return (
-    <>
-      <div className={`${styles.tileArt} ${styles.tileArtSpiral}`}>
-        <SpiralArt elapsed={elapsed} />
-      </div>
-      <div
-        className={styles.tileBig}
-        role="timer"
-        aria-label={
-          now === null ? 'До экзамена' : `До экзамена ${dv} ${plural(dv, 'день', 'дня', 'дней')}`
-        }
-      >
-        {now === null ? '—' : dv}
-      </div>
-      <div className={styles.tileSub}>{plural(dv, 'день', 'дня', 'дней')}</div>
-      <div className={styles.tileClock}>{clock}</div>
-    </>
   );
 }
 
