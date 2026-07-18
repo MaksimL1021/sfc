@@ -178,40 +178,50 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   );
 }
 
-/* Целевой балл как ось: тонкая прямая с точками (65..95). Активная точка горит,
- * заливка тянется до неё. Крайние точки прижаты к краям блока — по ширине ось
- * совпадает с линейкой объёма ниже. */
+/* Целевой балл как слайдер по оси: тонкая прямая с четырьмя точками (65..95),
+ * слева 65+, справа 95+. Тянешь/кликаешь/стрелками — бегунок встаёт на ближайшую
+ * точку. Интерактив держит нативный range (перетаскивание, клик по треку,
+ * клавиатура, скринридер); точки, заливка и бегунок — своя отрисовка. По ширине
+ * ось совпадает с линейкой объёма ниже. */
 function ScoreAxis({ value, onPick }: { value: Score; onPick: (s: Score) => void }) {
   const last = SCORES.length - 1;
   const idx = Math.max(
     0,
     SCORES.findIndex((o) => o.value === value),
   );
+  // Центр i-й точки/бегунка по ширине трека (крайние прижаты к краям).
+  const at = (i: number) => `calc(6px + (100% - 12px) * ${i} / ${last})`;
   return (
-    <div className={styles.axis} role="group" aria-label="Целевой балл">
+    <div className={styles.axis}>
       <div className={styles.axisLine} aria-hidden="true" />
       <div
         className={styles.axisFill}
         aria-hidden="true"
         style={{ width: `calc((100% - 12px) * ${idx} / ${last})` }}
       />
-      <div className={styles.axisStops}>
-        {SCORES.map((o) => {
-          const on = o.value === value;
-          return (
-            <button
-              key={o.value}
-              type="button"
-              className={`${styles.stop}${on ? ` ${styles.stopOn}` : ''}`}
-              aria-pressed={on}
-              onClick={() => onPick(o.value)}
-            >
-              <span className={styles.dot} aria-hidden="true" />
-              <span className={styles.val}>{o.label}</span>
-            </button>
-          );
-        })}
+      <div className={styles.axisStops} aria-hidden="true">
+        {SCORES.map((o) => (
+          <span
+            key={o.value}
+            className={`${styles.stop}${o.value === value ? ` ${styles.stopOn}` : ''}`}
+          >
+            <span className={styles.dot} />
+            <span className={styles.val}>{o.label}</span>
+          </span>
+        ))}
       </div>
+      <input
+        type="range"
+        className={styles.range}
+        min={0}
+        max={last}
+        step={1}
+        value={idx}
+        onChange={(e) => onPick(SCORES[Number(e.target.value)].value)}
+        aria-label="Целевой балл"
+        aria-valuetext={`${value}+`}
+      />
+      <span className={styles.thumb} aria-hidden="true" style={{ left: at(idx) }} />
     </div>
   );
 }
