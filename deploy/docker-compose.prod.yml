@@ -80,6 +80,78 @@ services:
       # Host port for the gateway's /api/users/ route (matches deploy/nginx/sfc.conf).
       - "${USER_PORT:-8081}:8000"
 
+  # Read-only catalogue (commercial fields for the cards). Its migration seeds the
+  # three courses, so /api/courses returns data — without this service the catalog
+  # renders empty.
+  course:
+    build:
+      context: ..
+      dockerfile: services/course/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # auth owns the users-table migrations; let it run first (shared DB).
+      auth:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      # Host port for the gateway's /api/courses route (matches deploy/nginx/sfc.conf).
+      - "${COURSE_PORT:-8082}:8000"
+
+  # Ownership (grants). Exposes /access/me and the internal /access/grant used by
+  # the payment flow (guarded by X-Internal-Token = INTERNAL_TOKEN from .env).
+  access:
+    build:
+      context: ..
+      dockerfile: services/access/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      # Host port for the gateway's /api/access route (matches deploy/nginx/sfc.conf).
+      - "${ACCESS_PORT:-8083}:8000"
+
+  # Purchases + history (mock payment). Orchestrates course (price) and access
+  # (grant) over the docker network; INTERNAL_TOKEN for the internal grant call.
+  payment:
+    build:
+      context: ..
+      dockerfile: services/payment/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ROOT_PATH: /api
+      # Sibling services the purchase flow calls by compose service name.
+      COURSE_URL: http://course:8000
+      ACCESS_URL: http://access:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      course:
+        condition: service_started
+      access:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      # Host port for the gateway's /api/payments route (matches deploy/nginx/sfc.conf).
+      - "${PAYMENT_PORT:-8084}:8000"
+
   notification:
     build:
       context: ..
