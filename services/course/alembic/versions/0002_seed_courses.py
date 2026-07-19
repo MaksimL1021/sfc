@@ -21,7 +21,7 @@ down_revision: str | None = "0001"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-_CLOSES_AT = date(2027, 6, 20)
+_CLOSES_AT = date(2027, 7, 15)
 
 _COURSES = [
     {
