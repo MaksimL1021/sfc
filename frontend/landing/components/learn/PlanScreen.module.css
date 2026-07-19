@@ -132,8 +132,17 @@
   background: transparent;
   -webkit-appearance: none;
   appearance: none;
-  cursor: pointer;
+  cursor: grab;
   z-index: 4;
+}
+.range:active {
+  cursor: grabbing;
+}
+/* Во время перетаскивания бегунок и заливка едут за пальцем без анимации;
+   плавный «доводчик» включается только на прилипании к точке (когда отпустил). */
+.dragging .thumb,
+.dragging .axisFill {
+  transition: none;
 }
 .range::-webkit-slider-runnable-track {
   background: transparent;
