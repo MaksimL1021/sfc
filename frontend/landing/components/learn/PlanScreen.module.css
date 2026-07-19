@@ -74,7 +74,8 @@
   position: relative;
   height: 44px;
 }
-/* Четыре точки: крайние прижаты к краям блока, средние — на равных третях. */
+/* Четыре точки-маркера: крайние прижаты к краям блока, средние — на равных
+   третях. Сам выбор — слайдером поверх (.range/.thumb ниже). */
 .stop {
   position: absolute;
   top: 0;
@@ -82,11 +83,6 @@
   flex-direction: column;
   align-items: center;
   gap: 11px;
-  border: 0;
-  background: none;
-  padding: 0;
-  cursor: pointer;
-  font-family: inherit;
 }
 .stop:nth-child(1) {
   left: 0;
@@ -111,10 +107,6 @@
   border-radius: 50%;
   background: var(--white);
   box-shadow: inset 0 0 0 2px var(--muted-2);
-  transition:
-    box-shadow 0.18s,
-    background 0.18s,
-    transform 0.18s;
 }
 .val {
   font-size: 14.5px;
@@ -123,25 +115,76 @@
   font-variant-numeric: tabular-nums;
   transition: color 0.18s;
 }
-.stop:hover .dot {
-  box-shadow: inset 0 0 0 2px var(--green);
-}
-.stop:hover .val {
-  color: var(--green);
-}
-.stopOn .dot {
-  background: var(--green);
-  box-shadow: none;
-  transform: scale(1.3);
-}
 .stopOn .val {
   color: var(--graphite);
   font-weight: 700;
 }
-.stop:focus-visible {
+
+/* Слайдер: нативный range сверху (перетаскивание/клик по треку/клавиатура),
+   полностью прозрачный. Видимый бегунок — .thumb, стоит на активной точке. */
+.range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: grab;
+  z-index: 4;
+}
+.range:active {
+  cursor: grabbing;
+}
+/* Во время перетаскивания бегунок и заливка едут за пальцем без анимации;
+   плавный «доводчик» включается только на прилипании к точке (когда отпустил). */
+.dragging .thumb,
+.dragging .axisFill {
+  transition: none;
+}
+.range::-webkit-slider-runnable-track {
+  background: transparent;
+  border: 0;
+}
+.range::-moz-range-track {
+  background: transparent;
+  border: 0;
+}
+/* Нативный бегунок прозрачный и узкий (12px) — value отображается через .thumb;
+   ширина 12px даёт точное соответствие позиций value и наших точек. */
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  border: 0;
+}
+.range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  border: 0;
+}
+.thumb {
+  position: absolute;
+  top: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 3px solid var(--white);
+  box-shadow: 0 1px 5px rgba(24, 35, 29, 0.28);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+  transition: left 0.15s ease;
+}
+.range:focus-visible ~ .thumb {
   outline: 2px solid var(--green);
   outline-offset: 3px;
-  border-radius: 6px;
 }
 
 /* ── Готовность: кольцо из 100 палочек, процент в центре ── */
@@ -402,7 +445,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .axisFill,
-  .dot,
+  .thumb,
   .val {
     transition: none;
   }

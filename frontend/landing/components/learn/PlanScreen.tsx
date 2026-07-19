@@ -178,40 +178,86 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   );
 }
 
-/* Целевой балл как ось: тонкая прямая с точками (65..95). Активная точка горит,
- * заливка тянется до неё. Крайние точки прижаты к краям блока — по ширине ось
- * совпадает с линейкой объёма ниже. */
+/* Целевой балл как ползунок по оси: тонкая прямая с четырьмя точками (65..95),
+ * слева 65+, справа 95+. Тянешь — бегунок едет НЕПРЕРЫВНО за пальцем (range со
+ * мелким шагом), отпустил — прилипает к ближайшей точке; балл вживую = ближайшая
+ * точка. Клик по треку ставит бегунок под курсор, стрелки/Home/End двигают по
+ * точкам. По ширине ось совпадает с линейкой объёма ниже. */
 function ScoreAxis({ value, onPick }: { value: Score; onPick: (s: Score) => void }) {
   const last = SCORES.length - 1;
-  const idx = Math.max(
+  const valueIdx = Math.max(
     0,
     SCORES.findIndex((o) => o.value === value),
   );
+  // pos — непрерывная позиция бегунка (0..last). Пока не тянем, держим её ровно
+  // на выбранной точке (в т.ч. после загрузки сохранённого балла и после
+  // «прилипания» на отпускании).
+  const [pos, setPos] = useState(valueIdx);
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    if (!dragging) setPos(valueIdx);
+  }, [valueIdx, dragging]);
+
+  const nearest = Math.round(pos);
+  const commit = (i: number) => {
+    if (SCORES[i].value !== value) onPick(SCORES[i].value);
+  };
+
   return (
-    <div className={styles.axis} role="group" aria-label="Целевой балл">
+    <div className={`${styles.axis}${dragging ? ` ${styles.dragging}` : ''}`}>
       <div className={styles.axisLine} aria-hidden="true" />
       <div
         className={styles.axisFill}
         aria-hidden="true"
-        style={{ width: `calc((100% - 12px) * ${idx} / ${last})` }}
+        style={{ width: `calc((100% - 12px) * ${pos} / ${last})` }}
       />
-      <div className={styles.axisStops}>
-        {SCORES.map((o) => {
-          const on = o.value === value;
-          return (
-            <button
-              key={o.value}
-              type="button"
-              className={`${styles.stop}${on ? ` ${styles.stopOn}` : ''}`}
-              aria-pressed={on}
-              onClick={() => onPick(o.value)}
-            >
-              <span className={styles.dot} aria-hidden="true" />
-              <span className={styles.val}>{o.label}</span>
-            </button>
-          );
-        })}
+      <div className={styles.axisStops} aria-hidden="true">
+        {SCORES.map((o, i) => (
+          <span
+            key={o.value}
+            className={`${styles.stop}${i === nearest ? ` ${styles.stopOn}` : ''}`}
+          >
+            <span className={styles.dot} />
+            <span className={styles.val}>{o.label}</span>
+          </span>
+        ))}
       </div>
+      <input
+        type="range"
+        className={styles.range}
+        min={0}
+        max={last}
+        step={0.001}
+        value={pos}
+        onChange={(e) => {
+          const v = Number(e.target.value);
+          setDragging(true);
+          setPos(v);
+          commit(Math.round(v));
+        }}
+        onPointerUp={() => setDragging(false)}
+        onPointerCancel={() => setDragging(false)}
+        onBlur={() => setDragging(false)}
+        onKeyDown={(e) => {
+          const cur = Math.round(pos);
+          let next = cur;
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = Math.max(0, cur - 1);
+          else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = Math.min(last, cur + 1);
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = last;
+          else return;
+          e.preventDefault();
+          setDragging(false);
+          commit(next);
+        }}
+        aria-label="Целевой балл"
+        aria-valuetext={`${SCORES[nearest].value}+`}
+      />
+      <span
+        className={styles.thumb}
+        aria-hidden="true"
+        style={{ left: `calc(6px + (100% - 12px) * ${pos} / ${last})` }}
+      />
     </div>
   );
 }
