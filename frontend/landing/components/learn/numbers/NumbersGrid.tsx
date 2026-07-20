@@ -13,8 +13,8 @@ import styles from './NumbersGrid.module.css';
  * номеров»). 27 номеров ЕГЭ, где 19–21 схлопнуты в одну карточку → 25 карточек.
  * Слитная сетка прямоугольников (общие 1px линии, без промежутков): сверху номер
  * слева и тематический рисунок под номер справа, ниже тема, снизу во всю ширину
- * статистика по граням (КР/ДЗ/Повт/NEW, задачи solved/total столбиками, цифры
- * сбоку от столбика). Карточка — только переход внутрь номера. Пустые ячейки
+ * статистика по граням (КР/ДЗ/Повт/NEW строками: полоса заполнения + счётчик
+ * solved/total справа). Карточка — только переход внутрь номера. Пустые ячейки
  * добивают последний ряд, чтобы прямоугольник оставался ровным на любой ширине.
  */
 
@@ -83,17 +83,15 @@ export function NumbersGrid({ courseId }: { courseId: string }) {
               <div className={styles.stats}>
                 {cardFaceStats(card.id).map((f) => (
                   <span key={f.key} className={styles.stat}>
-                    <span className={styles.bar}>
+                    <span className={styles.statLabel}>{f.short}</span>
+                    <span className={styles.track}>
                       <span
-                        className={styles.barFill}
-                        style={{ height: `${progressPct(f.solved, f.total)}%` }}
+                        className={styles.trackFill}
+                        style={{ width: `${progressPct(f.solved, f.total)}%` }}
                       />
                     </span>
-                    <span className={styles.statText}>
-                      <span className={styles.statLabel}>{f.short}</span>
-                      <span className={styles.statVal}>
-                        {f.solved}/{f.total}
-                      </span>
+                    <span className={styles.statVal}>
+                      {f.solved}/{f.total}
                     </span>
                   </span>
                 ))}
