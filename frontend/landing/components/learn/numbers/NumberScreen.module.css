@@ -1,5 +1,6 @@
 /* Ресет UA-хрома для «голых» кнопок (в globals.css общего ресета фона нет). */
-.work,
+.cardBody,
+.check,
 .back,
 .tcItem,
 .carBtn {
@@ -12,133 +13,206 @@
   color: inherit;
 }
 
-/* ── Таблица номера (референс ШАД) ────────────────────────────────────────── */
-/* Таблица тянется до низа страницы. height (не min-height!) — иначе height:100%
-   внутри не резолвится и таблица не растягивается. */
+/* ── Сетка заданий: единый зелёный акцент, компактные карточки ───────────────── */
+/* Серый борд обёртывает сетку по содержимому. Карточки — естественной высоты (не
+   растягиваются), с воздухом между собой. Единый акцент — var(--green); не начатые
+   работы — нейтральный серый (.cardZero → --bar). */
 .page {
   height: calc(100dvh - 75px);
   display: flex;
   flex-direction: column;
-  padding-top: clamp(24px, 3vw, 44px);
+  padding-top: clamp(20px, 3vw, 40px);
 }
 .wrap {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   max-width: 1400px;
   width: 100%;
   margin: 0 auto;
-  padding-inline: clamp(16px, 3vw, 40px);
+  /* нижний padding — «немного пространства» между бордом и низом экрана */
+  padding: 0 clamp(16px, 3vw, 40px) clamp(18px, 2.4vw, 32px);
+}
+
+/* Серый борд тянется до низа экрана; карточки остаются компактными сверху. */
+.board {
+  flex: 1;
+  min-height: 0;
+  background: var(--highlight);
+  border-radius: 16px;
+  padding: 26px;
   overflow: auto;
 }
-.table {
+.grid {
   height: 100%;
+  min-width: 720px;
+  display: grid;
+  grid-template-columns: 44px repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.col,
+.numCol {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/* Карточки стоят компактно сверху, с отступом между собой. */
+.cards {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Шапка колонки: иконка (брендовый зелёный) + подпись. В колонке номера — пустая,
+   чтобы выровнять квадрат под шапки граней. */
+.colHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+}
+.colIcon {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  color: var(--green);
+}
+.colIcon svg {
   width: 100%;
-  min-width: 900px;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-.table tbody tr {
   height: 100%;
 }
-
-/* Шапка таблицы — серая полоса с колонками-гранями. */
-.table thead th {
-  background: var(--highlight);
-  color: var(--graphite);
-  font-size: clamp(16px, 1.2vw, 20px);
+.colTitle {
+  font-size: 13px;
   font-weight: 500;
-  line-height: 1.35;
-  text-align: left;
-  vertical-align: top;
-  padding: 18px 22px;
-}
-.thNum {
-  width: 108px;
+  color: var(--muted-3);
 }
 
-/* Вертикальные разделители колонок + боковые края таблицы + линия под шапкой. */
-.table th + th,
-.table td + td {
-  border-left: 1px solid var(--border);
-}
-.table th:first-child,
-.table td:first-child {
-  border-left: 1px solid var(--border);
-}
-.table th:last-child,
-.table td:last-child {
-  border-right: 1px solid var(--border);
-}
-.table tbody td {
-  vertical-align: top;
-  padding: 22px;
-  border-top: 1px solid var(--border);
-  background: var(--white);
-}
-
-/* Левая ячейка — крупный номер. */
+/* Колонка номера — скруглённый серый квадрат. flex: none — не растягивается. */
 .numCell {
-  font-size: clamp(44px, 5vw, 64px);
+  flex: none;
+  min-width: 36px;
+  height: 36px;
+  padding-inline: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--border-soft);
+  font-size: 20px;
   font-weight: 500;
-  line-height: 1;
   color: var(--graphite);
-  padding-top: 34px !important;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-/* Список работ в ячейке грани. */
-.works {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* Статусная карточка: состояние читается фоном (готово = зелёная заливка,
+   не начато = пунктир) и полосой-акцентом слева. Без текстового статуса. */
+.card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  min-height: 90px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.cardDone {
+  background: var(--green-tint);
+  border-color: transparent;
+}
+.card:hover {
+  border-color: var(--green);
+  box-shadow: var(--shadow-soft);
+}
+/* Акцент-полоса слева: серая по умолчанию, зелёная когда стоит галочка. */
+.bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--border-soft);
+}
+.cardDone .bar {
+  background: var(--green);
+}
+/* Кликабельное тело открывает разбор. Метка грани сверху, название темы ниже. */
+.cardBody {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-.work {
+  justify-content: center;
+  gap: 5px;
   width: 100%;
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 12px 0;
-  border-radius: 10px;
+  padding: 16px 20px 16px 24px;
+  text-align: left;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+.cardTitle {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.25;
   color: var(--graphite);
+  padding-right: 26px;
+}
+/* Отметка «пройдено» (КР/NEW) справа по центру — скруглённый квадрат, как чекбоксы
+   на сайте (см. AnnouncementsScreen .readBox). Клик НЕ открывает разбор. */
+.check {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  z-index: 1;
+  width: 25px;
+  height: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  border: 1.5px solid var(--border-input);
+  background: var(--white);
+  color: transparent;
   transition:
+    border-color 0.16s,
     background 0.16s,
     color 0.16s;
 }
-.work:hover {
-  background: var(--highlight);
-}
-.workBadge {
-  font-size: 21px;
-  font-weight: 500;
-  color: var(--graphite);
-  font-variant-numeric: tabular-nums;
-}
-/* Счётчик + галочка — отдельной центрированной строкой ПОД бейджем, чтобы сам бейдж
-   стоял ровно по центру столбца и ничем не смещался. */
-.workRight {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.workMeta {
-  font-size: 16px;
-  color: var(--muted-2);
-  font-variant-numeric: tabular-nums;
-}
-.workDone {
-  flex: none;
-  width: 18px;
-  height: 18px;
+.check svg {
+  width: 21px;
+  height: 21px;
   fill: none;
-  stroke: var(--muted-2);
-  stroke-width: 1.6;
+  stroke: currentColor;
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.check:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.checkOn {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--white);
+}
+
+/* Пустая грань. */
 .empty {
+  margin: 0;
+  padding: 14px 6px;
   font-size: 13px;
   color: var(--muted-2);
 }
