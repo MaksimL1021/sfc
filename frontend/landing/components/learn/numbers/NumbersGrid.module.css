@@ -114,6 +114,12 @@
   border-radius: 50px;
   background: var(--highlight);
   overflow: hidden;
+  transition: background 0.18s;
+}
+/* На ховере фон карточки зелёный (--green-tint) и почти совпадает с --highlight —
+   чтобы полоски не сливались, пустую часть трека делаем белой. */
+.cell:hover .track {
+  background: var(--white);
 }
 .trackFill {
   display: block;
