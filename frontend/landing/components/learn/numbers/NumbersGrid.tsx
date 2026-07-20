@@ -1,6 +1,4 @@
-'use client';
-
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import Link from 'next/link';
 
 import { CARDS, cardFaceStats, progressPct } from '@/lib/numbers-data';
@@ -10,12 +8,11 @@ import styles from './NumbersGrid.module.css';
 
 /**
  * Сетка номеров — стартовый экран раздела «Номера» (Confluence «Под ключ · Сетка
- * номеров»). 27 номеров ЕГЭ, где 19–21 схлопнуты в одну карточку → 25 карточек.
- * Слитная сетка прямоугольников (общие 1px линии, без промежутков): сверху номер
- * слева и тематический рисунок под номер справа, ниже тема, снизу во всю ширину
- * статистика по граням (КР/ДЗ/Повт/NEW строками: полоса заполнения + счётчик
- * solved/total справа). Карточка — только переход внутрь номера. Пустые ячейки
- * добивают последний ряд, чтобы прямоугольник оставался ровным на любой ширине.
+ * номеров»). 27 номеров ЕГЭ, где 19–21 схлопнуты в одну карточку → 25 карточек,
+ * по 4 в ряд с небольшим зазором. Карточка-прямоугольник: сверху номер слева и
+ * тематический рисунок под номер справа, ниже тема, снизу во всю ширину статистика
+ * по граням (КР/Повт/ДЗ/NEW строками: полоса заполнения + счётчик работ solved/total
+ * справа). Карточка — только переход внутрь номера, контента сама не раскрывает.
  */
 
 /** № как маленький префикс + крупная цифра; для 19–21 ведущая «19» крупно, «–21» хвостом. */
@@ -40,30 +37,10 @@ function renderNumber(label: string): ReactNode {
 }
 
 export function NumbersGrid({ courseId }: { courseId: string }) {
-  const gridRef = useRef<HTMLElement | null>(null);
-  const [cols, setCols] = useState(5);
-
-  // Сколько колонок сейчас (зависит от ширины) — чтобы добить последний ряд пустыми
-  // ячейками и не оставить «дырку» в слитной сетке.
-  useEffect(() => {
-    const el = gridRef.current;
-    if (!el) return;
-    const update = () => {
-      const n = getComputedStyle(el).gridTemplateColumns.split(' ').filter(Boolean).length;
-      setCols(n || 1);
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const fillers = (cols - (CARDS.length % cols)) % cols;
-
   return (
     <div className={styles.page}>
       <div className="container">
-        <nav ref={gridRef} className={styles.grid} aria-label="Сетка номеров">
+        <nav className={styles.grid} aria-label="Сетка номеров">
           {CARDS.map((card) => (
             <Link
               key={card.id}
@@ -97,10 +74,6 @@ export function NumbersGrid({ courseId }: { courseId: string }) {
                 ))}
               </div>
             </Link>
-          ))}
-
-          {Array.from({ length: fillers }).map((_, i) => (
-            <span key={`filler-${i}`} className={styles.filler} aria-hidden="true" />
           ))}
         </nav>
       </div>

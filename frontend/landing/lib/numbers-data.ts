@@ -327,25 +327,26 @@ const GRID_FACE_SHORT: Record<Face, string> = {
 /** Порядок граней в статистике карточки: КР, ДЗ, Повт, NEW. */
 const GRID_FACE_ORDER: Face[] = ['kr', 'dz', 'repeat', 'new'];
 
-/** Грань в компактной статистике карточки: короткая метка + задачи solved/total по всей грани. */
+/** Грань в компактной статистике карточки: короткая метка + работы solved/total по грани. */
 export type CardFaceStat = { key: Face; short: string; solved: number; total: number };
 
 /**
- * Статистика по граням для карточки сетки «Номера»: по каждой грани сумма решённых
- * и всех задач (по всем её работам). Тот же mock-прогресс, что и на «теме» номера
- * (sectionWorks), просто свёрнутый до одной пары чисел на грань.
+ * Статистика по граням для карточки сетки «Номера»: по каждой грани сколько работ
+ * завершено из всех (КР1, КР2… это 1..4 работы на грань, у NEW 1..3 связки) — так
+ * счётчик всегда однозначный (не больше 9). Тот же mock-прогресс, что и на «теме»
+ * номера (sectionWorks): работа считается сделанной при status === 'done'.
  */
 export function cardFaceStats(cardId: string): CardFaceStat[] {
   const content = numberContent(cardId);
   if (!content) return [];
   return GRID_FACE_ORDER.map((f) => {
-    let solved = 0;
-    let total = 0;
-    for (const w of sectionWorks(cardId, f, blocksOf(content, f))) {
-      solved += w.solved;
-      total += w.total;
-    }
-    return { key: f, short: GRID_FACE_SHORT[f], solved, total };
+    const works = sectionWorks(cardId, f, blocksOf(content, f));
+    return {
+      key: f,
+      short: GRID_FACE_SHORT[f],
+      solved: works.filter((w) => w.status === 'done').length,
+      total: works.length,
+    };
   });
 }
 
