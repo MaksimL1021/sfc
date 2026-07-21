@@ -2,20 +2,11 @@
 
 import { useEffect, useState } from 'react';
 
-import {
-  DEFAULT_SCORE,
-  doneTotals,
-  krDz,
-  routeNumbers,
-  routeTotals,
-  SCORES,
-  SOFT,
-  STAGES,
-  type Score,
-} from '@/lib/plan-data';
+import { DEFAULT_SCORE, doneTotals, routeTotals, SCORES, type Score } from '@/lib/plan-data';
 
 import { ReadinessGauge } from './PlanArt';
 import styles from './PlanScreen.module.css';
+import { RouteVariants } from './route/RouteVariants';
 
 /**
  * Ширина одной засечки линейки считается от ЭТОГО числа, а не от максимума
@@ -26,7 +17,7 @@ import styles from './PlanScreen.module.css';
 const RULER_MAX = (() => {
   const top = SCORES[SCORES.length - 1].value;
   const t = routeTotals(top);
-  return Math.max(t.num, t.kr, t.dz, t.py);
+  return Math.max(t.num, t.kr, t.dz);
 })();
 
 /**
@@ -46,7 +37,7 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   // Первый рендер (и SSR) на дефолтах, чтобы не разошлась гидрация; сохранённые
   // значения подгружаются в эффекте сразу после mount.
   const [score, setScore] = useState<Score>(DEFAULT_SCORE);
-  const [done, setDone] = useState<Set<number>>(new Set());
+  const [done, setDone] = useState<Set<string>>(new Set());
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -54,7 +45,7 @@ export function PlanScreen({ courseId }: { courseId: string }) {
       const s = localStorage.getItem(scoreKey);
       if (s && SCORES.some((o) => o.value === s)) setScore(s as Score);
       const d = localStorage.getItem(doneKey);
-      if (d) setDone(new Set(JSON.parse(d) as number[]));
+      if (d) setDone(new Set((JSON.parse(d) as unknown[]).map(String)));
     } catch {
       /* private mode / bad JSON — fall back to defaults */
     }
@@ -70,11 +61,11 @@ export function PlanScreen({ courseId }: { courseId: string }) {
     }
   };
 
-  const toggle = (n: number) => {
+  const toggle = (id: string) => {
     setDone((prev) => {
       const next = new Set(prev);
-      if (next.has(n)) next.delete(n);
-      else next.add(n);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       try {
         localStorage.setItem(doneKey, JSON.stringify([...next]));
       } catch {
@@ -86,18 +77,15 @@ export function PlanScreen({ courseId }: { courseId: string }) {
 
   const rec = routeTotals(score);
   const you = doneTotals(score, done);
-  const route = new Set(routeNumbers(score));
-  const soft = SOFT[score];
 
-  const recTotal = rec.num + rec.kr + rec.dz + rec.py;
-  const youTotal = you.num + you.kr + you.dz + you.py;
+  const recTotal = rec.kr + rec.dz;
+  const youTotal = you.kr + you.dz;
   const pct = recTotal > 0 ? Math.round((youTotal / recTotal) * 100) : 0;
 
   const figures: { label: string; you: number; rec: number }[] = [
     { label: 'Номера', you: you.num, rec: rec.num },
     { label: 'КР', you: you.kr, rec: rec.kr },
     { label: 'ДЗ', you: you.dz, rec: rec.dz },
-    { label: 'Python', you: you.py, rec: rec.py },
   ];
 
   return (
@@ -124,7 +112,6 @@ export function PlanScreen({ courseId }: { courseId: string }) {
                     {pct}
                     <span className={styles.ringPc}>%</span>
                   </span>
-                  <span className={styles.ringNote}>на {score}+</span>
                 </div>
               </div>
             </div>
@@ -146,32 +133,8 @@ export function PlanScreen({ courseId }: { courseId: string }) {
         <section id="roadmap" className={styles.block} aria-label="Маршрут">
           <h2 className={styles.h2}>Маршрут</h2>
           <div className={styles.roadmap} aria-busy={!ready}>
-            {STAGES.map((stage) => {
-              const nums = stage.numbers.filter((n) => route.has(n));
-              if (nums.length === 0) return null;
-              return (
-                <div key={stage.title} className={styles.stage}>
-                  <div className={styles.stageTitle}>{stage.title}</div>
-                  <div className={styles.numbers}>
-                    {nums.map((n) => (
-                      <NumberItem
-                        key={n}
-                        courseId={courseId}
-                        n={n}
-                        checked={done.has(n)}
-                        onToggle={() => toggle(n)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+            <RouteVariants done={done} onToggle={toggle} />
           </div>
-          <p className={styles.note}>
-            Мягкие ориентиры под этот балл: повторения {soft.repeats}, варианты {soft.variants}. КР
-            и ДЗ не привязаны к номерам один к одному, номер это контейнер, внутри разное количество
-            работ.
-          </p>
         </section>
       </div>
     </div>
@@ -325,37 +288,3 @@ function Metric({
   );
 }
 
-function NumberItem({
-  courseId,
-  n,
-  checked,
-  onToggle,
-}: {
-  courseId: string;
-  n: number;
-  checked: boolean;
-  onToggle: () => void;
-}) {
-  const { kr, dz } = krDz(n);
-  // Грани КР/ДЗ ведут в раздел «Номера» (страница номера — отдельная задача;
-  // прямой переход на конкретную грань уточняется в спеке).
-  const numbersHref = `/learn/${courseId}/numbers`;
-  return (
-    <div className={`${styles.item}${checked ? ` ${styles.itemDone}` : ''}`}>
-      <span className={styles.itemN}>№{n}</span>
-      <div className={styles.grani}>
-        <a href={numbersHref} className={styles.gran}>
-          КР<span className={styles.granCount}>{kr}</span>
-        </a>
-        <a href={numbersHref} className={styles.gran}>
-          ДЗ<span className={styles.granCount}>{dz}</span>
-        </a>
-      </div>
-      <label className={styles.check}>
-        <input type="checkbox" checked={checked} onChange={onToggle} />
-        <span className={styles.checkBox} aria-hidden="true" />
-        <span className="sr-only">Отметить №{n} пройденным</span>
-      </label>
-    </div>
-  );
-}
