@@ -17,16 +17,20 @@
   flex-direction: column;
   min-height: clamp(244px, 19vw, 288px);
   padding: clamp(18px, 1.5vw, 24px);
+  /* Скруглённая рамка в стиле карточек курса; серая обводка --border, зелёная на hover. */
   border: 1px solid var(--border);
+  border-radius: var(--radius-course);
   background: var(--white);
   color: var(--graphite);
   transition:
     border-color 0.18s,
+    box-shadow 0.2s,
     background 0.18s;
 }
 .cell:hover {
   border-color: var(--green);
   background: var(--green-tint);
+  box-shadow: var(--shadow-soft);
 }
 
 /* Верх: номер слева, тематический рисунок справа. */

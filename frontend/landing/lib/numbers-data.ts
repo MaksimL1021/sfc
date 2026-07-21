@@ -206,6 +206,8 @@ export type WorkStatus = 'not_started' | 'in_progress' | 'done';
 export type Work = {
   id: string;
   badge: string;
+  /** Название темы работы (пока плейсхолдер из TOPIC_POOL, потом реальные из ТЗ). */
+  name: string;
   title: string;
   solved: number;
   total: number;
@@ -241,6 +243,26 @@ const WORK_TITLE: Record<Face, string> = {
   new: 'Новый тип',
   repeat: 'Повторение',
 };
+
+/** Плейсхолдер-названия тем работ (ЕГЭ информатика). Потом заменим на реальные из ТЗ. */
+const TOPIC_POOL = [
+  'Системы счисления',
+  'Кодирование информации',
+  'Логические выражения',
+  'Таблицы истинности',
+  'Анализ программ',
+  'Циклы и ветвления',
+  'Обработка массивов',
+  'Строки и символы',
+  'Рекурсивные алгоритмы',
+  'Динамическое программирование',
+  'Графы и деревья',
+  'Обход дерева',
+  'Электронные таблицы',
+  'Базы данных',
+  'Комбинаторика',
+  'Обработка файлов',
+];
 
 /** Заголовок секции работ справа. */
 export const SECTION_HEADING: Record<Face, string> = {
@@ -281,6 +303,7 @@ function sectionWorks(cardId: string, section: Face, blocks: Block[]): Work[] {
     return {
       id: b.id,
       badge: section === 'new' ? `NEW${i + 1}` : b.title,
+      name: TOPIC_POOL[Math.floor(seeded(`${cardId}:${section}:${b.id}:name`)() * TOPIC_POOL.length)],
       title: WORK_TITLE[section],
       solved,
       total,

@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { useFavorites, type FavoriteTask } from '@/lib/favorites';
 import { buildTopicTable, numberContent, type Block, type Face } from '@/lib/numbers-data';
+import { useWorksDone } from '@/lib/works-done';
 
 import { TaskCard } from './TaskCard';
 import styles from './NumberScreen.module.css';
@@ -13,12 +14,67 @@ type FavApi = { has: (id: string) => boolean; toggle: (fav: FavoriteTask) => voi
 
 const FACE_LABEL: Record<Face, string> = { kr: 'КР', dz: 'ДЗ', new: 'NEW', repeat: 'Повторение' };
 
+/* ── Иконки колонок (Tabler outline, инлайн — без внешних зависимостей) ──────── */
+const svgBase = {
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+function IconPencil() {
+  return (
+    <svg {...svgBase} aria-hidden="true">
+      <path d="M4 20h4l10.5 -10.5a2.83 2.83 0 1 0 -4 -4l-10.5 10.5v4z" />
+      <path d="M13.5 6.5l4 4" />
+    </svg>
+  );
+}
+function IconHome() {
+  return (
+    <svg {...svgBase} aria-hidden="true">
+      <path d="M5 12l-2 0l9 -9l9 9l-2 0" />
+      <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+      <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+    </svg>
+  );
+}
+function IconSparkles() {
+  return (
+    <svg {...svgBase} aria-hidden="true">
+      <path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2z" />
+      <path d="M16 6a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2z" />
+      <path d="M9 9a3 3 0 0 1 3 3a3 3 0 0 1 3 -3a3 3 0 0 1 -3 -3a3 3 0 0 1 -3 3z" />
+    </svg>
+  );
+}
+function IconRefresh() {
+  return (
+    <svg {...svgBase} aria-hidden="true">
+      <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
+      <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
+    </svg>
+  );
+}
+
+/** Иконка колонки-грани (в брендовом зелёном). Отметку «пройдено» можно ставить на
+ *  любой работе любой грани (см. чекбокс в карточке). */
+const FACE_META: Record<Face, { icon: ReactNode }> = {
+  kr: { icon: <IconPencil /> },
+  dz: { icon: <IconHome /> },
+  new: { icon: <IconSparkles /> },
+  repeat: { icon: <IconRefresh /> },
+};
+
 /**
- * Страница номера — таблица в стиле ШАД (референс автора): левая колонка «№» с
- * номером, дальше 4 колонки-грани (Классная работа · Домашнее задание · NEW ·
- * Повторение), в ячейках — работы номера строками (КР1, ДЗ1…). Клик по работе
- * открывает разбор (видео + таймкоды + карусель задач). `initialFace`/`initialBlock`
- * (диплинк из «Избранного») открывают работу сразу. Прогресс — mock.
+ * Страница номера — «тёплая светлая тема со статусами»: кремовый борд, колонка «№»
+ * и 4 колонки-грани (Классная работа · Домашнее задание · NEW · Повторение), в каждой
+ * карточки-работы (КР1, ДЗ1…) с акцент-полосой цвета грани, прогресс-баром d/t и
+ * плашкой-статусом (готово · в процессе · не начато). Клик по карточке открывает
+ * разбор (видео + таймкоды + карусель). Кружок на КР/NEW — отметка «пройдено».
+ * `initialFace`/`initialBlock` (диплинк из «Избранного») открывают работу сразу.
+ * Данные (названия, прогресс) из buildTopicTable; прогресс — mock.
  */
 export function NumberScreen({
   courseId,
@@ -35,6 +91,7 @@ export function NumberScreen({
     initialFace && initialBlock ? { section: initialFace, id: initialBlock } : null,
   );
   const fav = useFavorites(courseId);
+  const done = useWorksDone(courseId);
 
   const table = buildTopicTable(cardId);
   const content = numberContent(cardId);
@@ -67,60 +124,74 @@ export function NumberScreen({
   return (
     <div className={styles.page}>
       <div className={styles.wrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col" className={styles.thNum}>
-                №
-              </th>
-              {table.columns.map((c) => (
-                <th key={c.key} scope="col">
-                  {c.heading}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className={styles.numCell}>{table.numberDisplay}</td>
-              {table.columns.map((c) => (
-                <td key={c.key} className={styles.cell}>
-                  {c.works.length === 0 ? (
-                    <p className={styles.empty}>Пока нет работ</p>
-                  ) : (
-                    <ul className={styles.works}>
-                      {c.works.map((w) => (
-                        <li key={w.id}>
-                          <button
-                            type="button"
-                            className={styles.work}
-                            onClick={() => setOpen({ section: c.key, id: w.id })}
+        <div className={styles.board}>
+          <div className={styles.grid}>
+            {/* Колонка номера: пустая шапка-распорка (выравнивает квадрат под шапки
+                граней) + скруглённый квадрат с номером. */}
+            <div className={styles.numCol}>
+              <div className={styles.colHead} aria-hidden="true" />
+              <div className={styles.numCell}>{table.numberDisplay}</div>
+            </div>
+
+            {table.columns.map((c) => {
+              const meta = FACE_META[c.key];
+              return (
+                <div key={c.key} className={styles.col}>
+                  <div className={styles.colHead}>
+                    <span className={styles.colIcon}>{meta.icon}</span>
+                    <span className={styles.colTitle}>{c.heading}</span>
+                  </div>
+
+                  <div className={styles.cards}>
+                    {c.works.length === 0 ? (
+                      <p className={styles.empty}>Пока нет работ</p>
+                    ) : (
+                      c.works.map((w) => {
+                        // Любой блок можно отметить «пройдено» вручную. Отметка красит
+                        // блок и полосу слева; всегда переключается.
+                        const checked = done.has(w.id);
+                        return (
+                          <div
+                            key={w.id}
+                            className={`${styles.card} ${checked ? styles.cardDone : ''}`}
                           >
-                            <span className={styles.workBadge}>{w.badge}</span>
-                            <span className={styles.workRight}>
-                              <span className={styles.workMeta}>
-                                {w.solved}/{w.total}
-                              </span>
-                              {w.status === 'done' && (
-                                <svg
-                                  className={styles.workDone}
-                                  viewBox="0 0 16 16"
-                                  aria-hidden="true"
-                                >
-                                  <path d="M3.5 8.5l3 3 6-6.5" />
-                                </svg>
-                              )}
-                            </span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
+                            <span className={styles.bar} aria-hidden="true" />
+                            <button
+                              type="button"
+                              className={styles.cardBody}
+                              onClick={() => setOpen({ section: c.key, id: w.id })}
+                            >
+                              <span className={styles.eyebrow}>{w.badge}</span>
+                              <span className={styles.cardTitle}>{w.name}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className={`${styles.check} ${checked ? styles.checkOn : ''}`}
+                              aria-pressed={checked}
+                              aria-label={
+                                checked
+                                  ? `${w.badge}: снять отметку «пройдено»`
+                                  : `${w.badge}: отметить «пройдено»`
+                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                done.toggle(w.id);
+                              }}
+                            >
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M3.5 12.5l5.5 5.5L20.5 6" />
+                              </svg>
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );
