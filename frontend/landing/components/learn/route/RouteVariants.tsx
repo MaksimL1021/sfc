@@ -209,7 +209,19 @@ function WorkRow({
         {name ? <span className={styles.workName}> · {name}</span> : null}
       </span>
       <input type="checkbox" checked={checked} onChange={() => onToggle(id)} />
-      <span className={styles.box} aria-hidden="true" />
+      <span className={styles.box} aria-hidden="true">
+        <svg className={styles.check} viewBox="0 0 24 24" fill="none">
+          <path
+            className={styles.checkPath}
+            pathLength={1}
+            d="M6 12.5 L10 16.5 L18 7.5"
+            stroke="#fff"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
     </label>
   );
 }

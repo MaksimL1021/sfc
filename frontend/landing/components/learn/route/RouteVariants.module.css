@@ -202,8 +202,20 @@
   background: var(--white);
   position: relative;
   transition:
-    border-color 0.15s,
-    background 0.15s;
+    border-color 0.18s,
+    background 0.18s;
+}
+/* Галочка — SVG во всю коробку (значит по центру), «рисуется» по stroke. */
+.check {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.checkPath {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.28s ease 0.04s;
 }
 .workOn {
   border-color: color-mix(in srgb, var(--green) 30%, transparent);
@@ -213,16 +225,13 @@
   background: var(--green);
   border-color: var(--green);
 }
-.workOn .box::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 3px;
-  width: 5px;
-  height: 10px;
-  border-right: 2px solid #fff;
-  border-bottom: 2px solid #fff;
-  transform: rotate(45deg);
+.workOn .checkPath {
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkPath {
+    transition: none;
+  }
 }
 .work:focus-within {
   outline: 2px solid var(--green);
