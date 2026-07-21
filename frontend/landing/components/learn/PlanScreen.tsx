@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { DEFAULT_SCORE, doneTotals, routeTotals, SCORES, type Score } from '@/lib/plan-data';
+import { DEFAULT_SCORE, doneTotalsAll, routeTotals, SCORES, type Score } from '@/lib/plan-data';
 
 import { ReadinessGauge } from './PlanArt';
 import styles from './PlanScreen.module.css';
@@ -17,7 +17,7 @@ import { RouteVariants } from './route/RouteVariants';
 const RULER_MAX = (() => {
   const top = SCORES[SCORES.length - 1].value;
   const t = routeTotals(top);
-  return Math.max(t.num, t.kr, t.dz);
+  return Math.max(t.num, t.kr, t.dz, t.py);
 })();
 
 /**
@@ -75,18 +75,26 @@ export function PlanScreen({ courseId }: { courseId: string }) {
     });
   };
 
+  // rec — рекомендованный объём маршрута на выбранный балл (знаменатель).
+  // you — ВСЁ выполненное по курсу, включая работы вне текущего плана (числитель),
+  // поэтому готовность считается по всем КР/ДЗ/Python и может превысить 100%.
   const rec = routeTotals(score);
-  const you = doneTotals(score, done);
+  const you = doneTotalsAll(done);
 
-  const recTotal = rec.kr + rec.dz;
-  const youTotal = you.kr + you.dz;
+  const recTotal = rec.kr + rec.dz + rec.py;
+  const youTotal = you.kr + you.dz + you.py;
   const pct = recTotal > 0 ? Math.round((youTotal / recTotal) * 100) : 0;
 
   const figures: { label: string; you: number; rec: number }[] = [
     { label: 'Номера', you: you.num, rec: rec.num },
     { label: 'КР', you: you.kr, rec: rec.kr },
     { label: 'ДЗ', you: you.dz, rec: rec.dz },
+    { label: 'Python', you: you.py, rec: rec.py },
   ];
+
+  // Ширина засечки одна на все строки. База фиксирована (RULER_MAX), но если
+  // работы сделано больше плана — расширяем ось, чтобы бонусные засечки поместились.
+  const rulerMax = Math.max(RULER_MAX, ...figures.map((f) => Math.max(f.you, f.rec)));
 
   return (
     <div className={styles.page}>
@@ -120,7 +128,7 @@ export function PlanScreen({ courseId }: { courseId: string }) {
               <span className={styles.lbl}>Объём маршрута</span>
               <div className={styles.ruler} aria-live="polite" aria-busy={!ready}>
                 {figures.map((f) => (
-                  <Metric key={f.label} label={f.label} you={f.you} rec={f.rec} max={RULER_MAX} />
+                  <Metric key={f.label} label={f.label} you={f.you} rec={f.rec} max={rulerMax} />
                 ))}
               </div>
             </div>
@@ -248,9 +256,14 @@ function Metric({
   const h = 10;
   const shortH = 6;
   const rx = 0.7;
+  // Рисуем засечки до max(you, rec): в рамках плана — сделанные полной высотой,
+  // несделанные короткие бледные; сверх плана (i >= rec) — «бонусные» засечки
+  // ярче, чтобы было видно, что сделано больше рекомендованного.
   const bars: JSX.Element[] = [];
-  for (let i = 0; i < rec; i += 1) {
+  const total = Math.max(you, rec);
+  for (let i = 0; i < total; i += 1) {
     const done = i < you;
+    const extra = i >= rec;
     bars.push(
       <rect
         key={i}
@@ -259,8 +272,8 @@ function Metric({
         width={tick}
         height={done ? h : shortH}
         rx={rx}
-        fill="#2f5a43"
-        fillOpacity={done ? 0.92 : 0.2}
+        fill={extra ? '#2f8f5a' : '#2f5a43'}
+        fillOpacity={done ? (extra ? 1 : 0.92) : 0.2}
       />,
     );
   }
@@ -278,7 +291,9 @@ function Metric({
         </svg>
       </div>
       <span className={styles.metricValue}>
-        <b>{you}</b>
+        {/* Левое число зеленеет, когда сделано не меньше, чем нужно (в т.ч. больше).
+            Правое (/rec) не трогаем. */}
+        <b className={you > 0 && you >= rec ? styles.metricValueDone : undefined}>{you}</b>
         <span className={styles.metricValueRec}>/{rec}</span>
         <span className="sr-only">
           {label}: сделано {you} из {rec}
