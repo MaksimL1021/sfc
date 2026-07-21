@@ -117,8 +117,9 @@ export function tierCount(score: Score): number {
   return blocksUpTo(score).length;
 }
 
-/** Отмечаемая единица внутри блока: конкретная КР или ДЗ. id вида «17:kr:0». */
-export type Face = 'kr' | 'dz';
+/** Отмечаемая единица внутри блока: конкретная КР, ДЗ или задача на Python.
+ * id вида «17:kr:0». Python отмечается своими галочками, независимо от КР/ДЗ. */
+export type Face = 'kr' | 'dz' | 'py';
 export function itemId(blockId: string, face: Face, index: number): string {
   return `${blockId}:${face}:${index}`;
 }
@@ -131,19 +132,29 @@ export function blockItemIds(block: RouteBlock): string[] {
   return ids;
 }
 
-/** Номер «пройден» = ВСЕ его КР и ВСЕ его ДЗ отмечены (вычисляемое, снизу вверх). */
+/** Номер «засчитан» = отмечена ХОТЯ БЫ ОДНА его КР (не обязательно все работы).
+ * По требованию автора: одна галочка КР на номере → номер сразу зачтён (зелёный
+ * кружок в маршруте, +1 к «Номерам», Python номера идёт в готовность). */
 export function isBlockDone(block: RouteBlock, done: Set<string>): boolean {
-  const ids = blockItemIds(block);
-  return ids.length > 0 && ids.every((id) => done.has(id));
+  for (let i = 0; i < block.kr; i += 1) {
+    if (done.has(itemId(block.id, 'kr', i))) return true;
+  }
+  return false;
 }
 
-/** Сколько КР/ДЗ блока отмечено. */
-export function blockChecked(block: RouteBlock, done: Set<string>): { kr: number; dz: number } {
+/** Сколько КР/ДЗ/Python блока отмечено. Каждая категория считается по своим
+ * галочкам — Python не зависит от КР и ДЗ. */
+export function blockChecked(
+  block: RouteBlock,
+  done: Set<string>,
+): { kr: number; dz: number; py: number } {
   let kr = 0;
   let dz = 0;
+  let py = 0;
   for (let i = 0; i < block.kr; i += 1) if (done.has(itemId(block.id, 'kr', i))) kr += 1;
   for (let i = 0; i < block.dz; i += 1) if (done.has(itemId(block.id, 'dz', i))) dz += 1;
-  return { kr, dz };
+  for (let i = 0; i < block.py; i += 1) if (done.has(itemId(block.id, 'py', i))) py += 1;
+  return { kr, dz, py };
 }
 
 export type PlanTotals = { num: number; kr: number; dz: number; py: number };
@@ -156,16 +167,31 @@ export function routeTotals(score: Score): PlanTotals {
   );
 }
 
-/** «У тебя»: пройденные номера (вычисляемо) + отмеченные КР/ДЗ в маршруте на балл. */
-export function doneTotals(score: Score, done: Set<string>): PlanTotals {
+/** «У тебя» по произвольному набору блоков: отмеченные КР, ДЗ и Python (каждая
+ * категория по своим галочкам), плюс засчитанные номера (≥1 КР, вычисляемо).
+ * Python независим — не реагирует на КР/ДЗ и на пройденность номера. */
+function sumDone(blocks: RouteBlock[], done: Set<string>): PlanTotals {
   const acc: PlanTotals = { num: 0, kr: 0, dz: 0, py: 0 };
-  for (const block of blocksUpTo(score)) {
+  for (const block of blocks) {
     if (isBlockDone(block, done)) acc.num += 1;
     const c = blockChecked(block, done);
     acc.kr += c.kr;
     acc.dz += c.dz;
+    acc.py += c.py; // Python — только по своим галочкам, не через КР/ДЗ/пройденность
   }
   return acc;
+}
+
+/** «У тебя» в рамках маршрута на целевой балл (для построчного сравнения с планом). */
+export function doneTotals(score: Score, done: Set<string>): PlanTotals {
+  return sumDone(blocksUpTo(score), done);
+}
+
+/** «У тебя» ПО ВСЕМУ курсу: засчитываются все выполненные КР/ДЗ (и Python
+ * пройденных номеров), даже вне маршрута на текущий балл. На этом строится
+ * готовность — поэтому она может дать больше 100% (сделал больше плана). */
+export function doneTotalsAll(done: Set<string>): PlanTotals {
+  return sumDone(allBlocks(), done);
 }
 
 /** Предварительная дата ЕГЭ (информатика), к которой считает обратный отсчёт хиро. */
