@@ -17,69 +17,111 @@
 /* Серый борд обёртывает сетку по содержимому. Карточки — естественной высоты (не
    растягиваются), с воздухом между собой. Единый акцент — var(--green); не начатые
    работы — нейтральный серый (.cardZero → --bar). */
+/* Высота страницы — по содержимому (не фиксируем 100dvh), чтобы таблица могла
+   удлиняться под число блоков, а страница скроллилась естественно (без внутреннего
+   ползунка). Равный отступ: от шапки до номера = от номера до таблицы. */
 .page {
-  height: calc(100dvh - 75px);
-  display: flex;
-  flex-direction: column;
-  padding-top: clamp(20px, 3vw, 40px);
+  padding-top: clamp(16px, 2vw, 26px);
+  padding-bottom: clamp(24px, 3vw, 48px);
 }
 .wrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
   max-width: 1400px;
   width: 100%;
   margin: 0 auto;
-  /* нижний padding — «немного пространства» между бордом и низом экрана */
-  padding: 0 clamp(16px, 3vw, 40px) clamp(18px, 2.4vw, 32px);
+  padding-inline: clamp(16px, 3vw, 40px);
 }
 
-/* Серый борд тянется до низа экрана; карточки остаются компактными сверху. */
+/* Таблица: зелёная шапка + белое тело. Борд белый с тонкой рамкой, тянется до низа
+   экрана. overflow скругляет углы зелёной шапки под border-radius. */
+/* Таблица динамическая: min-height — «стандартный» размер (как раньше на весь экран),
+   а если блоков много (напр. №24) — растёт по содержимому, чтобы вместить все.
+   flex-колонка + .grid flex:1 держат колонки/разделители на всю высоту борда. */
 .board {
-  flex: 1;
-  min-height: 0;
-  background: var(--highlight);
-  border-radius: 16px;
-  padding: 26px;
-  overflow: auto;
-}
-.grid {
-  height: 100%;
-  min-width: 720px;
-  display: grid;
-  grid-template-columns: 44px repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-.col,
-.numCol {
+  min-height: max(360px, calc(100dvh - 290px));
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  background: #f6f7f6;
+  border: 1px solid #3b423c;
+  border-radius: 16px;
+  overflow: hidden;
+}
+/* Номер вынесен в шапку .numHead; в сетке 4 грани, без столбца «№». */
+.numHead {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.5vw, 28px);
+  padding: 0 4px;
+  margin-bottom: clamp(16px, 2vw, 26px);
+}
+.huge {
+  font-size: clamp(64px, 10vw, 128px);
+  font-weight: 500;
+  line-height: 0.82;
+  letter-spacing: -0.04em;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.numMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   min-width: 0;
 }
-/* Карточки стоят компактно сверху, с отступом между собой. */
+.numEye {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+.numTopic {
+  font-size: clamp(19px, 2.2vw, 30px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+}
+
+.grid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* Вертикальные разделители между гранями — только в белом теле (не в зелёной шапке).
+   Тёмный графит: заметный, но мягче чёрного. */
+.col + .col > .cards {
+  border-left: 1px solid #3b423c;
+}
+/* Белое тело грани. Левый край карточки = левый край иконки шапки (18px),
+   у́же за счёт правого отступа. */
 .cards {
   flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 20px;
+  padding: 18px 40px 18px 18px;
 }
 
-/* Шапка колонки: иконка (брендовый зелёный) + подпись. В колонке номера — пустая,
-   чтобы выровнять квадрат под шапки граней. */
+/* Зелёная шапка грани: иконка + подпись белым. Тайлится в сплошную зелёную полосу. */
 .colHead {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 20px;
+  gap: 7px;
+  padding: 14px 18px;
+  background: var(--green);
 }
 .colIcon {
   display: inline-flex;
   width: 15px;
   height: 15px;
-  color: var(--green);
+  color: var(--white);
 }
 .colIcon svg {
   width: 100%;
@@ -88,25 +130,7 @@
 .colTitle {
   font-size: 13px;
   font-weight: 500;
-  color: var(--muted-3);
-}
-
-/* Колонка номера — скруглённый серый квадрат. flex: none — не растягивается. */
-.numCell {
-  flex: none;
-  min-width: 36px;
-  height: 36px;
-  padding-inline: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background: var(--border-soft);
-  font-size: 20px;
-  font-weight: 500;
-  color: var(--graphite);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  color: var(--white);
 }
 
 /* Статусная карточка: состояние читается фоном (готово = зелёная заливка,
@@ -119,6 +143,8 @@
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: 13px;
+  /* лёгкая тень, чтобы белые карточки отделялись от белого тела таблицы */
+  box-shadow: 0 1px 3px rgba(24, 35, 29, 0.06);
   transition:
     border-color 0.16s,
     box-shadow 0.16s;
@@ -131,16 +157,13 @@
   border-color: var(--green);
   box-shadow: var(--shadow-soft);
 }
-/* Акцент-полоса слева: серая по умолчанию, зелёная когда стоит галочка. */
+/* Акцент-полоса слева — всегда зелёная. */
 .bar {
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
   width: 4px;
-  background: var(--border-soft);
-}
-.cardDone .bar {
   background: var(--green);
 }
 /* Кликабельное тело открывает разбор. Метка грани сверху, название темы ниже. */
@@ -154,13 +177,6 @@
   padding: 16px 20px 16px 24px;
   text-align: left;
 }
-.eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted-2);
-}
 .cardTitle {
   font-size: 18px;
   font-weight: 500;
@@ -168,45 +184,48 @@
   color: var(--graphite);
   padding-right: 26px;
 }
-/* Отметка «пройдено» (КР/NEW) справа по центру — скруглённый квадрат, как чекбоксы
-   на сайте (см. AnnouncementsScreen .readBox). Клик НЕ открывает разбор. */
+/* Отметка «пройдено» 1:1 как галочка маршрута (RouteVariants .box/.check/.checkPath):
+   коробка 24×24 radius 7, галочка — SVG, «прорисовывается» по stroke. */
 .check {
   position: absolute;
   top: 50%;
   right: 16px;
   transform: translateY(-50%);
   z-index: 1;
-  width: 25px;
-  height: 25px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 7px;
+  width: 24px;
+  height: 24px;
   border: 1.5px solid var(--border-input);
+  border-radius: 7px;
   background: var(--white);
-  color: transparent;
   transition:
-    border-color 0.16s,
-    background 0.16s,
-    color 0.16s;
-}
-.check svg {
-  width: 21px;
-  height: 21px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+    border-color 0.18s,
+    background 0.18s;
 }
 .check:hover {
   border-color: var(--green);
-  color: var(--green);
+}
+.checkTick {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.checkPath {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.28s ease 0.04s;
 }
 .checkOn {
   border-color: var(--green);
   background: var(--green);
-  color: var(--white);
+}
+.checkOn .checkPath {
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkPath {
+    transition: none;
+  }
 }
 
 /* Пустая грань. */

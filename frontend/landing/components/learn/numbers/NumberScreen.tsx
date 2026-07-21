@@ -124,15 +124,16 @@ export function NumberScreen({
   return (
     <div className={styles.page}>
       <div className={styles.wrap}>
+        {/* Номер вынесен наверх крупной цифрой; в таблице столбца «№» больше нет. */}
+        <header className={styles.numHead}>
+          <span className={styles.huge}>{table.numberDisplay}</span>
+          <div className={styles.numMeta}>
+            <span className={styles.numEye}>Номер</span>
+            {table.title && <span className={styles.numTopic}>{table.title}</span>}
+          </div>
+        </header>
         <div className={styles.board}>
           <div className={styles.grid}>
-            {/* Колонка номера: пустая шапка-распорка (выравнивает квадрат под шапки
-                граней) + скруглённый квадрат с номером. */}
-            <div className={styles.numCol}>
-              <div className={styles.colHead} aria-hidden="true" />
-              <div className={styles.numCell}>{table.numberDisplay}</div>
-            </div>
-
             {table.columns.map((c) => {
               const meta = FACE_META[c.key];
               return (
@@ -161,7 +162,6 @@ export function NumberScreen({
                               className={styles.cardBody}
                               onClick={() => setOpen({ section: c.key, id: w.id })}
                             >
-                              <span className={styles.eyebrow}>{w.badge}</span>
                               <span className={styles.cardTitle}>{w.name}</span>
                             </button>
                             <button
@@ -178,8 +178,21 @@ export function NumberScreen({
                                 done.toggle(w.id);
                               }}
                             >
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M3.5 12.5l5.5 5.5L20.5 6" />
+                              <svg
+                                className={styles.checkTick}
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  className={styles.checkPath}
+                                  pathLength={1}
+                                  d="M6 12.5 L10 16.5 L18 7.5"
+                                  stroke="#fff"
+                                  strokeWidth={2.5}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
                               </svg>
                             </button>
                           </div>

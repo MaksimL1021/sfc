@@ -91,6 +91,16 @@ export function allBlocks(): RouteBlock[] {
   return ROUTE.flatMap((t) => t.blocks);
 }
 
+/** Названия тем КР/ДЗ номера — те же, что в маршруте (для страницы номера). */
+export function blockThemes(id: string): string[] {
+  return THEMES[id] ?? [];
+}
+
+/** Сколько пар КР/ДЗ у номера — как в маршруте (для страницы номера). */
+export function blockPairs(id: string): number {
+  return allBlocks().find((x) => x.id === id)?.kr ?? 1;
+}
+
 /** Индекс балла в шкале (65 < 75 < 85 < 95). */
 function scoreRank(score: Score): number {
   return SCORES.findIndex((o) => o.value === score);
