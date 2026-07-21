@@ -162,7 +162,6 @@ export function NumberScreen({
                               className={styles.cardBody}
                               onClick={() => setOpen({ section: c.key, id: w.id })}
                             >
-                              <span className={styles.eyebrow}>{w.badge}</span>
                               <span className={styles.cardTitle}>{w.name}</span>
                             </button>
                             <button
@@ -178,7 +177,24 @@ export function NumberScreen({
                                 e.stopPropagation();
                                 done.toggle(w.id);
                               }}
-                            />
+                            >
+                              <svg
+                                className={styles.checkTick}
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                aria-hidden="true"
+                              >
+                                <path
+                                  className={styles.checkPath}
+                                  pathLength={1}
+                                  d="M6 12.5 L10 16.5 L18 7.5"
+                                  stroke="#fff"
+                                  strokeWidth={2.5}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            </button>
                           </div>
                         );
                       })

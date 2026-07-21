@@ -17,34 +17,33 @@
 /* Серый борд обёртывает сетку по содержимому. Карточки — естественной высоты (не
    растягиваются), с воздухом между собой. Единый акцент — var(--green); не начатые
    работы — нейтральный серый (.cardZero → --bar). */
+/* Высота страницы — по содержимому (не фиксируем 100dvh), чтобы таблица могла
+   удлиняться под число блоков, а страница скроллилась естественно (без внутреннего
+   ползунка). Равный отступ: от шапки до номера = от номера до таблицы. */
 .page {
-  height: calc(100dvh - 75px);
-  display: flex;
-  flex-direction: column;
-  /* Равный отступ: от шапки до номера = от номера до таблицы (== .numHead margin-bottom). */
   padding-top: clamp(16px, 2vw, 26px);
+  padding-bottom: clamp(24px, 3vw, 48px);
 }
 .wrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
   max-width: 1400px;
   width: 100%;
   margin: 0 auto;
-  /* нижний padding — «немного пространства» между бордом и низом экрана */
-  padding: 0 clamp(16px, 3vw, 40px) clamp(18px, 2.4vw, 32px);
+  padding-inline: clamp(16px, 3vw, 40px);
 }
 
 /* Таблица: зелёная шапка + белое тело. Борд белый с тонкой рамкой, тянется до низа
    экрана. overflow скругляет углы зелёной шапки под border-radius. */
+/* Таблица динамическая: min-height — «стандартный» размер (как раньше на весь экран),
+   а если блоков много (напр. №24) — растёт по содержимому, чтобы вместить все.
+   flex-колонка + .grid flex:1 держат колонки/разделители на всю высоту борда. */
 .board {
-  flex: 1;
-  min-height: 0;
+  min-height: max(360px, calc(100dvh - 290px));
+  display: flex;
+  flex-direction: column;
   background: #f6f7f6;
   border: 1px solid #3b423c;
   border-radius: 16px;
-  overflow: auto;
+  overflow: hidden;
 }
 /* Номер вынесен в шапку .numHead; в сетке 4 грани, без столбца «№». */
 .numHead {
@@ -84,8 +83,8 @@
 }
 
 .grid {
-  height: 100%;
-  min-width: 640px;
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
@@ -104,7 +103,6 @@
    у́же за счёт правого отступа. */
 .cards {
   flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -179,13 +177,6 @@
   padding: 16px 20px 16px 24px;
   text-align: left;
 }
-.eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted-2);
-}
 .cardTitle {
   font-size: 18px;
   font-weight: 500;
@@ -193,8 +184,8 @@
   color: var(--graphite);
   padding-right: 26px;
 }
-/* Отметка «пройдено» (КР/NEW) справа по центру — скруглённый квадрат, как чекбоксы
-   1:1 как чекбоксы маршрута в «Плане» (PlanScreen .checkBox). Клик НЕ открывает разбор. */
+/* Отметка «пройдено» 1:1 как галочка маршрута (RouteVariants .box/.check/.checkPath):
+   коробка 24×24 radius 7, галочка — SVG, «прорисовывается» по stroke. */
 .check {
   position: absolute;
   top: 50%;
@@ -204,29 +195,37 @@
   width: 24px;
   height: 24px;
   border: 1.5px solid var(--border-input);
-  border-radius: 8px;
+  border-radius: 7px;
   background: var(--white);
   transition:
-    border-color 0.15s,
-    background 0.15s;
+    border-color 0.18s,
+    background 0.18s;
 }
 .check:hover {
   border-color: var(--green);
+}
+.checkTick {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.checkPath {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.28s ease 0.04s;
 }
 .checkOn {
   border-color: var(--green);
   background: var(--green);
 }
-.checkOn::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 4px;
-  width: 5px;
-  height: 10px;
-  border-right: 2px solid #fff;
-  border-bottom: 2px solid #fff;
-  transform: rotate(45deg);
+.checkOn .checkPath {
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkPath {
+    transition: none;
+  }
 }
 
 /* Пустая грань. */

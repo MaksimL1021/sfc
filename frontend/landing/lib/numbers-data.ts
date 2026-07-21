@@ -11,6 +11,8 @@
  *  - carousel shows a position counter; ДЗ judges input against a mock answer.
  */
 
+import { blockPairs, blockThemes } from './plan-data';
+
 export type Face = 'kr' | 'dz' | 'new' | 'repeat';
 
 /** Локальная шапка номера: №… · КР · ДЗ · NEW · Повторение. */
@@ -153,10 +155,11 @@ function makeTimecodes(count: number, rnd: () => number): Timecode[] {
   });
 }
 
-/** Список блоков грани КР/ДЗ/Повторение. Все задачи блока одного типа. */
-function makeBlocks(cardId: string, face: 'kr' | 'dz' | 'repeat', kind: TaskKind): Block[] {
+/** Список блоков грани КР/ДЗ/Повторение. Все задачи блока одного типа.
+ *  count задаётся снаружи: для КР/ДЗ = число пар из маршрута, для Повторения — рандом. */
+function makeBlocks(cardId: string, face: 'kr' | 'dz' | 'repeat', kind: TaskKind, count: number): Block[] {
   const rnd = seeded(`${cardId}:${face}`);
-  const blocks = 2 + Math.floor(rnd() * 3); // 2..4 блока
+  const blocks = Math.max(1, count);
   const prefix = face === 'kr' ? 'КР' : face === 'dz' ? 'ДЗ' : 'Повт';
   return Array.from({ length: blocks }, (_, b) => {
     const tasks = 3 + Math.floor(rnd() * 4); // 3..6 задач
@@ -189,11 +192,14 @@ function makeBundles(cardId: string): Block[] {
 export function numberContent(cardId: string): NumberContent | undefined {
   const card = getCard(cardId);
   if (!card) return undefined;
+  // КР и ДЗ — по числу пар из маршрута (совпадает со страницей маршрута).
+  const pairs = blockPairs(cardId);
+  const repeatCount = 2 + Math.floor(seeded(`${cardId}:repeat:count`)() * 3); // 2..4
   return {
     card,
-    kr: makeBlocks(cardId, 'kr', 'kr'),
-    dz: makeBlocks(cardId, 'dz', 'dz'),
-    repeat: makeBlocks(cardId, 'repeat', 'dz'),
+    kr: makeBlocks(cardId, 'kr', 'kr', pairs),
+    dz: makeBlocks(cardId, 'dz', 'dz', pairs),
+    repeat: makeBlocks(cardId, 'repeat', 'dz', repeatCount),
     bundles: makeBundles(cardId),
   };
 }
@@ -206,7 +212,7 @@ export type WorkStatus = 'not_started' | 'in_progress' | 'done';
 export type Work = {
   id: string;
   badge: string;
-  /** Название темы работы (пока плейсхолдер из TOPIC_POOL, потом реальные из ТЗ). */
+  /** Название темы работы: для КР/ДЗ — из маршрута (plan-data THEMES), иначе тема номера. */
   name: string;
   title: string;
   solved: number;
@@ -244,25 +250,16 @@ const WORK_TITLE: Record<Face, string> = {
   repeat: 'Повторение',
 };
 
-/** Плейсхолдер-названия тем работ (ЕГЭ информатика). Потом заменим на реальные из ТЗ. */
-const TOPIC_POOL = [
-  'Системы счисления',
-  'Кодирование информации',
-  'Логические выражения',
-  'Таблицы истинности',
-  'Анализ программ',
-  'Циклы и ветвления',
-  'Обработка массивов',
-  'Строки и символы',
-  'Рекурсивные алгоритмы',
-  'Динамическое программирование',
-  'Графы и деревья',
-  'Обход дерева',
-  'Электронные таблицы',
-  'Базы данных',
-  'Комбинаторика',
-  'Обработка файлов',
-];
+/** Название работы. Для КР/ДЗ: реальная тема из маршрута (plan-data THEMES), i-я
+ *  работа = i-я тема. Если тем нет (в номере одна КР и одна ДЗ) — не выдумываем
+ *  название, оставляем просто «Классная работа» / «Домашнее задание». Повторение и
+ *  NEW тем не имеют → порядковый заголовок, если работ несколько. */
+function workName(cardId: string, section: Face, i: number, count: number): string {
+  if (section === 'kr' || section === 'dz') {
+    return blockThemes(cardId)[i] ?? WORK_TITLE[section];
+  }
+  return count > 1 ? `${WORK_TITLE[section]} ${i + 1}` : WORK_TITLE[section];
+}
 
 /** Заголовок секции работ справа. */
 export const SECTION_HEADING: Record<Face, string> = {
@@ -303,7 +300,7 @@ function sectionWorks(cardId: string, section: Face, blocks: Block[]): Work[] {
     return {
       id: b.id,
       badge: section === 'new' ? `NEW${i + 1}` : b.title,
-      name: TOPIC_POOL[Math.floor(seeded(`${cardId}:${section}:${b.id}:name`)() * TOPIC_POOL.length)],
+      name: workName(cardId, section, i, n),
       title: WORK_TITLE[section],
       solved,
       total,
