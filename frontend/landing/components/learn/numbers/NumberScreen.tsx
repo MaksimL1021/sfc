@@ -124,15 +124,16 @@ export function NumberScreen({
   return (
     <div className={styles.page}>
       <div className={styles.wrap}>
+        {/* Номер вынесен наверх крупной цифрой; в таблице столбца «№» больше нет. */}
+        <header className={styles.numHead}>
+          <span className={styles.huge}>{table.numberDisplay}</span>
+          <div className={styles.numMeta}>
+            <span className={styles.numEye}>Номер</span>
+            {table.title && <span className={styles.numTopic}>{table.title}</span>}
+          </div>
+        </header>
         <div className={styles.board}>
           <div className={styles.grid}>
-            {/* Колонка номера: пустая шапка-распорка (выравнивает квадрат под шапки
-                граней) + скруглённый квадрат с номером. */}
-            <div className={styles.numCol}>
-              <div className={styles.colHead} aria-hidden="true" />
-              <div className={styles.numCell}>{table.numberDisplay}</div>
-            </div>
-
             {table.columns.map((c) => {
               const meta = FACE_META[c.key];
               return (
@@ -177,11 +178,7 @@ export function NumberScreen({
                                 e.stopPropagation();
                                 done.toggle(w.id);
                               }}
-                            >
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M3.5 12.5l5.5 5.5L20.5 6" />
-                              </svg>
-                            </button>
+                            />
                           </div>
                         );
                       })

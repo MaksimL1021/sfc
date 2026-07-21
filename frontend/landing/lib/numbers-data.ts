@@ -384,7 +384,7 @@ const COLUMN_HEADER: Record<Face, string> = {
 };
 
 /** Порядок колонок в таблице: Классная работа · Домашнее задание · NEW · Повторение. */
-const COLUMN_ORDER: Face[] = ['kr', 'dz', 'new', 'repeat'];
+const COLUMN_ORDER: Face[] = ['kr', 'dz', 'repeat', 'new'];
 
 export type TopicColumn = { key: Face; heading: string; works: Work[] };
 
