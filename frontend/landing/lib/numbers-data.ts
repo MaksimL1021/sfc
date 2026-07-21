@@ -56,6 +56,12 @@ const TOPICS: Record<string, string> = {
   '27': 'Анализ числовых последовательностей',
 };
 
+/** Тема номера (кодификатор), как на странице номера. 19–21 — общая карточка. */
+export function numberTopic(n: number): string {
+  const id = n >= 19 && n <= 21 ? '19-21' : String(n);
+  return TOPICS[id] ?? '';
+}
+
 /** 27 номеров ЕГЭ, 19–21 схлопнуты в одну карточку → 25 карточек, 5×5. */
 export const CARDS: NumberCard[] = buildCards();
 

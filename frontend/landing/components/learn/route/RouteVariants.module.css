@@ -1,0 +1,248 @@
+/* Маршрут: группы-тиры с заголовком «65+/…» сверху, слева колонка кружков
+   (порядковый номер), справа крупная карточка с КР/ДЗ-галочками. Кружки соединены
+   линией внутри тира. Токены из globals.css, длинного тире в текстах нет. */
+
+.route {
+  --seq-col: 36px;
+  --seq-gap: 16px;
+  --row-gap: 14px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+/* Единая сплошная линия через все кружки маршрута (в т.ч. сквозь разделители
+   баллов). Позицию (top/height) задаёт компонент замером первого/последнего
+   кружка. Проходит в колонке кружков, под ними (кружки z-index выше). */
+.spine {
+  position: absolute;
+  left: calc(var(--seq-col) / 2);
+  transform: translateX(-50%);
+  width: 2px;
+  border-radius: 2px;
+  background: var(--green);
+  opacity: 0.4;
+  z-index: 0;
+}
+
+/* ─────────── Тир целевого балла ─────────── */
+.tier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+}
+
+/* Заголовок тира: балл по центру линии, сдвинут на ширину колонки кружков. */
+.tierHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-left: calc(var(--seq-col) + var(--seq-gap));
+  opacity: 0.62;
+  transition: opacity 0.18s;
+}
+.tierHeadOn {
+  opacity: 1;
+}
+.tierText {
+  flex: none;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--tier-color, var(--muted-2));
+}
+.hair {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tier-color, var(--border-soft));
+  opacity: 0.4;
+  transition: opacity 0.18s;
+}
+.tierHeadOn .hair {
+  opacity: 0.7;
+}
+
+/* ─────────── Строка-блок ─────────── */
+.rowWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--seq-gap);
+}
+/* Кружок с порядковым номером; отмеченный (номер пройден) залит зелёным. */
+.node {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  align-self: center;
+  width: var(--seq-col);
+  height: var(--seq-col);
+  border-radius: var(--radius-pill);
+  display: grid;
+  place-items: center;
+  background: var(--white);
+  border: 1.5px solid var(--green);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.nodeDone {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--white);
+}
+
+/* ─────────── Карточка ─────────── */
+.card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.card:hover {
+  border-color: var(--green);
+  box-shadow: 0 8px 22px rgba(24, 35, 29, 0.1);
+}
+.cardDone {
+  background: var(--green-tint);
+  border-color: rgba(47, 90, 67, 0.28);
+}
+.cardTop {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cardN {
+  flex: none;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--graphite);
+}
+.topic {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+/* ─────────── Работы в два столбика (слева классные, справа домашние) ─────────── */
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* Строка одной работы: текст слева, галочка справа. */
+.work {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 17px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--white);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.work:hover {
+  border-color: var(--green);
+}
+.workText {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+}
+.workType {
+  font-weight: 600;
+  color: var(--graphite);
+}
+.workName {
+  color: var(--muted-2);
+  font-weight: 500;
+}
+.work input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.box {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border-input);
+  background: var(--white);
+  position: relative;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.workOn {
+  border-color: color-mix(in srgb, var(--green) 30%, transparent);
+  background: var(--green-tint);
+}
+.workOn .box {
+  background: var(--green);
+  border-color: var(--green);
+}
+.workOn .box::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 3px;
+  width: 5px;
+  height: 10px;
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(45deg);
+}
+.work:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* ─────────── Адаптив ─────────── */
+@media (max-width: 560px) {
+  .route {
+    --seq-col: 32px;
+    --seq-gap: 12px;
+  }
+  .card {
+    padding: 14px 16px;
+  }
+  .topic {
+    white-space: normal;
+  }
+  /* Столбики работ складываются в один. */
+  .cols {
+    grid-template-columns: 1fr;
+  }
+}
