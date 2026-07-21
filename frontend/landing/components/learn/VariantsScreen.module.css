@@ -1,147 +1,170 @@
-/* Ресет UA-хрома для «голых» кнопок-вкладок (общего ресета фона в globals нет). */
-.tab {
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  color: inherit;
+.page {
+  padding: clamp(28px, 4vw, 52px) 0 clamp(80px, 10vw, 130px);
 }
 
-/* Локальная шапка «Вариантов» — вторая строка под глобальной (74px + 1px). */
-.local {
-  position: sticky;
-  top: 75px;
-  z-index: 15;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: saturate(150%) blur(10px);
-  -webkit-backdrop-filter: saturate(150%) blur(10px);
-  border-bottom: 1px solid var(--border);
+.year {
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 660;
+  letter-spacing: -0.03em;
+  color: var(--graphite);
 }
-.localInner {
-  height: 56px;
-  display: flex;
-  align-items: center;
-}
-.tabs {
-  display: flex;
-  align-items: center;
-  gap: 26px;
-  overflow-x: auto;
-}
-.tab {
-  padding: 4px 0;
-  font-size: 15px;
+.yearNum {
+  color: var(--muted-2);
   font-weight: 500;
-  color: var(--muted);
-  white-space: nowrap;
-  position: relative;
-  transition: color 0.18s;
 }
-.tab:hover {
+
+/* Подсказка про галочку «решено». */
+.hint {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--muted-2);
+}
+.hintBox {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 4px;
+}
+
+.sec {
+  margin-top: clamp(28px, 3.4vw, 44px);
+}
+.sh {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.shTitle {
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: 645;
+  letter-spacing: -0.015em;
   color: var(--graphite);
 }
-.tabOn {
-  color: var(--graphite);
-  font-weight: 600;
-}
-.tabOn::after {
+.shTitle::after {
   content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -17px;
+  display: block;
+  width: 30px;
   height: 2px;
   background: var(--green);
   border-radius: 2px;
+  margin-top: 8px;
+}
+.count {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-2);
 }
 
-.page {
-  padding: clamp(28px, 4vw, 56px) 0 clamp(60px, 9vw, 120px);
-}
-.yearHead {
-  font-size: clamp(18px, 1.5vw, 24px);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: var(--graphite);
-  margin-bottom: clamp(18px, 2.4vw, 30px);
-}
-
-/* Автор-подгруппы во вкладке «Авторские». */
-.groups {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(26px, 3.4vw, 44px);
-}
-.groupTitle {
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--muted-3);
-  margin-bottom: 14px;
-}
-
-/* Карточки вариантов: 5 в ряд, дальше сужается по экрану. */
+/* Плотная мелкая сетка: блоки от 168px, дальше автозаполнение по ширине. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
 }
-.card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 18px;
-  min-height: 128px;
-  padding: 18px;
+
+.tile {
+  position: relative;
   border: 1px solid var(--border);
-  border-radius: var(--radius-course);
+  border-radius: 14px;
   background: var(--white);
   transition:
-    border-color 0.18s,
-    box-shadow 0.18s,
-    transform 0.18s;
+    border-color 0.16s,
+    box-shadow 0.16s,
+    transform 0.16s,
+    background 0.16s;
 }
-.card:hover {
+/* Официальные тихо отличаем еле-зелёным фоном (внутри разбор). */
+.in {
+  background: rgba(47, 90, 67, 0.045);
+}
+.tile:hover {
   border-color: var(--green);
   box-shadow: var(--shadow-soft);
   transform: translateY(-2px);
 }
-.cardName {
-  font-size: 16px;
+
+.face {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 90px;
+  padding: 14px;
+  padding-right: 40px; /* место под галочку в углу */
+}
+.src {
+  font-size: 11.5px;
   font-weight: 600;
-  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: var(--muted-2);
+}
+.nm {
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 585;
+  line-height: 1.28;
   letter-spacing: -0.01em;
   color: var(--graphite);
 }
-.open {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--green);
+
+/* Галочка «решено» — отдельная кнопка поверх угла. */
+.check {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  z-index: 2;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 6px;
+  background: var(--white);
+  cursor: pointer;
+  transition:
+    border-color 0.14s,
+    background 0.14s;
 }
-/* Внешние карточки чуть отличаем подписью действия («на источнике»), не цветом. */
-.cardExternal .open {
-  color: var(--muted);
+.check svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity 0.14s;
 }
-.cardExternal:hover .open {
-  color: var(--green);
+.check:hover {
+  border-color: var(--green);
 }
 
-@media (max-width: 1100px) {
-  .grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
+/* Решённое: галочка зелёная, фон чуть зеленее. Идёт после .in, чтобы победить. */
+.done {
+  background: var(--green-tint);
+  border-color: rgba(47, 90, 67, 0.22);
 }
-@media (max-width: 680px) {
-  .grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .tabs {
-    gap: 18px;
-  }
+.done .check {
+  background: var(--green);
+  border-color: var(--green);
 }
-@media (max-width: 420px) {
-  .grid {
-    grid-template-columns: 1fr;
+.done .check svg {
+  opacity: 1;
+}
+.done .nm {
+  color: var(--green-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .check,
+  .check svg {
+    transition: none;
   }
 }

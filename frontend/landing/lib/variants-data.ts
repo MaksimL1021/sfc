@@ -1,24 +1,14 @@
 /**
  * Mock data + helpers for the course-interior «Варианты» section (flagship «под
- * ключ»). Spec: Confluence «Под ключ · Раздел „Варианты"». Three fixed local
- * tabs; only the current school year is shown (no archive). Key rule: a card
- * «проваливается внутрь» to our own variant page ONLY where we have a video
- * разбор — that is the «Реальные варианты и пробники» tab. «Авторские» and «От
- * Яндекса» are plain outbound links. External URLs are placeholders until real
- * links land. Real progress is a manual tick (no auto-check here).
+ * ключ»). Spec: Confluence «Под ключ · Раздел „Варианты"». No tabs: the screen
+ * stacks three fixed sections on one page in order официальные · Яндекс ·
+ * авторские. Only the current school year is shown (no archive). Key rule: a
+ * tile «проваливается внутрь» to our own variant page ONLY for the official
+ * ones (they carry our video разбор); Яндекс and авторские are plain outbound
+ * links straight to the variant. Every variant carries a stable `id` so the
+ * manual «решено» tick (see use-solved-variants) can key off it. External URLs
+ * are placeholders until real links land.
  */
-
-export type VariantTab = 'real' | 'author' | 'yandex';
-
-/** Локальная шапка «Вариантов» — три фиксированные вкладки. */
-export const VARIANT_TABS: { id: VariantTab; label: string }[] = [
-  { id: 'real', label: 'Реальные варианты и пробники' },
-  { id: 'author', label: 'Авторские варианты' },
-  { id: 'yandex', label: 'Варианты от Яндекса' },
-];
-
-/** По умолчанию открыты «Реальные», дальше страница помнит последнюю вкладку. */
-export const DEFAULT_TAB: VariantTab = 'real';
 
 /** Показываем только текущий учебный год, архива прошлых лет нет. */
 export const SCHOOL_YEAR = '2026/2027';
@@ -35,8 +25,9 @@ export type RealVariant = {
   sourceUrl: string;
 };
 
-/** Внешний вариант: карточка сразу уводит на сторонний источник, провала нет. */
-export type ExternalVariant = { name: string; url: string };
+/** Внешний вариант: карточка сразу уводит на сторонний источник, провала нет.
+ *  `id` стабильный, чтобы по нему хранить отметку «решено». */
+export type ExternalVariant = { id: string; name: string; url: string };
 
 /** Во вкладке «Авторские» карточки сгруппированы по авторам. */
 export type AuthorGroup = { author: string; variants: ExternalVariant[] };
@@ -105,25 +96,25 @@ export const AUTHOR_GROUPS: AuthorGroup[] = [
   {
     author: 'В. Лашин и К. Иглина',
     variants: [
-      { name: 'Вариант 1', url: 'https://example.com/author/lashin/1' },
-      { name: 'Вариант 2', url: 'https://example.com/author/lashin/2' },
-      { name: 'Вариант 3', url: 'https://example.com/author/lashin/3' },
+      { id: 'lashin-1', name: 'Вариант 1', url: 'https://example.com/author/lashin/1' },
+      { id: 'lashin-2', name: 'Вариант 2', url: 'https://example.com/author/lashin/2' },
+      { id: 'lashin-3', name: 'Вариант 3', url: 'https://example.com/author/lashin/3' },
     ],
   },
   {
     author: 'А. Кабанов',
     variants: [
-      { name: 'Сборник, часть 1', url: 'https://example.com/author/kabanov/1' },
-      { name: 'Сборник, часть 2', url: 'https://example.com/author/kabanov/2' },
+      { id: 'kabanov-1', name: 'Сборник, часть 1', url: 'https://example.com/author/kabanov/1' },
+      { id: 'kabanov-2', name: 'Сборник, часть 2', url: 'https://example.com/author/kabanov/2' },
     ],
   },
 ];
 
 export const YANDEX_VARIANTS: ExternalVariant[] = [
-  { name: 'Тренировочный вариант 1', url: 'https://example.com/yandex/1' },
-  { name: 'Тренировочный вариант 2', url: 'https://example.com/yandex/2' },
-  { name: 'Тренировочный вариант 3', url: 'https://example.com/yandex/3' },
-  { name: 'Итоговый прогон', url: 'https://example.com/yandex/final' },
+  { id: 'yandex-1', name: 'Тренировочный вариант 1', url: 'https://example.com/yandex/1' },
+  { id: 'yandex-2', name: 'Тренировочный вариант 2', url: 'https://example.com/yandex/2' },
+  { id: 'yandex-3', name: 'Тренировочный вариант 3', url: 'https://example.com/yandex/3' },
+  { id: 'yandex-final', name: 'Итоговый прогон', url: 'https://example.com/yandex/final' },
 ];
 
 export function realVariant(id: string): RealVariant | undefined {

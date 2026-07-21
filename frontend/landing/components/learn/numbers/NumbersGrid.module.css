@@ -17,8 +17,8 @@
   flex-direction: column;
   min-height: clamp(244px, 19vw, 288px);
   padding: clamp(18px, 1.5vw, 24px);
-  /* Скруглённая рамка в стиле карточек курса; обводка сплошным зелёным --green. */
-  border: 1px solid var(--green);
+  /* Скруглённая рамка в стиле карточек курса; серая обводка --border, зелёная на hover. */
+  border: 1px solid var(--border);
   border-radius: var(--radius-course);
   background: var(--white);
   color: var(--graphite);
