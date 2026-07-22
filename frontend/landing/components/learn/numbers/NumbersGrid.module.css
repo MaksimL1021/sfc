@@ -79,6 +79,10 @@
   color: var(--green);
   opacity: 0.92;
   transition: opacity 0.18s;
+  /* Свой композитный слой: иконку не перерисовывает при hover-анимации карточки
+     (box-shadow/фон), из-за чего тонкие штрихи не «дёргаются» на субпиксель. */
+  transform: translateZ(0);
+  will-change: opacity;
 }
 .cell:hover .art {
   opacity: 1;

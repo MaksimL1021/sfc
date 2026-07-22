@@ -58,6 +58,35 @@ const TOPICS: Record<string, string> = {
   '27': 'Анализ данных',
 };
 
+/** Кол-во повторений (блоков грани «Повторение») по номерам. Ключ — id карточки; 19–21 — общая. */
+const REPEAT_COUNTS: Record<string, number> = {
+  '1': 1,
+  '2': 1,
+  '3': 1,
+  '4': 2,
+  '5': 2,
+  '6': 1,
+  '7': 2,
+  '8': 2,
+  '9': 2,
+  '10': 1,
+  '11': 2,
+  '12': 1,
+  '13': 2,
+  '14': 2,
+  '15': 2,
+  '16': 2,
+  '17': 2,
+  '18': 2,
+  '19-21': 2,
+  '22': 2,
+  '23': 2,
+  '24': 3,
+  '25': 3,
+  '26': 3,
+  '27': 3,
+};
+
 /** Тема номера (кодификатор), как на странице номера. 19–21 — общая карточка. */
 export function numberTopic(n: number): string {
   const id = n >= 19 && n <= 21 ? '19-21' : String(n);
@@ -173,34 +202,20 @@ function makeBlocks(cardId: string, face: 'kr' | 'dz' | 'repeat', kind: TaskKind
   });
 }
 
-/** Связки NEW: у каждой своё видео; первая задача КР-типа (эталон), остальные ДЗ-типа. */
-function makeBundles(cardId: string): Block[] {
-  const rnd = seeded(`${cardId}:new`);
-  const bundles = 1 + Math.floor(rnd() * 3); // 1..3 связки
-  return Array.from({ length: bundles }, (_, b) => {
-    const tasks = 2 + Math.floor(rnd() * 4); // 2..5 задач
-    const tc = 2 + Math.floor(rnd() * 2);
-    return {
-      id: `new-${b + 1}`,
-      title: `Новый подтип ${b + 1}`,
-      timecodes: makeTimecodes(tc, rnd),
-      tasks: makeTasks(`${cardId}-new-${b + 1}`, tasks, (i) => (i === 0 ? 'kr' : 'dz'), rnd),
-    };
-  });
-}
-
 export function numberContent(cardId: string): NumberContent | undefined {
   const card = getCard(cardId);
   if (!card) return undefined;
   // КР и ДЗ — по числу пар из маршрута (совпадает со страницей маршрута).
   const pairs = blockPairs(cardId);
-  const repeatCount = 2 + Math.floor(seeded(`${cardId}:repeat:count`)() * 3); // 2..4
+  const repeatCount = REPEAT_COUNTS[cardId] ?? 1; // фикс. кол-во повторений по номеру
   return {
     card,
     kr: makeBlocks(cardId, 'kr', 'kr', pairs),
     dz: makeBlocks(cardId, 'dz', 'dz', pairs),
     repeat: makeBlocks(cardId, 'repeat', 'dz', repeatCount),
-    bundles: makeBundles(cardId),
+    // NEW пуст у всех номеров: новые типы задач добавляем в течение года.
+    // Пустую грань UI показывает плашкой-заглушкой (не «Пока нет работ»).
+    bundles: [],
   };
 }
 
