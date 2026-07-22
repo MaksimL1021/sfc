@@ -97,6 +97,41 @@
   color: var(--white);
 }
 
+/* ─────────── Инфо-блоки (приветствие, установка ПО, прощание) ─────────── */
+/* Полноценный шаг маршрута: живёт в .rowWrap (кружок слева), карточка занимает слот
+   карточки номера. Заголовок слева, галочка справа; hover-обводка как у карточек. */
+.infoCard {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.infoCard:hover {
+  border-color: var(--green);
+  box-shadow: 0 8px 22px rgba(24, 35, 29, 0.1);
+}
+.infoTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--graphite);
+}
+@media (max-width: 560px) {
+  .infoCard {
+    padding: 14px 16px;
+  }
+}
+
 /* ─────────── Карточка ─────────── */
 .card {
   flex: 1;
@@ -121,11 +156,20 @@
   background: var(--green-tint);
   border-color: rgba(47, 90, 67, 0.28);
 }
+/* Шапка блока = ссылка на таблицу номера (без визуальных отличий от прежнего вида). */
 .cardTop {
   display: flex;
   align-items: baseline;
   gap: 12px;
   flex-wrap: wrap;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.cardTop:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
 }
 .cardN {
   flex: none;
@@ -156,7 +200,7 @@
   gap: 9px;
 }
 
-/* Строка одной работы: текст слева, галочка справа. */
+/* Строка одной работы: текст-ссылка слева, галочка-тумблер справа. */
 .work {
   position: relative;
   display: flex;
@@ -166,7 +210,6 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--white);
-  cursor: pointer;
   transition:
     border-color 0.15s,
     background 0.15s;
@@ -174,10 +217,19 @@
 .work:hover {
   border-color: var(--green);
 }
+/* Текст работы = ссылка на конкретную КР/ДЗ (сбрасываем стили якоря, вид как прежде). */
 .workText {
   flex: 1;
   min-width: 0;
   font-size: 15px;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+.workText:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 .workType {
   font-weight: 600;
@@ -187,7 +239,15 @@
   color: var(--muted-2);
   font-weight: 500;
 }
-.work input {
+/* Галочка-тумблер «пройдено» отдельным лейблом, чтобы клик по ней не переходил по
+   ссылке работы. Сам чекбокс визуально спрятан, состояние показывает .box. */
+.toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.toggle input {
   position: absolute;
   opacity: 0;
   width: 0;
@@ -228,12 +288,21 @@
 .workOn .checkPath {
   stroke-dashoffset: 0;
 }
+/* Отметка инфо-блока: та же заливка коробки и рисование галочки, что у работ.
+   Идёт ПОСЛЕ .box, иначе фон .box (одинаковая специфичность) перебивал бы заливку. */
+.boxOn {
+  background: var(--green);
+  border-color: var(--green);
+}
+.boxOn .checkPath {
+  stroke-dashoffset: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .checkPath {
     transition: none;
   }
 }
-.work:focus-within {
+.toggle input:focus-visible + .box {
   outline: 2px solid var(--green);
   outline-offset: 2px;
 }
