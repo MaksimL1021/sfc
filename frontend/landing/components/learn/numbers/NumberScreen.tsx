@@ -145,7 +145,15 @@ export function NumberScreen({
 
                   <div className={styles.cards}>
                     {c.works.length === 0 ? (
-                      <p className={styles.empty}>Пока нет работ</p>
+                      c.key === 'new' ? (
+                        <div className={styles.newEmpty}>
+                          <p className={styles.newEmptyText}>
+                            За этот год новых типов задач в этом номере не появилось.
+                          </p>
+                        </div>
+                      ) : (
+                        <p className={styles.empty}>Пока нет работ</p>
+                      )
                     ) : (
                       c.works.map((w) => {
                         // Любой блок можно отметить «пройдено» вручную. Отметка красит
