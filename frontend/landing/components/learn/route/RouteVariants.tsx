@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -20,9 +21,26 @@ import styles from './RouteVariants.module.css';
  * весь маршрут, в том числе через разделители баллов. На карточке работы в два
  * столбика (классные/домашние), каждая КР/ДЗ отдельной строкой с галочкой справа.
  * «Номер пройден» вычисляется (все КР и ДЗ отмечены) → кружок заливается зелёным.
+ *
+ * Навигация: шапка блока ведёт на таблицу номера (выбор грани КР/ДЗ), а текст
+ * конкретной КР/ДЗ открывает её работу сразу через диплинк `?face=&block=` на
+ * странице номера (см. numbers/[num]/page.tsx). Галочка справа остаётся отдельным
+ * тумблером «пройдено» и по ссылкам не переходит.
  */
 
+/** Ссылка на таблицу номера (выбор грани). */
+function numberHref(courseId: string, blockId: string): string {
+  return `/learn/${courseId}/numbers/${blockId}`;
+}
+
+/** Диплинк на конкретную работу грани. i-я КР/ДЗ маршрута = блок `kr-…`/`dz-…`
+ * в numbers-data (makeBlocks: id `${face}-${b+1}`), поэтому 1-based индекс. */
+function workHref(courseId: string, blockId: string, face: 'kr' | 'dz', index: number): string {
+  return `${numberHref(courseId, blockId)}?face=${face}&block=${face}-${index + 1}`;
+}
+
 type BlockProps = {
+  courseId: string;
   done: Set<string>;
   onToggle: (id: string) => void;
 };
@@ -35,7 +53,7 @@ const TIER_COLOR: Record<string, string> = {
   '95': '#7a2230',
 };
 
-export function RouteVariants({ done, onToggle }: BlockProps) {
+export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
   const tiers = routeTiers();
   const doneCount = allBlocks().reduce((a, x) => a + (isBlockDone(x, done) ? 1 : 0), 0);
 
@@ -82,6 +100,22 @@ export function RouteVariants({ done, onToggle }: BlockProps) {
           aria-hidden="true"
         />
       ) : null}
+      {/* Вводные блоки в начале маршрута: полноценные шаги (номер + галочка), пока
+          без перехода по клику. */}
+      <InfoCard
+        seq={(seq += 1)}
+        id="info:welcome"
+        title="Ознакомление с платформой"
+        checked={done.has('info:welcome')}
+        onToggle={onToggle}
+      />
+      <InfoCard
+        seq={(seq += 1)}
+        id="info:software"
+        title="Установка необходимого ПО"
+        checked={done.has('info:software')}
+        onToggle={onToggle}
+      />
       {tiers.map((t) => {
         const reached = doneCount >= tierCount(t.score);
         return (
@@ -90,6 +124,22 @@ export function RouteVariants({ done, onToggle }: BlockProps) {
             className={styles.tier}
             style={{ '--tier-color': TIER_COLOR[t.score] } as React.CSSProperties}
           >
+            {t.blocks.map((block) => {
+              seq += 1;
+              return (
+                <Row
+                  key={block.id}
+                  seq={seq}
+                  courseId={courseId}
+                  block={block}
+                  done={done}
+                  onToggle={onToggle}
+                />
+              );
+            })}
+            {/* Метка балла идёт ПОСЛЕ блоков тира: рубеж «выполнив эти номера, ты
+                достиг этого балла». В начале маршрута метки нет, весь маршрут
+                заканчивается меткой 95+. */}
             <div className={`${styles.tierHead}${reached ? ` ${styles.tierHeadOn}` : ''}`}>
               <span className={styles.hair} aria-hidden="true" />
               <span className={styles.tierText}>
@@ -97,21 +147,17 @@ export function RouteVariants({ done, onToggle }: BlockProps) {
               </span>
               <span className={styles.hair} aria-hidden="true" />
             </div>
-            {t.blocks.map((block) => {
-              seq += 1;
-              return (
-                <Row
-                  key={block.id}
-                  seq={seq}
-                  block={block}
-                  done={done}
-                  onToggle={onToggle}
-                />
-              );
-            })}
           </div>
         );
       })}
+      {/* Прощальный блок после метки 95+: последний шаг маршрута. */}
+      <InfoCard
+        seq={(seq += 1)}
+        id="info:farewell"
+        title="The END"
+        checked={done.has('info:farewell')}
+        onToggle={onToggle}
+      />
     </div>
   );
 }
@@ -119,11 +165,13 @@ export function RouteVariants({ done, onToggle }: BlockProps) {
 /** Строка-блок: кружок с порядковым номером + карточка с работами в два столбика. */
 function Row({
   seq,
+  courseId,
   block,
   done,
   onToggle,
 }: {
   seq: number;
+  courseId: string;
   block: RouteBlock;
   done: Set<string>;
   onToggle: (id: string) => void;
@@ -143,16 +191,24 @@ function Row({
         {seq}
       </span>
       <div className={`${styles.card}${blockDone ? ` ${styles.cardDone}` : ''}`}>
-        <div className={styles.cardTop}>
+        {/* Шапка блока ведёт на таблицу номера (выбор грани КР/ДЗ). */}
+        <Link
+          href={numberHref(courseId, block.id)}
+          className={styles.cardTop}
+          aria-label={`Открыть номер ${label}${topic ? `: ${topic}` : ''}`}
+        >
           <span className={styles.cardN}>{label}</span>
           {topic ? <span className={styles.topic}>{topic}</span> : null}
-        </div>
+        </Link>
         <div className={styles.cols}>
           <div className={styles.col}>
             {Array.from({ length: block.kr }, (_, i) => (
               <WorkRow
                 key={`kr-${i}`}
                 word="Классная работа"
+                face="kr"
+                courseId={courseId}
+                blockId={block.id}
                 index={i}
                 count={block.kr}
                 name={block.themes[i]}
@@ -167,6 +223,9 @@ function Row({
               <WorkRow
                 key={`dz-${i}`}
                 word="Домашняя работа"
+                face="dz"
+                courseId={courseId}
+                blockId={block.id}
                 index={i}
                 count={block.dz}
                 name={block.themes[i]}
@@ -182,10 +241,14 @@ function Row({
   );
 }
 
-/** Строка одной работы: подпись слева, галочка справа. Если у работы есть название
- * темы — дописываем его; иначе для нескольких работ ставится порядковый номер. */
+/** Строка одной работы: текст-ссылка слева (на конкретную КР/ДЗ), галочка-тумблер
+ * «пройдено» справа. Если у работы есть название темы — дописываем его; иначе для
+ * нескольких работ ставится порядковый номер. */
 function WorkRow({
   word,
+  face,
+  courseId,
+  blockId,
   index,
   count,
   id,
@@ -194,6 +257,9 @@ function WorkRow({
   name,
 }: {
   word: string;
+  face: 'kr' | 'dz';
+  courseId: string;
+  blockId: string;
   index: number;
   count: number;
   id: string;
@@ -203,25 +269,89 @@ function WorkRow({
 }) {
   const text = name ? word : count > 1 ? `${word} ${index + 1}` : word;
   return (
-    <label className={`${styles.work}${checked ? ` ${styles.workOn}` : ''}`}>
-      <span className={styles.workText}>
+    <div className={`${styles.work}${checked ? ` ${styles.workOn}` : ''}`}>
+      <Link href={workHref(courseId, blockId, face, index)} className={styles.workText}>
         <span className={styles.workType}>{text}</span>
         {name ? <span className={styles.workName}> · {name}</span> : null}
+      </Link>
+      <label className={styles.toggle}>
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={() => onToggle(id)}
+          aria-label={
+            checked ? `${text}: снять отметку «пройдено»` : `${text}: отметить «пройдено»`
+          }
+        />
+        <span className={styles.box} aria-hidden="true">
+          <svg className={styles.check} viewBox="0 0 24 24" fill="none">
+            <path
+              className={styles.checkPath}
+              pathLength={1}
+              d="M6 12.5 L10 16.5 L18 7.5"
+              stroke="#fff"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+      </label>
+    </div>
+  );
+}
+
+/** Информационный блок маршрута (приветствие, установка ПО, прощание). Полноценный
+ * шаг маршрута: кружок порядкового номера слева на общей линии, заголовок и галочка
+ * «пройдено» справа (как у работ). Перехода по клику пока нет. */
+function InfoCard({
+  seq,
+  id,
+  title,
+  checked,
+  onToggle,
+}: {
+  seq: number;
+  id: string;
+  title: string;
+  checked: boolean;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <div className={styles.rowWrap}>
+      <span
+        className={`${styles.node}${checked ? ` ${styles.nodeDone}` : ''}`}
+        data-node
+        aria-hidden="true"
+      >
+        {seq}
       </span>
-      <input type="checkbox" checked={checked} onChange={() => onToggle(id)} />
-      <span className={styles.box} aria-hidden="true">
-        <svg className={styles.check} viewBox="0 0 24 24" fill="none">
-          <path
-            className={styles.checkPath}
-            pathLength={1}
-            d="M6 12.5 L10 16.5 L18 7.5"
-            stroke="#fff"
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
+      <div className={`${styles.infoCard}${checked ? ` ${styles.cardDone}` : ''}`}>
+        <span className={styles.infoTitle}>{title}</span>
+        <label className={styles.toggle}>
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={() => onToggle(id)}
+            aria-label={
+              checked ? `${title}: снять отметку «пройдено»` : `${title}: отметить «пройдено»`
+            }
           />
-        </svg>
-      </span>
-    </label>
+          <span className={`${styles.box} ${checked ? styles.boxOn : ''}`} aria-hidden="true">
+            <svg className={styles.check} viewBox="0 0 24 24" fill="none">
+              <path
+                className={styles.checkPath}
+                pathLength={1}
+                d="M6 12.5 L10 16.5 L18 7.5"
+                stroke="#fff"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+        </label>
+      </div>
+    </div>
   );
 }

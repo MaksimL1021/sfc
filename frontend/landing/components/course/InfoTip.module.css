@@ -28,6 +28,11 @@
   border-color: var(--green);
   outline: none;
 }
+/* Компактный вариант: «?» меньше и меньше бросается в глаза (мелкий текст). */
+.triggerSm {
+  width: 11px;
+  height: 11px;
+}
 
 /* «?» drawn as SVG text and centred geometrically (font-metric-independent) */
 .glyph {

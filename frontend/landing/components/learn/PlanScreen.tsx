@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 
 import { DEFAULT_SCORE, doneTotalsAll, routeTotals, SCORES, type Score } from '@/lib/plan-data';
 
+import { InfoTip } from '@/components/course/InfoTip';
+
 import { ReadinessGauge } from './PlanArt';
 import styles from './PlanScreen.module.css';
 import { RouteVariants } from './route/RouteVariants';
@@ -85,8 +87,13 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   const youTotal = you.kr + you.dz + you.py;
   const pct = recTotal > 0 ? Math.round((youTotal / recTotal) * 100) : 0;
 
-  const figures: { label: string; you: number; rec: number }[] = [
-    { label: 'Номера', you: you.num, rec: rec.num },
+  const figures: { label: string; you: number; rec: number; hint?: string }[] = [
+    {
+      label: 'Номера',
+      you: you.num,
+      rec: rec.num,
+      hint: 'Номер считается выполненным, если пройдены все КР, ДЗ и NEW этого номера.',
+    },
     { label: 'КР', you: you.kr, rec: rec.kr },
     { label: 'ДЗ', you: you.dz, rec: rec.dz },
     { label: 'Python', you: you.py, rec: rec.py },
@@ -103,7 +110,7 @@ export function PlanScreen({ courseId }: { courseId: string }) {
         <div className={`container ${styles.heroInner}`}>
           {/* Целевой балл — тумблер-ось во всю ширину */}
           <div>
-            <span className={styles.lbl}>Целевой балл</span>
+            <span className={styles.lbl}>Выбери свой балл</span>
             <ScoreAxis value={score} onPick={pickScore} />
           </div>
 
@@ -128,7 +135,14 @@ export function PlanScreen({ courseId }: { courseId: string }) {
               <span className={styles.lbl}>Объём маршрута</span>
               <div className={styles.ruler} aria-live="polite" aria-busy={!ready}>
                 {figures.map((f) => (
-                  <Metric key={f.label} label={f.label} you={f.you} rec={f.rec} max={rulerMax} />
+                  <Metric
+                    key={f.label}
+                    label={f.label}
+                    you={f.you}
+                    rec={f.rec}
+                    max={rulerMax}
+                    hint={f.hint}
+                  />
                 ))}
               </div>
             </div>
@@ -141,7 +155,7 @@ export function PlanScreen({ courseId }: { courseId: string }) {
         <section id="roadmap" className={styles.block} aria-label="Маршрут">
           <h2 className={styles.h2}>Маршрут</h2>
           <div className={styles.roadmap} aria-busy={!ready}>
-            <RouteVariants done={done} onToggle={toggle} />
+            <RouteVariants courseId={courseId} done={done} onToggle={toggle} />
           </div>
         </section>
       </div>
@@ -242,11 +256,13 @@ function Metric({
   you,
   rec,
   max,
+  hint,
 }: {
   label: string;
   you: number;
   rec: number;
   max: number;
+  hint?: string;
 }) {
   // Высота задаётся в CSS (.metricBar svg), а не пропорцией: preserveAspectRatio
   // "none" развязывает высоту от ширины строки, иначе тянущийся на всю ширину
@@ -279,7 +295,14 @@ function Metric({
   }
   return (
     <div className={styles.metric}>
-      <span className={styles.metricLabel}>{label}</span>
+      <span className={styles.metricLabel}>
+        {label}
+        {hint ? (
+          <InfoTip label="Когда номер считается выполненным" size="sm">
+            {hint}
+          </InfoTip>
+        ) : null}
+      </span>
       <div className={styles.metricBar}>
         <svg
           viewBox={`0 0 ${(max * unit).toFixed(1)} ${h}`}
@@ -302,4 +325,3 @@ function Metric({
     </div>
   );
 }
-
