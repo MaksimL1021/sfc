@@ -1,170 +1,238 @@
+/*
+ * Course-interior «Варианты» — a link-only showcase of exam variants. No
+ * progress, ticks, stats or local state (we have no such data). One strong dark
+ * hero + three sections of outbound-link cards. Palette is locked to the green
+ * scale below; the whole page uses only these colours.
+ */
 .page {
-  padding: clamp(28px, 4vw, 52px) 0 clamp(80px, 10vw, 130px);
+  /* Карточки-ссылки: акцент стрелки из ТЗ раздела. */
+  --green-600: #1d9e75; /* стрелки */
+
+  --ink: #111; /* основной текст */
+  --ink-2: #6b6b6b; /* вторичный */
+  --ink-3: #9a9a9a; /* приглушённый */
+  --line: #e5e5e5; /* границы */
+
+  padding: clamp(28px, 4vw, 52px) 0 clamp(80px, 10vw, 120px);
 }
 
-.year {
-  font-size: clamp(22px, 2.2vw, 30px);
-  font-weight: 660;
-  letter-spacing: -0.03em;
-  color: var(--graphite);
-}
-.yearNum {
-  color: var(--muted-2);
-  font-weight: 500;
-}
-
-/* Подсказка про галочку «решено». */
-.hint {
-  margin-top: 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-  color: var(--muted-2);
-}
-.hintBox {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  border: 1.5px solid var(--border-soft);
-  border-radius: 4px;
-}
-
-.sec {
-  margin-top: clamp(28px, 3.4vw, 44px);
-}
-.sh {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.shTitle {
-  font-size: clamp(16px, 1.5vw, 20px);
-  font-weight: 645;
-  letter-spacing: -0.015em;
-  color: var(--graphite);
-}
-.shTitle::after {
-  content: '';
-  display: block;
-  width: 30px;
-  height: 2px;
+/* ---- Первый экран: плоский зелёный блок в палитре сайта (--green) ---- */
+.hero {
   background: var(--green);
-  border-radius: 2px;
-  margin-top: 8px;
+  border-radius: 16px;
+  padding: 40px 32px;
+  margin-bottom: 32px;
 }
-.count {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+.kicker {
+  margin: 0;
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted-2);
+  font-weight: 500;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.66);
 }
-
-/* Плотная мелкая сетка: блоки от 168px, дальше автозаполнение по ширине. */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 8px;
+.title {
+  margin: 14px 0 0;
+  font-size: 38px;
+  font-weight: 500;
+  letter-spacing: -1px;
+  line-height: 1.12;
+  color: #fff;
 }
-
-.tile {
-  position: relative;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--white);
-  transition:
-    border-color 0.16s,
-    box-shadow 0.16s,
-    transform 0.16s,
-    background 0.16s;
+.year {
+  display: block;
+  color: rgba(255, 255, 255, 0.66);
 }
-/* Официальные тихо отличаем еле-зелёным фоном (внутри разбор). */
-.in {
-  background: rgba(47, 90, 67, 0.045);
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  margin-top: 28px;
 }
-.tile:hover {
-  border-color: var(--green);
-  box-shadow: var(--shadow-soft);
-  transform: translateY(-2px);
-}
-
-.face {
+.stat {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  min-height: 90px;
-  padding: 14px;
-  padding-right: 40px; /* место под галочку в углу */
 }
-.src {
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--muted-2);
+.statNum {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #fff;
 }
-.nm {
-  margin-top: auto;
-  font-size: 14px;
-  font-weight: 585;
-  line-height: 1.28;
-  letter-spacing: -0.01em;
-  color: var(--graphite);
+.statLabel {
+  margin-top: 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
 }
 
-/* Галочка «решено» — отдельная кнопка поверх угла. */
+/* ---- Раздел: заголовок + линия на всю ширину + количество ---- */
+.section {
+  margin-top: 40px;
+}
+.secHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.secTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.secLine {
+  flex: 1;
+  height: 0;
+  border-top: 0.5px solid var(--line);
+}
+.secCount {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* ---- Сетка карточек-ссылок ---- */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+/* Обёртка-блок: полоса и галочка лежат абсолютом поверх, кликабельное «лицо»
+   (ссылка) занимает всю площадь. Единая высота — ряды остаются ровными при
+   догрузке новых вариантов. */
+.card {
+  position: relative;
+  overflow: hidden;
+  min-height: 68px;
+  background: #fff;
+  border: 0.5px solid var(--line);
+  border-radius: 12px;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+.card:hover {
+  border-color: var(--green);
+}
+/* Отмечено «решено»: тихая зелёная заливка + галочка зелёная, как готовый блок
+   на странице «Номера». */
+.done {
+  background: var(--green-tint);
+  border-color: transparent;
+}
+
+/* Акцент-полоса слева — как у блоков на странице номера. Всегда зелёная. */
+.bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--green);
+  z-index: 1;
+}
+
+/* Галочка «решено» — отдельная кнопка справа, не открывает ссылку. */
 .check {
   position: absolute;
-  top: 11px;
-  right: 11px;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 2;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   display: grid;
   place-items: center;
-  border: 1.5px solid var(--border-soft);
+  padding: 0;
+  border: 1.5px solid var(--border-input);
   border-radius: 6px;
-  background: var(--white);
+  background: #fff;
   cursor: pointer;
   transition:
-    border-color 0.14s,
-    background 0.14s;
+    border-color 150ms ease,
+    background 150ms ease;
 }
 .check svg {
   width: 12px;
   height: 12px;
   fill: none;
-  stroke: var(--white);
+  stroke: #fff;
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
-  transition: opacity 0.14s;
+  transition: opacity 150ms ease;
 }
 .check:hover {
   border-color: var(--green);
 }
-
-/* Решённое: галочка зелёная, фон чуть зеленее. Идёт после .in, чтобы победить. */
-.done {
-  background: var(--green-tint);
-  border-color: rgba(47, 90, 67, 0.22);
-}
-.done .check {
+.check[aria-pressed='true'] {
   background: var(--green);
   border-color: var(--green);
 }
-.done .check svg {
+.check[aria-pressed='true'] svg {
   opacity: 1;
 }
-.done .nm {
+
+/* Кликабельное «лицо»: значок ссылки слева, затем название. Правый отступ
+   освобождает место под галочку, левый — под полосу. */
+.face {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 68px;
+  padding: 14px 48px 14px 18px;
+  text-decoration: none;
+}
+.face:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+  border-radius: 12px;
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.done .name {
   color: var(--green-deep);
+}
+.arrow {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  color: var(--green-600);
+  transition: transform 150ms ease;
+}
+.card:hover .arrow {
+  transform: translate(2px, -2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tile,
+  .card,
   .check,
-  .check svg {
+  .check svg,
+  .arrow {
     transition: none;
+  }
+}
+
+/* ---- < 640px ---- */
+@media (max-width: 640px) {
+  .hero {
+    padding: 28px 20px;
+  }
+  .title {
+    font-size: 28px;
+  }
+  .grid {
+    grid-template-columns: 1fr;
   }
 }
