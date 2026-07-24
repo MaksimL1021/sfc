@@ -6,8 +6,8 @@ import styles from './VariantsScreen.module.css';
 
 /**
  * Course-interior «Варианты» — a link-only витрина. Каждая карточка ведёт на
- * внешний сайт (стрелка), а слева у неё галочка «решено»: ученик сам отмечает,
- * что вариант уже прорешал (localStorage по курсу, см. use-solved-variants).
+ * внешний сайт, а справа у неё галочка «решено»: ученик сам отмечает, что
+ * вариант уже прорешал (localStorage по курсу, см. use-solved-variants).
  * Галочка — отдельная кнопка поверх карточки, поэтому не открывает ссылку.
  * Разделы строятся по полю `group`: у официальных и Яндекса это категория, у
  * авторских — имя автора. Ссылки пока заглушки «#».
@@ -28,7 +28,12 @@ const VARIANTS: Variant[] = [
   { id: 'dosrok-2026', group: 'Официальные варианты', title: 'Досрочная волна 2026', href: '#' },
   { id: 'egkr-13-12-26', group: 'Официальные варианты', title: 'ЕГКР 13.12.26', href: '#' },
   { id: 'aprob-04-03-27', group: 'Официальные варианты', title: 'Апробация 04.03.27', href: '#' },
-  { id: 'statgrad-01-10-26', group: 'Официальные варианты', title: 'Пробник СтатГрад 01.10.26', href: '#' },
+  {
+    id: 'statgrad-01-10-26',
+    group: 'Официальные варианты',
+    title: 'Пробник СтатГрад 01.10.26',
+    href: '#',
+  },
   { id: 'osnova-2026', group: 'Официальные варианты', title: 'Основная волна 2026', href: '#' },
 
   { id: 'yandex-1', group: 'Варианты от Яндекса', title: 'Тренировочный вариант 1', href: '#' },
@@ -57,16 +62,10 @@ export function VariantsScreen({ courseId }: { courseId: string }) {
     <div className={styles.page}>
       <div className="container">
         <header className={styles.hero}>
-          <p className={styles.kicker}>ВАРИАНТЫ ЕГЭ</p>
           <h1 className={styles.title}>
             Учебный год
-            <span className={styles.year}>2026 / 2027</span>
+            <span className={styles.year}>2026/2027</span>
           </h1>
-          <div className={styles.stats}>
-            <Stat n={VARIANTS.length} label="вариантов" />
-            <Stat n={GROUPS.length} label="источника" />
-            <Stat n={19} label="заданий в варианте" />
-          </div>
         </header>
 
         {GROUPS.map((group) => {
@@ -111,46 +110,28 @@ function VariantCard({
         className={styles.check}
         aria-pressed={done}
         aria-label={
-          done ? `Снять отметку «решено» с «${variant.title}»` : `Отметить «${variant.title}» решённым`
+          done
+            ? `Снять отметку «решено» с «${variant.title}»`
+            : `Отметить «${variant.title}» решённым`
         }
         onClick={() => onToggle(variant.id)}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 12.5 L10 17 L19 6.5" />
+        <svg className={styles.checkIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            className={styles.checkPath}
+            pathLength={1}
+            d="M6 12.5 L10 16.5 L18 7.5"
+            stroke="#fff"
+            strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </button>
       <a className={styles.face} href={variant.href} target="_blank" rel="noopener noreferrer">
-        <ArrowUpRight />
         <span className={styles.name}>{variant.title}</span>
         <span className="sr-only"> (откроется в новой вкладке)</span>
       </a>
     </div>
-  );
-}
-
-function Stat({ n, label }: { n: number; label: string }) {
-  return (
-    <div className={styles.stat}>
-      <span className={styles.statNum}>{n}</span>
-      <span className={styles.statLabel}>{label}</span>
-    </div>
-  );
-}
-
-function ArrowUpRight() {
-  return (
-    <svg
-      className={styles.arrow}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <line x1="7" y1="17" x2="17" y2="7" />
-      <polyline points="7 7 17 7 17 17" />
-    </svg>
   );
 }
