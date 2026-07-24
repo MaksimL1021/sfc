@@ -133,16 +133,20 @@ export function NumberScreen({
           </div>
         </header>
         <div className={styles.board}>
+          {/* Шапка — ОДНА сплошная зелёная полоса (не 4 сегмента), поэтому между
+              гранями в ней нет субпиксельных швов. */}
+          <div className={styles.head}>
+            {table.columns.map((c) => (
+              <div key={c.key} className={styles.colHead}>
+                <span className={styles.colIcon}>{FACE_META[c.key].icon}</span>
+                <span className={styles.colTitle}>{c.heading}</span>
+              </div>
+            ))}
+          </div>
           <div className={styles.grid}>
             {table.columns.map((c) => {
-              const meta = FACE_META[c.key];
               return (
                 <div key={c.key} className={styles.col}>
-                  <div className={styles.colHead}>
-                    <span className={styles.colIcon}>{meta.icon}</span>
-                    <span className={styles.colTitle}>{c.heading}</span>
-                  </div>
-
                   <div className={styles.cards}>
                     {c.works.length === 0 ? (
                       c.key === 'new' ? (

@@ -200,22 +200,71 @@
   gap: 9px;
 }
 
-/* Строка одной работы: текст-ссылка слева, галочка-тумблер справа. */
+/* ─────────── Python-подблок как отдельный шаг маршрута ─────────── */
+/* Живёт в .rowWrap с кружком, карточка — как инфо-блок (полная ширина, заголовок
+   слева, галочка справа). Отдельный класс на случай будущих отличий (иконка/акцент). */
+.pyCard {
+  gap: 12px;
+}
+.pyText {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* «Python» + название — точно как шапка номера: маркер графитом (как №10), название
+   зелёным (как топик номера). */
+.pyKind {
+  font-weight: 800;
+  color: var(--graphite);
+}
+.pyName {
+  margin-left: 10px;
+  font-size: 15px; /* один размер с топиком номера (.topic) — зелёный текст везде одинаков */
+  font-weight: 600;
+  color: var(--green);
+}
+@media (max-width: 560px) {
+  .pyText {
+    white-space: normal;
+  }
+}
+
+/* Строка одной работы: текст-ссылка слева, галочка-тумблер справа. Единый стиль
+   статусной карточки, как на странице номера и в «Вариантах»: акцент-полоса слева,
+   готовность читается фоном (.workOn — зелёная заливка), лёгкая тень отделяет от
+   белого тела карточки. */
 .work {
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 15px;
-  padding: 14px 17px;
+  padding: 14px 17px 14px 22px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--white);
+  box-shadow: 0 1px 3px rgba(24, 35, 29, 0.06);
   transition:
     border-color 0.15s,
-    background 0.15s;
+    background 0.15s,
+    box-shadow 0.15s;
+}
+/* Акцент-полоса слева — всегда зелёная (как .bar у карточек номера/«Вариантов»). */
+.work::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--green);
 }
 .work:hover {
   border-color: var(--green);
+  box-shadow: var(--shadow-soft);
 }
 /* Текст работы = ссылка на конкретную КР/ДЗ (сбрасываем стили якоря, вид как прежде). */
 .workText {
@@ -264,6 +313,11 @@
   transition:
     border-color 0.18s,
     background 0.18s;
+}
+/* Наведение на галочку — рамка зеленеет, как у чекбокса в таблице номеров
+   (NumberScreen .check:hover). Наведение на весь ряд рамку галочки не трогает. */
+.toggle:hover .box {
+  border-color: var(--green);
 }
 /* Галочка — SVG во всю коробку (значит по центру), «рисуется» по stroke. */
 .check {

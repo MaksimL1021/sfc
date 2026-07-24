@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import {
   routeTiers,
@@ -9,6 +9,7 @@ import {
   allBlocks,
   isBlockDone,
   itemId,
+  pySubblocks,
   type RouteBlock,
 } from '@/lib/plan-data';
 import { getCard } from '@/lib/numbers-data';
@@ -37,6 +38,13 @@ function numberHref(courseId: string, blockId: string): string {
  * в numbers-data (makeBlocks: id `${face}-${b+1}`), поэтому 1-based индекс. */
 function workHref(courseId: string, blockId: string, face: 'kr' | 'dz', index: number): string {
   return `${numberHref(courseId, blockId)}?face=${face}&block=${face}-${index + 1}`;
+}
+
+/** id отметки Python-подблока. Свой неймспейс (не `${blockId}:py:*`), поэтому в
+ * счётные тоталы (routeTotals/doneTotalsAll) не попадает — отметка чисто
+ * навигационная, счётная логика приедет отдельной веткой. */
+function pySubId(blockId: string, index: number): string {
+  return `pysub:${blockId}:${index}`;
 }
 
 type BlockProps = {
@@ -126,15 +134,34 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
           >
             {t.blocks.map((block) => {
               seq += 1;
+              const blockSeq = seq;
+              // Python-подблоки этого номера — отдельные шаги маршрута сразу ПОСЛЕ него
+              // (свой кружок на общей линии, как «Ознакомление»/«Установка ПО»), а не
+              // строки внутри карточки. Каждый занимает свой порядковый номер.
+              const pySteps = pySubblocks(block.id).map((name, i) => {
+                seq += 1;
+                return { seq, name, id: pySubId(block.id, i) };
+              });
               return (
-                <Row
-                  key={block.id}
-                  seq={seq}
-                  courseId={courseId}
-                  block={block}
-                  done={done}
-                  onToggle={onToggle}
-                />
+                <Fragment key={block.id}>
+                  <Row
+                    seq={blockSeq}
+                    courseId={courseId}
+                    block={block}
+                    done={done}
+                    onToggle={onToggle}
+                  />
+                  {pySteps.map((s) => (
+                    <PyStepCard
+                      key={s.id}
+                      seq={s.seq}
+                      name={s.name}
+                      id={s.id}
+                      checked={done.has(s.id)}
+                      onToggle={onToggle}
+                    />
+                  ))}
+                </Fragment>
               );
             })}
             {/* Метка балла идёт ПОСЛЕ блоков тира: рубеж «выполнив эти номера, ты
@@ -297,6 +324,67 @@ function WorkRow({
           </svg>
         </span>
       </label>
+    </div>
+  );
+}
+
+/** Шаг маршрута «Python-подблок»: отдельный полноширинный блок (как инфо-блоки), а не
+ * строка внутри карточки номера. Кружок порядкового номера слева на общей линии,
+ * «Python» + название подблока, галочка «пройдено» справа. Перехода по клику пока нет
+ * (страниц подблоков ещё нет); отметка в своём id-неймспейсе и в счётчики не идёт. */
+function PyStepCard({
+  seq,
+  name,
+  id,
+  checked,
+  onToggle,
+}: {
+  seq: number;
+  name: string;
+  id: string;
+  checked: boolean;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <div className={styles.rowWrap}>
+      <span
+        className={`${styles.node}${checked ? ` ${styles.nodeDone}` : ''}`}
+        data-node
+        aria-hidden="true"
+      >
+        {seq}
+      </span>
+      <div className={`${styles.infoCard} ${styles.pyCard}${checked ? ` ${styles.cardDone}` : ''}`}>
+        <span className={styles.pyText}>
+          <span className={styles.pyKind}>Python</span>
+          <span className={styles.pyName}>{name}</span>
+        </span>
+        <label className={styles.toggle}>
+          <input
+            type="checkbox"
+            checked={checked}
+            onChange={() => onToggle(id)}
+            aria-label={
+              checked
+                ? `Python ${name}: снять отметку «пройдено»`
+                : `Python ${name}: отметить «пройдено»`
+            }
+          />
+          <span className={`${styles.box} ${checked ? styles.boxOn : ''}`} aria-hidden="true">
+            <svg className={styles.check} viewBox="0 0 24 24" fill="none">
+              <path
+                className={styles.checkPath}
+                pathLength={1}
+                d="M6 12.5 L10 16.5 L18 7.5"
+                stroke="#fff"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+        </label>
+      </div>
     </div>
   );
 }
