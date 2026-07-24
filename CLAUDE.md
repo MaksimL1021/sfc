@@ -84,13 +84,15 @@ cd frontend/landing && npm install && npm run dev      # :3000, /api прокс�
 
 Скиллы вызываются автоматически под задачу или вручную через `/<имя>`. «Включить» их насовсем
 нельзя — этот список и есть способ держать нужные на виду. Источника два, и оба доступны БЕЗ
-установки: кастомные скиллы автора (`~/.claude/skills`, 19 шт.) и скиллы, идущие бандлом с самим
-Claude Code (`example-skills:*`, `document-skills:*`, `dataviz`, `artifact-design`, `deep-research`,
-`claude-api` + встроенные команды). Ниже — весь доступный набор, отфильтрованный под наш стек.
+установки: кастомные скиллы автора (`~/.claude/skills`, 21 шт.) и скиллы, идущие бандлом с самим
+Claude Code (`example-skills:*`, `document-skills:*`, `claude-md-management:*`, `feature-dev:*`,
+`pr-review-toolkit:*`, `dataviz`, `artifact-design`, `artifact-capabilities`, `claude-api` +
+встроенные команды). Ниже — весь доступный набор, отфильтрованный под наш стек.
 
 **Фронт и вёрстка**
 
 - `react-nextjs-development` — код на Next.js 14 App Router, RSC, TS; основной скилл фронта.
+- `responsive-design` — адаптив: container queries, fluid-типографика, CSS Grid, mobile-first брейкпоинты.
 - `design-taste-frontend` — anti-slop лендинги и редизайны, audit-first (наш лендинг — этот случай).
 - `frontend-design` — визуальная дизайн-направленность при новой/переделанной UI.
 - `css-animation-creator` — CSS-анимации, hover, transitions, loading (помни грабли `@keyframes`
@@ -110,8 +112,9 @@ Claude Code (`example-skills:*`, `document-skills:*`, `dataviz`, `artifact-desig
 - `figma-generate-library` — дизайн-система/токены/компоненты в Figma.
 - `figma-code-connect` — маппинг Figma-компонентов на наши React-компоненты (`.figma.ts`).
 - `figma-generate-diagram` / `figma-use-figjam` / `figma-use-slides` — диаграммы, FigJam, Slides.
-- `artifact-design` — гайд по дизайну claude.ai-артефактов; если нужно показать макет/анализ
-  страницей на claude.ai. Боевые макеты — по-прежнему self-contained `.html` вне репо.
+- `artifact-design` (+ `artifact-capabilities`) — гайд по дизайну claude.ai-артефактов и их
+  рантайм-возможностям; если нужно показать макет/анализ страницей на claude.ai. Боевые макеты —
+  по-прежнему self-contained `.html` вне репо.
 
   Спеки и ТЗ — всё равно в Confluence (Atlassian MCP), макеты — в `SOS/макеты страниц`.
 
@@ -122,20 +125,26 @@ Claude Code (`example-skills:*`, `document-skills:*`, `dataviz`, `artifact-desig
 - `dataviz` — графики/дашборды/KPI; пригодится, когда появятся прогресс и аналитика ученика.
 - `example-skills:doc-coauthoring` — со-написание доков/спек/ADR; как раз чтобы завести
   `CONTEXT.md` + `docs/adr/`, которых требует `improve-codebase-architecture`.
+- `ege-probability-statistics` / `math-olympiad:math-olympiad` — доменно-контентные (составить/
+  проверить задачи ЕГЭ по теорверу-статистике и олимпиадные). Наш предмет на запуске — информатика,
+  так что это про будущий контент/смежные предметы, не про текущий код. Держим на виду точечно.
 
 **Архитектура и утилиты**
 
 - `improve-codebase-architecture` — поиск точек рефакторинга (нужны `CONTEXT.md` + `docs/adr/`).
+- `feature-dev:feature-dev` — управляемая разработка фичи с упором на понимание кодовой базы и
+  архитектуру; пара к нашим слоям и PR-флоу.
+- `claude-md-management:revise-claude-md` / `:claude-md-improver` — обновить/проаудировать ЭТОТ
+  файл по итогам сессии (держим секции «Скиллы»/«Статус»/«Грабли» в актуальном состоянии).
 - `find-skills` — найти/поставить новый скилл, когда нужного нет.
 - `example-skills:skill-creator` — собрать свой скилл, если нужного нет: например, отдельный
   бэкенд-скилл под наши FastAPI-слои (сейчас его нет — см. ниже).
 - `example-skills:mcp-builder` — если понадобится свой MCP-сервер (сейчас используем чужой,
   Atlassian). Пока не требуется.
-- `deep-research` — многосорсный веб-ресёрч с проверкой фактов (формат ЕГЭ, конкуренты). Общая
-  утилита, к коду напрямую не про.
 - Встроенные команды (доступны всегда):
-  - `/code-review` — ревью рабочего диффа; `/review` — ревью GitHub-PR (у нас PR-флоу,
-    `origin` = `lun1a40/SFC_ARTEM`); `/simplify`, `/security-review` — чистка и безопасность.
+  - `/code-review` (`code-review:code-review`) — ревью рабочего диффа; `pr-review-toolkit:review-pr`
+    и `/review` — комплексное ревью GitHub-PR (у нас PR-флоу, `origin` = `lun1a40/SFC_ARTEM`);
+    `/simplify`, `/security-review` — чистка и безопасность.
   - `/verify`, `/run` — прогнать/поднять приложение и убедиться, что правка работает вживую.
   - `/init` — (пере)генерация этого CLAUDE.md.
   - `/loop`, `/schedule` — повтор задачи по интервалу / cron-агенты.
