@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useFavorites, type FavoriteTask } from '@/lib/favorites';
 import { buildTopicTable, numberContent, type Block, type Face } from '@/lib/numbers-data';
 import { useWorksDone } from '@/lib/works-done';
 
-import { TaskCard } from './TaskCard';
+import { RAZBOR_TASKS, TaskCondition } from './razborContent';
 import styles from './NumberScreen.module.css';
 
 type Ctx = { cardId: string; cardLabel: string; face: Face; faceLabel: string };
@@ -110,14 +110,7 @@ export function NumberScreen({
         face: open.section,
         faceLabel: FACE_LABEL[open.section],
       };
-      return (
-        <div className={styles.detail}>
-          <button type="button" className={styles.back} onClick={() => setOpen(null)}>
-            ← Все работы
-          </button>
-          <BlockView ctx={ctx} block={block} favApi={favApi} />
-        </div>
-      );
+      return <BlockDetail ctx={ctx} block={block} favApi={favApi} onBack={() => setOpen(null)} />;
     }
   }
 
@@ -222,97 +215,259 @@ export function NumberScreen({
   );
 }
 
-/** Внутренность работы: видео на весь блок + плашка таймкодов + карусель задач. */
-function BlockView({ ctx, block, favApi }: { ctx: Ctx; block: Block; favApi: FavApi }) {
-  const jump = block.timecodes[Math.min(1, block.timecodes.length - 1)]?.time ?? '00:00';
-  return (
-    <div>
-      <div className={styles.blockHead}>
-        <div className={styles.video} role="img" aria-label={`Видео разбора: ${block.title}`}>
-          <span className={styles.videoPlay} aria-hidden="true" />
-          <span className={styles.videoLabel}>Видео разбора · {block.title}</span>
-        </div>
-        <div className={styles.timecodes}>
-          <div className={styles.tcHead}>Таймкоды</div>
-          <ul className={styles.tcList}>
-            {block.timecodes.map((tc) => (
-              <li key={tc.time}>
-                <button type="button" className={styles.tcItem}>
-                  <span className={styles.tcTime}>{tc.time}</span>
-                  <span className={styles.tcLabel}>{tc.label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <Carousel ctx={ctx} block={block} jump={jump} favApi={favApi} />
-    </div>
-  );
-}
-
-/** Карусель задач: на экране одна, переключаешься вперёд/назад, виден счётчик. */
-function Carousel({
+/**
+ * Разбор работы: кнопка «назад», видео, карусель-степпер по задачам и карточка активной
+ * задачи (пилюля-номер, разделители, «Показать ответ» → таймкод → решение → ответ).
+ * Условие/код — заглушки: в данных их пока нет (подставятся из базы позже).
+ */
+function BlockDetail({
   ctx,
   block,
-  jump,
   favApi,
+  onBack,
 }: {
   ctx: Ctx;
   block: Block;
-  jump: string;
   favApi: FavApi;
+  onBack: () => void;
 }) {
   const [i, setI] = useState(0);
-  const task = block.tasks[i];
+  const [open, setOpen] = useState(false);
+  const task = RAZBOR_TASKS[i];
+  const count = RAZBOR_TASKS.length;
+  // Один таймкод — момент, где в видео начинается разбор задачи.
+  const jump = task.tc;
+  const taskId = `${block.id}-t${i + 1}`;
+  const starred = favApi.has(taskId);
   const fav: FavoriteTask = {
-    id: task.id,
+    id: taskId,
     cardId: ctx.cardId,
     cardLabel: ctx.cardLabel,
     face: ctx.face,
     faceLabel: ctx.faceLabel,
     blockId: block.id,
     blockTitle: block.title,
-    taskLabel: task.label,
-    kind: task.kind,
+    taskLabel: `Задача ${i + 1}`,
+    kind: 'kr',
     answer: task.answer,
     jump,
   };
+  const select = (n: number) => {
+    setI(n);
+    setOpen(false);
+  };
   return (
-    <div className={styles.carousel}>
-      <div className={styles.carHead}>
-        <span className={styles.carPos}>
-          Задача {i + 1} / {block.tasks.length}
-        </span>
-        <div className={styles.carNav}>
-          <button
-            type="button"
-            className={styles.carBtn}
-            disabled={i === 0}
-            onClick={() => setI((v) => v - 1)}
-            aria-label="Предыдущая задача"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            className={styles.carBtn}
-            disabled={i === block.tasks.length - 1}
-            onClick={() => setI((v) => v + 1)}
-            aria-label="Следующая задача"
-          >
-            ›
-          </button>
+    <div className={styles.detail}>
+      <button type="button" className={styles.back} onClick={onBack}>
+        ← Все работы
+      </button>
+      <div className={styles.headRow}>
+        <div className={styles.video} role="img" aria-label={`Видео разбора: ${block.title}`}>
+          <span className={styles.videoPlay} aria-hidden="true" />
+          <span className={styles.videoLabel}>Видео разбора · {block.title}</span>
+        </div>
+        <div className={styles.tcPanel}>
+          <div className={styles.tcPanelInner}>
+            <div className={styles.tcPanelHead}>Таймкоды задач</div>
+            <ul className={styles.tcAll}>
+              {RAZBOR_TASKS.map((t, k) => (
+                <li key={k}>
+                  <button
+                    type="button"
+                    className={`${styles.tcAllItem}${k === i ? ` ${styles.tcAllOn}` : ''}`}
+                    onClick={() => select(k)}
+                  >
+                    <span className={styles.tcAllNum}>Задача {k + 1}</span>
+                    <span className={styles.tcAllTime}>{t.tc}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
-      <TaskCard
-        key={task.id}
-        task={task}
-        jump={jump}
-        headerLabel={task.label}
-        starred={favApi.has(task.id)}
-        onToggleStar={() => favApi.toggle(fav)}
-      />
+      <Stepper count={count} index={i} onSelect={select} />
+      <article className={styles.qCard}>
+        <div className={styles.qTop}>
+          <span className={styles.qBadge}>Задача {i + 1}</span>
+          <button
+            type="button"
+            className={`${styles.favStar}${starred ? ` ${styles.favStarOn}` : ''}`}
+            aria-pressed={starred}
+            aria-label={starred ? 'Убрать из избранного' : 'Добавить в избранное'}
+            onClick={() => favApi.toggle(fav)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3.4l2.65 5.37 5.93.86-4.29 4.18 1.01 5.9L12 17.02l-5.3 2.79 1.01-5.9L3.42 9.63l5.93-.86z" />
+            </svg>
+          </button>
+        </div>
+        <div className={styles.qRule} />
+        <div className={styles.qCond}>
+          <TaskCondition index={i} />
+        </div>
+        <div className={styles.qRule} />
+        <button
+          type="button"
+          className={`${styles.revealBtn}${open ? ` ${styles.revealOpen}` : ''}`}
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? 'Скрыть ответ' : 'Показать ответ'}
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+        {open && (
+          <div className={styles.answer}>
+            <div className={styles.ansRow}>
+              <span className={styles.ansLabel}>Таймкод</span>
+              <div className={styles.tcList}>
+                <button type="button" className={styles.tcItem}>
+                  <span className={styles.tcTime}>{jump}</span>
+                  <span className={styles.tcLabel}>Начало разбора задачи</span>
+                </button>
+              </div>
+            </div>
+            <div className={styles.ansRow}>
+              <span className={styles.ansLabel}>Решение</span>
+              <div className={styles.codeWrap}>
+                <div className={styles.codeLang}>Python</div>
+                <pre className={styles.code}>{task.code}</pre>
+              </div>
+            </div>
+            <div className={styles.ansRow}>
+              <span className={styles.ansLabel}>Ответ</span>
+              <span className={styles.ansValue}>{task.answer}</span>
+            </div>
+          </div>
+        )}
+      </article>
+    </div>
+  );
+}
+
+/**
+ * Карусель-степпер: шкала из `count` засечек, активная — «бегунок» с номером, который
+ * едет к выбранной задаче с приседанием (сжимается к центру). Наведение показывает
+ * номер внутри засечки. Позиция бегунка меряется в пикселях (ref) и обновляется при
+ * навигации и ресайзе.
+ */
+function Stepper({
+  count,
+  index,
+  onSelect,
+}: {
+  count: number;
+  index: number;
+  onSelect: (i: number) => void;
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLDivElement>(null);
+  const prevIndex = useRef(index);
+  const [resizeTick, setResizeTick] = useState(0);
+
+  useEffect(() => {
+    const onResize = () => setResizeTick((t) => t + 1);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+    if (!track || !thumb) return;
+    const tick = track.querySelector<HTMLElement>(`[data-i="${index}"]`);
+    if (!tick) return;
+    const animate = prevIndex.current !== index;
+    const tr = track.getBoundingClientRect();
+    const kr = tick.getBoundingClientRect();
+    if (!animate) thumb.style.transition = 'none';
+    thumb.style.left = `${kr.left - tr.left - 3}px`;
+    thumb.style.width = `${kr.width + 6}px`;
+    if (!animate) {
+      void thumb.offsetWidth;
+      thumb.style.transition = '';
+    } else {
+      thumb.classList.remove(styles.flow);
+      void thumb.offsetWidth; // рестарт keyframe-анимации приседания
+      thumb.classList.add(styles.flow);
+    }
+    prevIndex.current = index;
+  }, [index, count, resizeTick]);
+
+  return (
+    <div className={styles.carousel}>
+      <div className={styles.stepTop}>
+        <span className={styles.stepLabel}>
+          Задача {index + 1} <span>/ {count}</span>
+        </span>
+      </div>
+      <div className={styles.step}>
+        <button
+          type="button"
+          className={styles.navBtn}
+          disabled={index === 0}
+          onClick={() => onSelect(index - 1)}
+          aria-label="Предыдущая задача"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+        <div className={styles.stepTrack} ref={trackRef}>
+          {Array.from({ length: count }, (_, k) => (
+            <button
+              key={k}
+              type="button"
+              className={styles.stepTick}
+              data-i={k}
+              onClick={() => onSelect(k)}
+              aria-label={`Задача ${k + 1}`}
+            >
+              <span className={styles.stepNum}>{k + 1}</span>
+            </button>
+          ))}
+          <div className={styles.stepThumb} ref={thumbRef}>
+            {index + 1}
+          </div>
+        </div>
+        <button
+          type="button"
+          className={styles.navBtn}
+          disabled={index === count - 1}
+          onClick={() => onSelect(index + 1)}
+          aria-label="Следующая задача"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
     </div>
   );
 }
