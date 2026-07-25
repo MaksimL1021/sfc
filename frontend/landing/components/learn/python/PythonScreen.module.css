@@ -1,0 +1,615 @@
+/* Страница «Python»: раскладка как в хендбуке Яндекса — слева большое sticky-
+   «Содержание» (блок → подблок), справа область чтения. Токены из globals.css,
+   длинного тире в текстах нет. --head = высота шапки курса (74px + 1px бордер). */
+
+.layout {
+  --head: 75px;
+  --side: clamp(300px, 27vw, 384px);
+
+  /* Палитра сайдбара «Содержание» — «ШАД · чистая бумага»: монохром, тонкие линии,
+     наведение = короткий чёрный штрих слева. Меняешь тему панели — правишь этот блок. */
+  --nav-bg: #ffffff;
+  --nav-title: #18231d;
+  --nav-divider: #ededed;
+  --nav-block-num: #18231d;
+  --nav-block-title: #18231d;
+  --nav-chev: #3a463f;
+  --nav-prog: #9a9f9b;
+  --nav-prog-done: #18231d;
+  --nav-sub: #586059;
+  --nav-subnum: #9aa19d;
+  --nav-active: #111111;
+  --nav-frame: #ffffff; /* при наведении фон не меняется — только штрих и линии */
+  --nav-frame-bar: #18231d; /* короткий чёрный штрих слева при наведении */
+  --nav-check: #18231d; /* кружок «пройдено» — чёрный… */
+  --nav-check-mark: #ffffff; /* …с белой галочкой */
+  --nav-check-empty: #d6d6d6;
+
+  position: relative;
+  /* Страница ровно во всю высоту под шапкой и НЕ скроллится сама — скроллится только
+     правая колонка (см. .reader). Тогда шапка и панель слева неподвижны, как у Яндекса. */
+  height: calc(100dvh - var(--head));
+  overflow: hidden;
+}
+
+/* ───────── Сайдбар «Содержание» ───────── */
+/* Левая колонка ЗАФИКСИРОВАНА: не пружинит при оверскролле, скроллится только
+   правая (как у Яндекса). Кнопка-стрелка тоже fixed → неподвижна вместе с панелью. */
+.sidebar {
+  position: fixed;
+  top: var(--head);
+  left: 0;
+  width: var(--side);
+  height: calc(100dvh - var(--head));
+  overflow-y: auto;
+  overscroll-behavior: contain; /* оверскролл панели не уходит на документ (стрелка/шапка стоят) */
+  padding: 32px 20px 60px;
+  border-right: 1px solid var(--border);
+  background: var(--nav-bg);
+}
+.sideTitle {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--nav-title);
+  margin-bottom: 8px;
+}
+
+/* ───────── Стрелка-хэндл свернуть/развернуть ───────── */
+/* Круглая кнопка со стрелкой, вне панели. Открыто — на правом крае сайдбара,
+   стрелка влево (‹); свёрнуто — у левого края экрана, стрелка вправо (›). */
+.toggle {
+  position: fixed;
+  top: calc(var(--head) + 18px);
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--graphite);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  /* Выше шапки курса (z-index: 20), чтобы кнопка не уезжала ЗА неё при скролле. */
+  z-index: 30;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.toggle:hover {
+  border-color: var(--green);
+  color: var(--green);
+  box-shadow: var(--shadow-hover);
+}
+.toggleIcon {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.2s ease;
+}
+/* Открыто: отдельным кружком СРАЗУ ЗА панелью (не на её краю, а рядом справа). */
+.toggleOpen {
+  left: calc(var(--side) + 12px);
+}
+/* Свёрнуто: у левого края, стрелка смотрит вправо (развернуть). */
+.toggleClosed {
+  left: 14px;
+}
+.toggleClosed .toggleIcon {
+  transform: rotate(180deg);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ───────── Группа-блок ───────── */
+.group {
+  position: relative;
+  border-radius: 14px;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+/* Разделитель — тонкая инсет-линия: чуть не доходит до скруглённых углов фрейма. */
+.group::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 1px;
+  background: var(--nav-divider);
+  transition: opacity 0.15s;
+}
+.group:last-child::after {
+  display: none;
+}
+/* Короткий штрих-акцент слева, появляется при наведении (инсет по вертикали,
+   чтобы не лезть в скруглённые углы фрейма). */
+.group::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 3px;
+  border-radius: 3px;
+  background: transparent;
+  transition: background 0.15s;
+}
+.group:hover::before {
+  background: var(--nav-frame-bar, transparent);
+}
+/* Наведение в любом месте блока (шапка или его тема) подсвечивает ВЕСЬ блок
+   лёгким зелёным. Обе линии-разделителя вокруг блока при этом пропадают, чтобы он
+   читался единым фреймом: своя нижняя линия + нижняя линия предыдущего блока
+   (= линия над наведённым). */
+.group:hover {
+  background: var(--nav-frame);
+}
+
+.groupHead {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 22px 14px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+.groupHead:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.groupTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.groupNum {
+  flex: none;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--nav-block-num);
+  font-variant-numeric: tabular-nums;
+}
+.groupTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--nav-block-title);
+}
+.chevron {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  color: var(--nav-chev);
+  transition: transform 0.22s ease;
+}
+.chevron svg {
+  width: 20px;
+  height: 20px;
+}
+.chevronUp {
+  transform: rotate(180deg);
+}
+/* «Пройдено X/Y» — под названием, с отступом на ширину номера. */
+.groupProg {
+  padding-left: 26px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nav-prog);
+  font-variant-numeric: tabular-nums;
+}
+.groupProgDone {
+  color: var(--nav-prog-done);
+}
+
+/* ───────── Подблоки ───────── */
+.subs {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* Свёрнутый блок: атрибут hidden сам по себе перебивается display:flex выше
+   (author-стиль > UA), поэтому явно прячем список большей специфичностью. */
+.subs[hidden] {
+  display: none;
+}
+.subRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 14px;
+}
+/* Текст подблока — кнопка выбора темы (справа откроется область чтения). */
+.subLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 11px 6px 11px 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+.subLink:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.subNum {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--nav-subnum);
+  font-variant-numeric: tabular-nums;
+}
+.subTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--nav-sub);
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition:
+    color 0.14s,
+    text-decoration-color 0.14s;
+}
+/* Наведение на НЕактивную тему — просто подчёркивание. */
+.subLink:not(.subLinkActive):hover .subTitle {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+}
+/* Активная тема (на которой стоишь) — зелёная. */
+.subLinkActive .subNum,
+.subLinkActive .subTitle {
+  color: var(--nav-active);
+}
+
+/* Круглая отметка «пройдено» справа — зелёная с белой галочкой, либо пустой контур. */
+.mark {
+  flex: none;
+  /* Выровнена по центру ПЕРВОЙ строки подблока (subLink padding-top + пол-строки). */
+  margin-top: 9px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--nav-check-empty);
+  background: transparent;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.mark svg {
+  width: 15px;
+  height: 15px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.mark:hover {
+  border-color: var(--nav-active);
+}
+.mark:focus-visible {
+  outline: 2px solid var(--nav-active);
+  outline-offset: 2px;
+}
+.markOn {
+  background: var(--nav-check);
+  border-color: var(--nav-check);
+  color: var(--nav-check-mark);
+}
+.markOn svg {
+  opacity: 1;
+}
+
+/* ───────── Область чтения (страница урока) ───────── */
+.reader {
+  margin-left: var(--side); /* место под зафиксированную панель слева */
+  height: 100%;
+  overflow-y: auto; /* скроллится ТОЛЬКО правая колонка */
+  overscroll-behavior: contain; /* оверскролл не уходит на всю страницу */
+  padding: clamp(28px, 4vw, 60px) clamp(24px, 5vw, 72px) clamp(64px, 9vw, 120px);
+  min-width: 0;
+}
+/* Свёрнуто: панели нет — чтение на всю ширину, слева место под плавающую стрелку. */
+.layoutCollapsed .reader {
+  margin-left: 0;
+  padding-left: clamp(72px, 7vw, 120px);
+}
+/* Колонка текста фиксированной «меры»: не растягивается на всю ширину. */
+.article {
+  max-width: 720px;
+}
+/* Сайдбар свёрнут — колонка не расширяется, а перецентрируется (как у Яндекса). */
+.layoutCollapsed .article {
+  margin-inline: auto;
+}
+
+.crumbs {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted-2);
+}
+.h1 {
+  margin-top: 10px;
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--graphite);
+}
+.h1num {
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.p {
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--graphite);
+}
+/* Инлайн-код — моноширинная «таблетка» на светлом фоне. */
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--highlight);
+  color: var(--green-deep);
+}
+
+/* Врезка «Важно» — акцентная полоса слева, зелёная подложка. */
+.callout {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 18px 16px 22px;
+  border: 1px solid rgba(47, 90, 67, 0.2);
+  border-radius: 14px;
+  background: var(--green-tint);
+}
+.callout::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--green);
+}
+.calloutTag {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.callout p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted-3);
+}
+
+/* Блок кода: карточка + «Скопировать» (появляется на hover). */
+.codeBlock {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #f6f8f7;
+  overflow: hidden;
+}
+.pre {
+  margin: 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--graphite);
+}
+.copyBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--muted-3);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.codeBlock:hover .copyBtn,
+.copyBtn:focus-visible {
+  opacity: 1;
+}
+.copyBtn:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* Тумблер «Параграф прочитан» — свитч в нашем зелёном. */
+.readSwitch {
+  margin-top: 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.readSwitch:hover {
+  border-color: var(--green);
+}
+.readSwitchOn {
+  background: var(--green-tint);
+  border-color: rgba(47, 90, 67, 0.28);
+}
+.switchTrack {
+  flex: none;
+  width: 46px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--border-soft);
+  position: relative;
+  transition: background 0.2s;
+}
+.switchKnob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.readSwitchOn .switchTrack {
+  background: var(--green);
+}
+.readSwitchOn .switchKnob {
+  transform: translateX(20px);
+}
+.switchLabel {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--graphite);
+}
+
+/* Предыдущая/следующая тема. */
+.prevNext {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.navSpacer {
+  display: block;
+}
+.navCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--white);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.navCard:hover {
+  border-color: var(--green);
+  box-shadow: 0 8px 22px rgba(24, 35, 29, 0.1);
+  transform: translateY(-1px);
+}
+.navNext {
+  text-align: right;
+  align-items: flex-end;
+}
+.navDir {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-2);
+}
+.navTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--graphite);
+}
+@media (max-width: 620px) {
+  .prevNext {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ───────── Адаптив: на узком экране сайдбар сверху, чтение снизу ───────── */
+@media (max-width: 900px) {
+  /* На мобиле — обычный скролл всей страницы (без внутренней колонки). */
+  .layout {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  .sidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .reader {
+    margin-left: 0;
+    height: auto;
+    overflow: visible;
+  }
+  /* Стрелка в углу, а не посреди экрана. */
+  .toggleOpen {
+    left: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .toggleIcon,
+  .mark svg,
+  .subTitle,
+  .switchTrack,
+  .switchKnob,
+  .navCard,
+  .copyBtn {
+    transition: none;
+  }
+}
