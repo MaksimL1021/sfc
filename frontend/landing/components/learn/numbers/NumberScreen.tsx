@@ -6,6 +6,7 @@ import { useFavorites, type FavoriteTask } from '@/lib/favorites';
 import { buildTopicTable, numberContent, type Block, type Face } from '@/lib/numbers-data';
 import { useWorksDone } from '@/lib/works-done';
 
+import { highlightPython } from './pyHighlight';
 import { RAZBOR_TASKS, TaskCondition } from './razborContent';
 import styles from './NumberScreen.module.css';
 
@@ -116,7 +117,7 @@ export function NumberScreen({
 
   return (
     <div className={styles.page}>
-      <div className={styles.wrap}>
+      <div className="container">
         {/* Номер вынесен наверх крупной цифрой; в таблице столбца «№» больше нет. */}
         <header className={styles.numHead}>
           <span className={styles.huge}>{table.numberDisplay}</span>
@@ -233,6 +234,9 @@ function BlockDetail({
 }) {
   const [i, setI] = useState(0);
   const [open, setOpen] = useState(false);
+  // Позиция плеера живёт отдельно от активной задачи: клик по таймкоду перематывает
+  // видео, но карточку задачи под ним не трогает (её переключает только степпер).
+  const [at, setAt] = useState(0);
   const task = RAZBOR_TASKS[i];
   const count = RAZBOR_TASKS.length;
   // Один таймкод — момент, где в видео начинается разбор задачи.
@@ -257,28 +261,40 @@ function BlockDetail({
     setOpen(false);
   };
   return (
-    <div className={styles.detail}>
+    <div className={`container ${styles.detail}`}>
       <button type="button" className={styles.back} onClick={onBack}>
         ← Все работы
       </button>
       <div className={styles.headRow}>
-        <div className={styles.video} role="img" aria-label={`Видео разбора: ${block.title}`}>
+        <div
+          className={styles.video}
+          role="img"
+          aria-label={`Видео разбора: ${block.title}, позиция ${RAZBOR_TASKS[at].tc}`}
+        >
           <span className={styles.videoPlay} aria-hidden="true" />
           <span className={styles.videoLabel}>Видео разбора · {block.title}</span>
+          {/* Заглушка плеера: показываем, куда перемотали. Настоящий плеер получит `at`. */}
+          <span className={styles.videoAt}>{RAZBOR_TASKS[at].tc}</span>
         </div>
         <div className={styles.tcPanel}>
           <div className={styles.tcPanelInner}>
-            <div className={styles.tcPanelHead}>Таймкоды задач</div>
+            <div className={styles.tcPanelHead}>Таймкоды</div>
             <ul className={styles.tcAll}>
               {RAZBOR_TASKS.map((t, k) => (
                 <li key={k}>
                   <button
                     type="button"
-                    className={`${styles.tcAllItem}${k === i ? ` ${styles.tcAllOn}` : ''}`}
-                    onClick={() => select(k)}
+                    className={`${styles.tcAllItem}${k === at ? ` ${styles.tcAllOn}` : ''}`}
+                    aria-label={`Перемотать на ${t.tc}, задача ${k + 1}`}
+                    aria-current={k === at ? 'true' : undefined}
+                    onClick={() => setAt(k)}
                   >
-                    <span className={styles.tcAllNum}>Задача {k + 1}</span>
-                    <span className={styles.tcAllTime}>{t.tc}</span>
+                    {/* Рельса-акцент активной строки: заливку даём ей, а не всей кнопке. */}
+                    <span className={styles.tcAllRail} aria-hidden="true" />
+                    <span className={styles.tcAllStack}>
+                      <span className={styles.tcAllTime}>{t.tc}</span>
+                      <span className={styles.tcAllNum}>Задача {k + 1}</span>
+                    </span>
                   </button>
                 </li>
               ))}
@@ -331,18 +347,19 @@ function BlockDetail({
             <div className={styles.ansRow}>
               <span className={styles.ansLabel}>Таймкод</span>
               <div className={styles.tcList}>
-                <button type="button" className={styles.tcItem}>
+                <button
+                  type="button"
+                  className={styles.tcItem}
+                  aria-label={`Перемотать на ${jump}`}
+                  onClick={() => setAt(i)}
+                >
                   <span className={styles.tcTime}>{jump}</span>
-                  <span className={styles.tcLabel}>Начало разбора задачи</span>
                 </button>
               </div>
             </div>
             <div className={styles.ansRow}>
               <span className={styles.ansLabel}>Решение</span>
-              <div className={styles.codeWrap}>
-                <div className={styles.codeLang}>Python</div>
-                <pre className={styles.code}>{task.code}</pre>
-              </div>
+              <CodeBlock code={task.code} />
             </div>
             <div className={styles.ansRow}>
               <span className={styles.ansLabel}>Ответ</span>
@@ -351,6 +368,68 @@ function BlockDetail({
           </div>
         )}
       </article>
+    </div>
+  );
+}
+
+/**
+ * Код решения: подсветка по схеме PyCharm и копирование в буфер. Кнопка стоит над
+ * листингом, а не поверх него: поверх она перекрывала бы первую строку кода, а при
+ * горизонтальной прокрутке ещё и ездила бы по нему.
+ */
+function CodeBlock({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+
+  // Возврат надписи «Скопировано» к исходной; таймер снимаем, чтобы не дёргать
+  // состояние размонтированного блока (ответ можно закрыть сразу после клика).
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(t);
+  }, [copied]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div className={styles.codeWrap}>
+      {/* Шапка окна: язык слева, копирование справа. Кнопка живёт в шапке, а не над
+          листингом и не поверх него: поверх она перекрывала бы первую строку кода. */}
+      <div className={styles.codeBar}>
+        <span className={styles.codeLang}>python</span>
+        <button
+          type="button"
+          className={`${styles.copyBtn}${copied ? ` ${styles.copyBtnOn}` : ''}`}
+          aria-label={copied ? 'Код скопирован' : 'Скопировать код'}
+          onClick={copy}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.9}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            {copied ? (
+              <path d="M4.5 12.5l5 5L19.5 7" />
+            ) : (
+              <>
+                <rect x="9" y="9" width="11" height="11" rx="2.5" />
+                <path d="M15 5.5A2.5 2.5 0 0012.5 3h-7A2.5 2.5 0 003 5.5v7A2.5 2.5 0 005.5 15" />
+              </>
+            )}
+          </svg>
+        </button>
+      </div>
+      <pre className={styles.code}>{highlightPython(code)}</pre>
     </div>
   );
 }
