@@ -369,7 +369,11 @@
   height: 100%;
   overflow-y: auto; /* скроллится ТОЛЬКО правая колонка */
   overscroll-behavior: contain; /* оверскролл не уходит на всю страницу */
-  padding: clamp(28px, 4vw, 60px) clamp(24px, 5vw, 72px) clamp(64px, 9vw, 120px);
+  /* Левый отступ заметно больше правого: с открытой панелью текст должен отойти
+     от неё, иначе колонка липнет к списку. У Яндекса разрыв ещё шире, тут взят
+     умеренный. Порядок значений: верх / право / низ / ЛЕВО. */
+  padding: clamp(28px, 4vw, 60px) clamp(24px, 5vw, 72px) clamp(64px, 9vw, 120px)
+    clamp(28px, 7.5vw, 130px);
   min-width: 0;
   transition:
     margin-left var(--nav-anim) cubic-bezier(0.4, 0, 0.2, 1),
