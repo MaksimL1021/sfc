@@ -70,46 +70,40 @@ export function PythonScreen({ courseId }: { courseId: string }) {
       aria-busy={!ready}
     >
       {/* ───────── Сайдбар «Содержание» ───────── */}
-      {navOpen ? (
-        <aside className={styles.sidebar} aria-label="Содержание курса Python">
+      {/* Панель всегда в DOM: свёрнутая она уезжает за левый край с анимацией
+          (размонтирование давало резкое появление и исчезновение). Скрытие от
+          скринридеров и вывод из таб-порядка делает visibility в CSS. */}
+      <aside className={styles.sidebar} aria-label="Содержание курса Python">
+        <div className={styles.sideHead}>
           <h2 className={styles.sideTitle}>Содержание</h2>
+        </div>
 
-          <nav className={styles.nav}>
-            {PYTHON_COURSE.map((block) => (
-              <BlockGroup
-                key={block.id}
-                block={block}
-                done={done}
-                expanded={open.has(block.id)}
-                activeId={active}
-                onToggleOpen={() => toggleOpen(block.id)}
-                onOpenSub={(subId) => openSub(block.id, subId)}
-                onToggleMark={toggle}
-              />
-            ))}
-          </nav>
-        </aside>
-      ) : null}
+        <nav className={styles.nav}>
+          {PYTHON_COURSE.map((block) => (
+            <BlockGroup
+              key={block.id}
+              block={block}
+              done={done}
+              expanded={open.has(block.id)}
+              activeId={active}
+              onToggleOpen={() => toggleOpen(block.id)}
+              onOpenSub={(subId) => openSub(block.id, subId)}
+              onToggleMark={toggle}
+            />
+          ))}
+        </nav>
+      </aside>
 
-      {/* Стрелка-хэндл на краю панели: свернуть (‹) / развернуть (›). Вне панели. */}
+      {/* Кнопка вне панели, сразу справа от неё: при сворачивании переезжает к
+          левому краю вместе с ней. Залитая колонка в иконке = панель на месте. */}
       <button
         type="button"
-        className={`${styles.toggle}${
-          navOpen ? ` ${styles.toggleOpen}` : ` ${styles.toggleClosed}`
-        }`}
+        className={styles.toggle}
         onClick={() => setNavOpen((v) => !v)}
         aria-label={navOpen ? 'Свернуть содержание' : 'Открыть содержание'}
         aria-expanded={navOpen}
       >
-        <svg className={styles.toggleIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M14 6 L8 12 L14 18"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <PaneIcon filled={navOpen} />
       </button>
 
       {/* ───────── Область чтения (страница урока) ───────── */}
@@ -180,6 +174,21 @@ export function PythonScreen({ courseId }: { courseId: string }) {
         ) : null}
       </section>
     </div>
+  );
+}
+
+/** Пиктограмма боковой панели (как в редакторах кода): рамка с отчёркнутой левой
+ * колонкой. В открытом состоянии колонка залита — панель на месте; в свёрнутом
+ * пустая. Одна иконка на обе кнопки, поэтому команда читается одинаково. */
+function PaneIcon({ filled = false }: { filled?: boolean }) {
+  return (
+    <svg className={styles.paneIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" stroke="currentColor" strokeWidth={1.7} />
+      <path d="M9.4 4.5 L9.4 19.5" stroke="currentColor" strokeWidth={1.7} />
+      {filled ? (
+        <path d="M4.6 5.7 L8.2 5.7 L8.2 18.3 L4.6 18.3 Z" fill="currentColor" opacity={0.2} />
+      ) : null}
+    </svg>
   );
 }
 
@@ -314,8 +323,11 @@ function BlockGroup({
                     : `${sub.num} ${sub.title}: отметить «пройдено»`
                 }
               >
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                {/* Галочка «рисуется» по контуру — как на «Вариантах» и в «Номерах». */}
+                <svg className={styles.markIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path
+                    className={styles.markPath}
+                    pathLength={1}
                     d="M6 12.5 L10 16.5 L18 7.5"
                     stroke="currentColor"
                     strokeWidth={2.5}
