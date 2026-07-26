@@ -109,6 +109,33 @@ export function getCard(id: string): NumberCard | undefined {
   return CARDS.find((c) => c.id === id);
 }
 
+/**
+ * Файл с данными к задаче. `label` — подпись на кнопке (null = кнопка без подписи,
+ * когда файл один), `suffix` — хвост имени файла, чтобы кириллица не уезжала в URL.
+ */
+export type NumberFile = { label: string | null; suffix: string };
+
+/**
+ * Номера, где к задаче прилагается файл (задания ЕГЭ с приложением).
+ * Ключ — id карточки, поэтому 19–21 сюда не попадает: файлов там нет.
+ */
+const CARDS_WITH_FILES = new Set(['3', '9', '10', '17', '18', '22', '23', '24', '26', '27']);
+
+/** Номера, где файлов несколько. №27 идёт с двумя выборками, А и Б. */
+const CARD_FILES: Record<string, NumberFile[]> = {
+  '27': [
+    { label: 'А', suffix: 'a' },
+    { label: 'Б', suffix: 'b' },
+  ],
+};
+
+/** Файлы номера: пустой массив — кнопок скачивания нет вовсе. */
+export function cardFiles(cardId: string): NumberFile[] {
+  const many = CARD_FILES[cardId];
+  if (many) return many;
+  return CARDS_WITH_FILES.has(cardId) ? [{ label: null, suffix: '' }] : [];
+}
+
 // ── Контент номера ───────────────────────────────────────────────────────────
 
 /** Тип задачи в карусели: КР-тип (выдаём ответ) или ДЗ-тип (ввод + проверка). */
@@ -186,7 +213,12 @@ function makeTimecodes(count: number, rnd: () => number): Timecode[] {
 
 /** Список блоков грани КР/ДЗ/Повторение. Все задачи блока одного типа.
  *  count задаётся снаружи: для КР/ДЗ = число пар из маршрута, для Повторения — рандом. */
-function makeBlocks(cardId: string, face: 'kr' | 'dz' | 'repeat', kind: TaskKind, count: number): Block[] {
+function makeBlocks(
+  cardId: string,
+  face: 'kr' | 'dz' | 'repeat',
+  kind: TaskKind,
+  count: number,
+): Block[] {
   const rnd = seeded(`${cardId}:${face}`);
   const blocks = Math.max(1, count);
   const prefix = face === 'kr' ? 'КР' : face === 'dz' ? 'ДЗ' : 'Повт';
@@ -311,7 +343,7 @@ function sectionWorks(cardId: string, section: Face, blocks: Block[]): Work[] {
       solved = 0;
       status = 'not_started';
     }
-    const nextTaskId = status === 'done' ? null : b.tasks[solved]?.id ?? b.tasks[0]?.id ?? null;
+    const nextTaskId = status === 'done' ? null : (b.tasks[solved]?.id ?? b.tasks[0]?.id ?? null);
     return {
       id: b.id,
       badge: section === 'new' ? `NEW${i + 1}` : b.title,

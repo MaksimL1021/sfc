@@ -3,14 +3,27 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useFavorites, type FavoriteTask } from '@/lib/favorites';
-import { buildTopicTable, numberContent, type Block, type Face } from '@/lib/numbers-data';
+import {
+  buildTopicTable,
+  cardFiles,
+  numberContent,
+  type Block,
+  type Face,
+  type NumberFile,
+} from '@/lib/numbers-data';
 import { useWorksDone } from '@/lib/works-done';
 
 import { highlightPython } from './pyHighlight';
 import { RAZBOR_TASKS, TaskCondition } from './razborContent';
 import styles from './NumberScreen.module.css';
 
-type Ctx = { cardId: string; cardLabel: string; face: Face; faceLabel: string };
+type Ctx = {
+  cardId: string;
+  cardLabel: string;
+  files: NumberFile[];
+  face: Face;
+  faceLabel: string;
+};
 type FavApi = { has: (id: string) => boolean; toggle: (fav: FavoriteTask) => void };
 
 const FACE_LABEL: Record<Face, string> = { kr: 'КР', dz: 'ДЗ', new: 'NEW', repeat: 'Повторение' };
@@ -108,10 +121,19 @@ export function NumberScreen({
       const ctx: Ctx = {
         cardId,
         cardLabel: `№${table.numberDisplay}`,
+        files: cardFiles(cardId),
         face: open.section,
         faceLabel: FACE_LABEL[open.section],
       };
-      return <BlockDetail ctx={ctx} block={block} favApi={favApi} onBack={() => setOpen(null)} />;
+      return (
+        <BlockDetail
+          ctx={ctx}
+          block={block}
+          favApi={favApi}
+          done={done}
+          onBack={() => setOpen(null)}
+        />
+      );
     }
   }
 
@@ -225,11 +247,13 @@ function BlockDetail({
   ctx,
   block,
   favApi,
+  done,
   onBack,
 }: {
   ctx: Ctx;
   block: Block;
   favApi: FavApi;
+  done: ReturnType<typeof useWorksDone>;
   onBack: () => void;
 }) {
   const [i, setI] = useState(0);
@@ -256,14 +280,17 @@ function BlockDetail({
     answer: task.answer,
     jump,
   };
+  const isDone = done.has(block.id);
   const select = (n: number) => {
     setI(n);
     setOpen(false);
   };
   return (
     <div className={`container ${styles.detail}`}>
+      {/* Возврат в таблицу номера: называем место назначения, а не содержимое,
+          иначе «Все работы» не говорит, чьи именно это работы. */}
       <button type="button" className={styles.back} onClick={onBack}>
-        ← Все работы
+        ← К номеру
       </button>
       <div className={styles.headRow}>
         <div
@@ -276,34 +303,62 @@ function BlockDetail({
           {/* Заглушка плеера: показываем, куда перемотали. Настоящий плеер получит `at`. */}
           <span className={styles.videoAt}>{RAZBOR_TASKS[at].tc}</span>
         </div>
-        <div className={styles.tcPanel}>
-          <div className={styles.tcPanelInner}>
-            <div className={styles.tcPanelHead}>Таймкоды</div>
-            <ul className={styles.tcAll}>
-              {RAZBOR_TASKS.map((t, k) => (
-                <li key={k}>
-                  <button
-                    type="button"
-                    className={`${styles.tcAllItem}${k === at ? ` ${styles.tcAllOn}` : ''}`}
-                    aria-label={`Перемотать на ${t.tc}, задача ${k + 1}`}
-                    aria-current={k === at ? 'true' : undefined}
-                    onClick={() => setAt(k)}
-                  >
-                    {/* Рельса-акцент активной строки: заливку даём ей, а не всей кнопке. */}
-                    <span className={styles.tcAllRail} aria-hidden="true" />
-                    <span className={styles.tcAllStack}>
-                      <span className={styles.tcAllTime}>{t.tc}</span>
-                      <span className={styles.tcAllNum}>Задача {k + 1}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+        <div className={styles.sideCol}>
+          <div className={styles.tcPanel}>
+            <div className={styles.tcPanelInner}>
+              <div className={styles.tcPanelHead}>Таймкоды</div>
+              <div className={styles.tcScroll}>
+                <ul className={styles.tcAll}>
+                  {RAZBOR_TASKS.map((t, k) => (
+                    <li key={k}>
+                      <button
+                        type="button"
+                        className={`${styles.tcAllItem}${k === at ? ` ${styles.tcAllOn}` : ''}`}
+                        aria-label={`Перемотать на ${t.tc}, задача ${k + 1}`}
+                        aria-current={k === at ? 'true' : undefined}
+                        onClick={() => setAt(k)}
+                      >
+                        {/* Рельса-акцент активной строки: заливку даём ей, а не всей кнопке. */}
+                        <span className={styles.tcAllRail} aria-hidden="true" />
+                        <span className={styles.tcAllStack}>
+                          <span className={styles.tcAllTime}>{t.tc}</span>
+                          <span className={styles.tcAllNum}>Задача {k + 1}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
           </div>
+          {/* Ручная отметка «пройдено» для всей работы. Визуал и «рисование» галочки
+              те же, что в маршруте курса и в сетке работ: общие классы `check*`. */}
+          <label className={`${styles.doneRow}${isDone ? ` ${styles.doneRowOn}` : ''}`}>
+            <input
+              type="checkbox"
+              checked={isDone}
+              onChange={() => done.toggle(block.id)}
+              aria-label={isDone ? 'Снять отметку «выполнено»' : 'Отметить работу выполненной'}
+            />
+            <span className={styles.doneText}>Отметить выполненным</span>
+            <span className={styles.doneBox} aria-hidden="true">
+              <svg className={styles.checkTick} viewBox="0 0 24 24" fill="none">
+                <path
+                  className={styles.checkPath}
+                  pathLength={1}
+                  d="M6 12.5 L10 16.5 L18 7.5"
+                  stroke="#fff"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+          </label>
         </div>
       </div>
       <Stepper count={count} index={i} onSelect={select} />
-      <article className={styles.qCard}>
+      <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
         <div className={styles.qTop}>
           <span className={styles.qBadge}>Задача {i + 1}</span>
           <button
@@ -323,28 +378,67 @@ function BlockDetail({
           <TaskCondition index={i} />
         </div>
         <div className={styles.qRule} />
-        <button
-          type="button"
-          className={`${styles.revealBtn}${open ? ` ${styles.revealOpen}` : ''}`}
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open ? 'Скрыть ответ' : 'Показать ответ'}
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+        <div className={styles.qActions}>
+          {/* Файлы с данными к задаче: есть не у всех номеров, а у №27 их два (А и Б).
+              Список в numbers-data; сами файлы кладутся в public/files/<номер>/,
+              пока их в репозитории нет. */}
+          {ctx.files.map((f) => (
+            <a
+              key={f.suffix}
+              className={`${styles.fileBtn}${f.label ? ` ${styles.fileBtnLabeled}` : ''}`}
+              href={`/files/${ctx.cardId}/${block.id}-${i + 1}${f.suffix ? `-${f.suffix}` : ''}.txt`}
+              download
+              aria-label={
+                f.label
+                  ? `Скачать файл ${f.label} к задаче ${i + 1}`
+                  : `Скачать файл к задаче ${i + 1}`
+              }
+              title={f.label ? `Скачать файл ${f.label}` : 'Скачать файл к задаче'}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+                <path d="M14 3v5h5" />
+                <path d="M12 11.5v5" />
+                <path d="M9.6 14.1l2.4 2.4 2.4-2.4" />
+              </svg>
+              {f.label && (
+                <span className={styles.fileBtnText} aria-hidden="true">
+                  {f.label}
+                </span>
+              )}
+            </a>
+          ))}
+          <button
+            type="button"
+            className={`${styles.revealBtn}${open ? ` ${styles.revealOpen}` : ''}`}
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
           >
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </button>
+            {open ? 'Скрыть ответ' : 'Показать ответ'}
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        </div>
         {open && (
           <div className={styles.answer}>
-            <div className={styles.ansRow}>
+            <div className={`${styles.ansRow} ${styles.ansRowTc}`}>
               <span className={styles.ansLabel}>Таймкод</span>
               <div className={styles.tcList}>
                 <button
@@ -357,11 +451,11 @@ function BlockDetail({
                 </button>
               </div>
             </div>
-            <div className={styles.ansRow}>
+            <div className={`${styles.ansRow} ${styles.ansRowCode}`}>
               <span className={styles.ansLabel}>Решение</span>
               <CodeBlock code={task.code} />
             </div>
-            <div className={styles.ansRow}>
+            <div className={`${styles.ansRow} ${styles.ansRowAnswer}`}>
               <span className={styles.ansLabel}>Ответ</span>
               <span className={styles.ansValue}>{task.answer}</span>
             </div>
@@ -418,12 +512,15 @@ function CodeBlock({ code }: { code: string }) {
             strokeLinejoin="round"
             aria-hidden="true"
           >
+            {/* Обе иконки нарисованы симметрично относительно центра viewBox (4…20 по
+                обеим осям): раньше рисунок сидел выше центра, и над кнопкой оставалось
+                меньше воздуха, чем под ней. */}
             {copied ? (
-              <path d="M4.5 12.5l5 5L19.5 7" />
+              <path d="M5 12.5l5 5L19 6.5" />
             ) : (
               <>
                 <rect x="9" y="9" width="11" height="11" rx="2.5" />
-                <path d="M15 5.5A2.5 2.5 0 0012.5 3h-7A2.5 2.5 0 003 5.5v7A2.5 2.5 0 005.5 15" />
+                <path d="M15 9V6.5A2.5 2.5 0 0012.5 4h-6A2.5 2.5 0 004 6.5v6A2.5 2.5 0 006.5 15H9" />
               </>
             )}
           </svg>
