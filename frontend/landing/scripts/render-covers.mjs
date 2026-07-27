@@ -153,9 +153,13 @@ function fitDown(t,maxW,min){let s=+t.getAttribute('font-size'),w=wid(t),g=0;
 const _mc=document.createElement('canvas').getContext('2d');
 function inkOffset(t){try{const cs=getComputedStyle(t);_mc.font=cs.fontWeight+' '+parseFloat(cs.fontSize)+'px '+cs.fontFamily;
   return -_mc.measureText(t.textContent||'').actualBoundingBoxLeft;}catch(e){return 0;}}
+/* Часть фигур залита fill="currentColor" (точки, закрашенные ячейки). Без явного color
+   он резолвится в чёрный, и на зелёном круге эти элементы выпадали чернотой, поэтому
+   color задаём тем же цветом, что и обводку. */
 function art(p,id,x,y,size,o={}){const m=SHAPES[id];if(!m)return null;
-  const g=E('g',{transform:'translate('+x+' '+y+') scale('+(size/60).toFixed(4)+')',fill:'none',
-    stroke:o.color||GREEN,'stroke-width':(((o.sw||2.8)*60)/size).toFixed(3),'stroke-linecap':'round','stroke-linejoin':'round'},p);
+  const c=o.color||GREEN;
+  const g=E('g',{transform:'translate('+x+' '+y+') scale('+(size/60).toFixed(4)+')',fill:'none',color:c,
+    stroke:c,'stroke-width':(((o.sw||2.8)*60)/size).toFixed(3),'stroke-linecap':'round','stroke-linejoin':'round'},p);
   g.innerHTML=m;return g;}
 
 /** Блок номера: цифра слева, справа «НОМЕР» и название. Цифра не ниже текста. */
