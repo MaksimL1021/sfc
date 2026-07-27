@@ -101,8 +101,9 @@ Claude Code (`example-skills:*`, `document-skills:*`, `claude-md-management:*`, 
 - `accessibility` — WCAG 2.2, клавиатура, скринридеры; прогнать перед сдачей экрана.
 - `svg-illustration` — SVG-узоры/диаграммы (наши дизер-узоры `CourseArt` и геом-акцент — отсюда).
 - `example-skills:webapp-testing` — Playwright: гоняем локальный фронт, скриншоты, логи браузера,
-  проверка UI. Пара к `/verify` и `/run`. Помни: Safari-баг из «Граблей» (`morse.svg`) в
-  headless-WebKit НЕ воспроизводится — визуальную регрессию по нему проверяй в живом Safari.
+  проверка UI. Пара к `/run` (отдельного `/verify` в текущей сборке НЕТ). Помни: Safari-баг из
+  «Граблей» (`morse.svg`) в headless-WebKit НЕ воспроизводится — визуальную регрессию по нему
+  проверяй в живом Safari.
 
 **Дизайн и макеты (Figma)**
 
@@ -143,13 +144,37 @@ Claude Code (`example-skills:*`, `document-skills:*`, `claude-md-management:*`, 
   Atlassian). Пока не требуется.
 - Встроенные команды (доступны всегда):
   - `/code-review` (`code-review:code-review`) — ревью рабочего диффа; `pr-review-toolkit:review-pr`
-    и `/review` — комплексное ревью GitHub-PR (у нас PR-флоу, `origin` = `lun1a40/SFC_ARTEM`);
-    `/simplify`, `/security-review` — чистка и безопасность.
-  - `/verify`, `/run` — прогнать/поднять приложение и убедиться, что правка работает вживую.
+    и `/review` — комплексное ревью GitHub-PR (у нас PR-флоу, `origin` = `lun1a40/SFC_ARTEM`,
+    PR открываем в `upstream` = `MaksimL1021/sfc`, base `main`); `/simplify`, `/security-review` —
+    чистка и безопасность. `/code-review ultra [PR#]` — многоагентное облачное ревью ветки/PR
+    (запускает только человек, платно; Claude сам его дёрнуть не может).
+  - `/run` — поднять приложение и убедиться, что правка работает вживую.
   - `/init` — (пере)генерация этого CLAUDE.md.
   - `/loop`, `/schedule` — повтор задачи по интервалу / cron-агенты.
   - `/update-config` — правки `settings.json`, хуки, permissions; `/fewer-permission-prompts` —
     срезать частые permission-запросы; `/keybindings-help` — хоткеи.
+
+**Сабагенты (Agent tool)** — отдельный от скиллов механизм: подзадача уходит в агента со своим
+контекстом. Запускать ТОЛЬКО когда явно попросили (каждый агент стартует «с холода» и заново
+вычитывает репо — это дорого). Доступны:
+
+- `Explore` — широкий поиск по репо, когда нужен вывод, а не дампы файлов; `Plan` — план реализации.
+- `general-purpose` / `claude` — многошаговые задачи, не попавшие в специализированные.
+- `feature-dev:code-explorer` / `:code-architect` / `:code-reviewer` — разобрать существующую фичу,
+  спроектировать новую, отревьюить (пара к скиллу `feature-dev:feature-dev`).
+- `pr-review-toolkit:code-reviewer` / `:code-simplifier` / `:comment-analyzer` / `:pr-test-analyzer` /
+  `:silent-failure-hunter` / `:type-design-analyzer` — узкие ревью-агенты под PR-флоу.
+- `claude-code-guide` — вопросы про сам Claude Code / Agent SDK / Claude API;
+  `statusline-setup` — настройка статус-строки.
+
+**MCP-серверы** (подключены на уровне клиента, ставить не надо)
+
+- **Atlassian (Rovo)** — Confluence `sfcru.atlassian.net`, space «Техническая документация»:
+  читать/править спеки (`getConfluencePage`, `updateConfluencePage`, `searchConfluenceUsingCql`),
+  плюс Jira. Это **источник истины по ТЗ** — перед версткой сверяться отсюда.
+- **Playwright** (`mcp__plugin_playwright_playwright__*`) — живой браузер: навигация, снапшоты,
+  скриншоты, консоль, сеть. Быстрый способ проверить экран на `http://localhost:8088` без сборки
+  тест-раннера. Пара к `example-skills:webapp-testing`.
 
 **Не подключать в этом проекте**
 

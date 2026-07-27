@@ -524,46 +524,21 @@
      во всю колонку: иначе он ужимался бы по пропорции и оставлял дыру до панели. */
   width: 100%;
   max-height: min(62vh, 620px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-course);
   background: var(--highlight);
+  /* Обложка лежит подложкой в полный размер, поэтому её углы надо обрезать по
+     радиусу плеера: иначе скругление и рамка теряются под картинкой. */
+  overflow: hidden;
 }
-.videoPlay {
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  background: var(--green);
-  position: relative;
-}
-.videoPlay::after {
-  content: '';
+/* Обложка работы: подложка плеера, поверх неё кнопка и таймкод. */
+.videoCover {
   position: absolute;
-  top: 50%;
-  left: 54%;
-  transform: translate(-50%, -50%);
-  border-style: solid;
-  border-width: 11px 0 11px 18px;
-  border-color: transparent transparent transparent var(--white);
-}
-.videoLabel {
-  font-size: 14px;
-  color: var(--muted);
-}
-/* Текущая позиция плеера-заглушки: меняется по клику в «Таймкодах». */
-.videoAt {
-  padding: 5px 13px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--white);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--green);
-  font-variant-numeric: tabular-nums;
+  inset: 0;
+  border-radius: inherit;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .timecodes {
   border: 1px solid var(--border);

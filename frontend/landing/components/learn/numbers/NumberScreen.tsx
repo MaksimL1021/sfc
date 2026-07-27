@@ -15,6 +15,7 @@ import { useWorksDone } from '@/lib/works-done';
 
 import { highlightPython } from './pyHighlight';
 import { RAZBOR_TASKS, TaskCondition } from './razborContent';
+import { WorkCover } from './WorkCover';
 import styles from './NumberScreen.module.css';
 
 type Ctx = {
@@ -298,10 +299,10 @@ function BlockDetail({
           role="img"
           aria-label={`Видео разбора: ${block.title}, позиция ${RAZBOR_TASKS[at].tc}`}
         >
-          <span className={styles.videoPlay} aria-hidden="true" />
-          <span className={styles.videoLabel}>Видео разбора · {block.title}</span>
-          {/* Заглушка плеера: показываем, куда перемотали. Настоящий плеер получит `at`. */}
-          <span className={styles.videoAt}>{RAZBOR_TASKS[at].tc}</span>
+          {/* Обложка работы: номер с названием, тип работы и подтема плюс рисунок номера.
+              Занимает плеер целиком; кнопки и таймкода поверх нет, позицию показывает
+              панель «Таймкоды» справа. Настоящий плеер получит `at`. */}
+          <WorkCover cardId={ctx.cardId} blockId={block.id} className={styles.videoCover} />
         </div>
         <div className={styles.sideCol}>
           <div className={styles.tcPanel}>
@@ -386,7 +387,9 @@ function BlockDetail({
             <a
               key={f.suffix}
               className={`${styles.fileBtn}${f.label ? ` ${styles.fileBtnLabeled}` : ''}`}
-              href={`/files/${ctx.cardId}/${block.id}-${i + 1}${f.suffix ? `-${f.suffix}` : ''}.txt`}
+              href={`/files/${ctx.cardId}/${block.id}-${i + 1}${
+                f.suffix ? `-${f.suffix}` : ''
+              }.txt`}
               download
               aria-label={
                 f.label
