@@ -135,14 +135,13 @@ const W=960,H=540;
    набирается одинаково независимо от выбранного варианта. */
 const PAD=40, ZONE_X=696, ZONE_W=W-ZONE_X, GAP=24, META_GAP=4;
 const DIG=150, TOP_SIZE=38, EYE_SIZE=16, SUB_SIZE=30, LEAD=TOP_SIZE*1.12;
-/* Палитра обложки — тёмная, снята пипеткой с утверждённого макета: кадр графитовый,
-   круг и цифра мятные, тексты почти белые, надстрочные подписи приглушённо-серые.
-   Токены приложения тут НЕ подходят: на сайте кадр светлый (--white + --green),
-   а обложка живёт своей тёмной темой, поэтому цвета зафиксированы явно. */
-const PAPER='#121b17',   /* фон кадра */
-      GREEN='#7cb89a',   /* круг и цифра; на нём же лежит рисунок номера цветом PAPER */
-      INK='#e7eeea',     /* название номера и подтема */
-      MUTED='#6e7a74';   /* «НОМЕР» и тип работы капсом */
+/* Цвета берём из токенов приложения, чтобы обложка совпадала с сайтом. Исключение
+   одно: серый у подписей «НОМЕР» и типа работы. На сайте --muted-2 нейтральный
+   #999999, а на обложке он должен быть с зеленцой (#8d9791), как в утверждённом
+   макете, иначе подписи выглядят чужеродно на зелёном кадре. */
+const cssVar=(n,fallback)=>{const v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();return v||fallback;};
+const GREEN=cssVar('--green','#2f5a43'), INK=cssVar('--graphite','#18231d'),
+      MUTED='#8d9791', PAPER=cssVar('--white','#ffffff');
 let SHAPES={};
 const E=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
 const T=(p,x,y,s,o={})=>{const t=E('text',{x,y,'font-size':o.size||16,'font-weight':o.weight||500,
