@@ -5,8 +5,15 @@
  *
  * Модель: маршрут это упорядоченный список БЛОКОВ (карточек номеров, 19-21
  * объединены в один блок). Порядок блоков и число пар «КР+ДЗ» в каждом заданы
- * автором. Блоки сгруппированы в тиры целевого балла (65/75/85/95); границы
- * тиров расставлены по нарастанию сложности (предварительно, уточняются).
+ * автором.
+ *
+ * Шкал в «Плане» ДВЕ, и они независимы:
+ *   1. целевой балл (`Score`, ось «Выбери свой балл» в хиро) — им считается
+ *      рекомендованный объём маршрута;
+ *   2. рубежи набранных баллов (`MarkScore`, разделители внутри маршрута) —
+ *      расставлены автором по конкретным номерам и стоят чаще.
+ * Границы у них не совпадают (рубеж 85 идёт после №17, а цель 75 заканчивается
+ * на №9), поэтому одной шкалой их описать нельзя.
  */
 
 export type Score = '65' | '75' | '85' | '95';
@@ -22,12 +29,33 @@ export const SCORES: { value: Score; label: string }[] = [
 /** Первый заход открывается на 95+ (максимально полный маршрут). */
 export const DEFAULT_SCORE: Score = '95';
 
+/** Балл рубежа внутри маршрута (подпись «Набрано N баллов»). */
+export type MarkScore = '40' | '64' | '72' | '85' | '93' | '100';
+
+/** Подпись рубежа в маршруте: «Набрано 64 балла». Склонение по последним цифрам
+ * (11-14 — исключение, но в нашей шкале их нет; правило общее на будущее). */
+export function scoreCaption(score: MarkScore): string {
+  const n = Number(score);
+  const tail = n % 100;
+  const last = n % 10;
+  const word =
+    tail >= 11 && tail <= 14
+      ? 'баллов'
+      : last === 1
+        ? 'балл'
+        : last >= 2 && last <= 4
+          ? 'балла'
+          : 'баллов';
+  return `Набрано ${n} ${word}`;
+}
+
 /** Блок маршрута = карточка номера. `id` совпадает с id карточки в numbers-data
  * («10», «19-21» …). `kr`/`dz` — сколько работ каждого типа (по числу пар
  * «КР+ДЗ»); `themes` — названия тем работ по индексу (общие для КР и ДЗ; пусто у
  * номеров с одной работой); `py` — задачи на Python (плейсхолдер). */
 export type RouteBlock = { id: string; kr: number; dz: number; py: number; themes: string[] };
-export type RouteTier = { score: Score; blocks: RouteBlock[] };
+/** Отрезок маршрута до очередного рубежа: блоки и балл, которым отрезок закрывается. */
+export type RouteTier = { score: MarkScore; blocks: RouteBlock[] };
 
 /** Python-вес по блоку (плейсхолдер из прежней модели); для 19-21 — сумма 19+20+21. */
 const PY: Record<string, number> = {
@@ -138,44 +166,65 @@ function b(id: string, pairs: number): RouteBlock {
   return { id, kr: pairs, dz: pairs, py: PY[id] ?? 0, themes: THEMES[id] ?? [] };
 }
 
-/** Финальный порядок маршрута, сгруппированный в тиры целевого балла. */
-export const ROUTE: RouteTier[] = [
-  {
-    score: '65',
-    blocks: [
-      b('10', 1),
-      b('3', 1),
-      b('18', 1),
-      b('22', 1),
-      b('1', 1),
-      b('4', 1),
-      b('11', 1),
-      b('7', 2),
-      b('2', 1),
-      b('15', 2),
-      b('5', 1),
-      b('14', 1),
-      b('12', 1),
-      b('6', 1),
-      b('8', 1),
-      b('13', 2),
-      b('23', 1),
-      b('16', 1),
-    ],
-  },
-  {
-    score: '75',
-    blocks: [b('19-21', 2), b('9', 1)],
-  },
-  {
-    score: '85',
-    blocks: [b('17', 1), b('25', 3), b('27', 3)],
-  },
-  {
-    score: '95',
-    blocks: [b('24', 6), b('26', 1)],
-  },
+/** Финальный порядок прохождения маршрута (сквозной, обеими шкалами не режется). */
+const ORDER: RouteBlock[] = [
+  b('10', 1),
+  b('3', 1),
+  b('18', 1),
+  b('22', 1),
+  b('1', 1),
+  b('4', 1),
+  b('11', 1),
+  b('7', 2),
+  b('2', 1),
+  b('15', 2),
+  b('5', 1),
+  b('14', 1),
+  b('12', 1),
+  b('6', 1),
+  b('8', 1),
+  b('13', 2),
+  b('23', 1),
+  b('16', 1),
+  b('19-21', 2),
+  b('9', 1),
+  b('17', 1),
+  b('25', 3),
+  b('27', 3),
+  b('24', 6),
+  b('26', 1),
 ];
+
+/** Рубежи набранных баллов: разделитель ставится ПОСЛЕ блока `after`. Границы
+ * заданы автором по конкретным номерам. */
+const MARKS: { score: MarkScore; after: string }[] = [
+  { score: '40', after: '4' }, // Кодирование и декодирование данных. Условие Фано
+  { score: '64', after: '8' }, // Комбинаторика
+  { score: '72', after: '16' }, // Вычисление значения рекурсивной функции
+  { score: '85', after: '17' }, // Обработка целочисленных данных. Проверка делимости
+  { score: '93', after: '27' }, // Анализ данных
+  { score: '100', after: '26' }, // Обработка данных с помощью сортировки
+];
+
+/** Последний блок маршрута на целевой балл (шкала оси в хиро). Рубежи маршрута
+ * тут ни при чём: цель 75+ закрывается на №9, внутри отрезка рубежа 85. */
+const SCORE_THROUGH: Record<Score, string> = {
+  '65': '16',
+  '75': '9',
+  '85': '27',
+  '95': '26',
+};
+
+/** Индекс блока в маршруте (-1, если такого нет). */
+function orderIndex(blockId: string): number {
+  return ORDER.findIndex((x) => x.id === blockId);
+}
+
+/** Маршрут, нарезанный рубежами: каждый отрезок заканчивается своей меткой. */
+export const ROUTE: RouteTier[] = MARKS.map((m, i) => {
+  const from = i === 0 ? 0 : orderIndex(MARKS[i - 1].after) + 1;
+  return { score: m.score, blocks: ORDER.slice(from, orderIndex(m.after) + 1) };
+});
 
 export function routeTiers(): RouteTier[] {
   return ROUTE;
@@ -183,7 +232,7 @@ export function routeTiers(): RouteTier[] {
 
 /** Все блоки маршрута по порядку. */
 export function allBlocks(): RouteBlock[] {
-  return ROUTE.flatMap((t) => t.blocks);
+  return ORDER;
 }
 
 /** Названия тем КР/ДЗ номера — те же, что в маршруте (для страницы номера). */
@@ -196,20 +245,15 @@ export function blockPairs(id: string): number {
   return allBlocks().find((x) => x.id === id)?.kr ?? 1;
 }
 
-/** Индекс балла в шкале (65 < 75 < 85 < 95). */
-function scoreRank(score: Score): number {
-  return SCORES.findIndex((o) => o.value === score);
-}
-
-/** Блоки маршрута на целевой балл: все тиры до выбранного включительно. */
+/** Блоки маршрута на целевой балл: всё до замыкающего блока этой цели включительно. */
 function blocksUpTo(score: Score): RouteBlock[] {
-  const rank = scoreRank(score);
-  return ROUTE.filter((t) => scoreRank(t.score) <= rank).flatMap((t) => t.blocks);
+  return ORDER.slice(0, orderIndex(SCORE_THROUGH[score]) + 1);
 }
 
-/** Накопительное число блоков через тир данного балла (для подсветки «достигнуто»). */
-export function tierCount(score: Score): number {
-  return blocksUpTo(score).length;
+/** Накопительное число блоков до рубежа включительно (для подсветки «достигнуто»). */
+export function tierCount(score: MarkScore): number {
+  const mark = MARKS.find((m) => m.score === score);
+  return mark ? orderIndex(mark.after) + 1 : 0;
 }
 
 /** Отмечаемая единица внутри блока: конкретная КР, ДЗ или задача на Python.
