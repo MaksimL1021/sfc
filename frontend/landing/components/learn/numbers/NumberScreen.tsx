@@ -29,6 +29,18 @@ type FavApi = { has: (id: string) => boolean; toggle: (fav: FavoriteTask) => voi
 
 const FACE_LABEL: Record<Face, string> = { kr: 'КР', dz: 'ДЗ', new: 'NEW', repeat: 'Повторение' };
 
+/** Подпись отметки в теле работы: не приказ («отметить…»), а утверждение, которое
+ *  ученик подтверждает галочкой. Не меняется от состояния: отмечено или нет,
+ *  показывают сама галочка и заливка блока. Названия работ разного рода («работа
+ *  пройдена», но «задание пройдено»), поэтому держим готовые фразы на грань, а не
+ *  собираем строку из кусков. Отметка про работу целиком, а не про открытую задачу. */
+const WORK_DONE_LABEL: Record<Face, string> = {
+  kr: 'Классная работа пройдена',
+  dz: 'Домашнее задание пройдено',
+  new: 'Новый тип пройден',
+  repeat: 'Повторение пройдено',
+};
+
 /* ── Иконки колонок (Tabler outline, инлайн — без внешних зависимостей) ──────── */
 const svgBase = {
   viewBox: '0 0 24 24',
@@ -282,6 +294,7 @@ function BlockDetail({
     jump,
   };
   const isDone = done.has(block.id);
+  const doneLabel = WORK_DONE_LABEL[ctx.face];
   const select = (n: number) => {
     setI(n);
     setOpen(false);
@@ -332,16 +345,19 @@ function BlockDetail({
               </div>
             </div>
           </div>
-          {/* Ручная отметка «пройдено» для всей работы. Визуал и «рисование» галочки
-              те же, что в маршруте курса и в сетке работ: общие классы `check*`. */}
+          {/* Ручная отметка «пройдено» для работы целиком, под панелью таймкодов. Подпись
+              это утверждение, которое подтверждают галочкой, и от состояния она не
+              меняется: отмечено или нет, видно по самой галочке и заливке блока. Текст
+              набран как названия в «Вариантах» (15px/500, основной цвет), чтобы отметки
+              курса читались одинаково; коробка и «рисование» галочки — общие `check*`. */}
           <label className={`${styles.doneRow}${isDone ? ` ${styles.doneRowOn}` : ''}`}>
             <input
               type="checkbox"
               checked={isDone}
               onChange={() => done.toggle(block.id)}
-              aria-label={isDone ? 'Снять отметку «выполнено»' : 'Отметить работу выполненной'}
+              aria-label={doneLabel}
             />
-            <span className={styles.doneText}>Отметить выполненным</span>
+            <span className={styles.doneText}>{doneLabel}</span>
             <span className={styles.doneBox} aria-hidden="true">
               <svg className={styles.checkTick} viewBox="0 0 24 24" fill="none">
                 <path
