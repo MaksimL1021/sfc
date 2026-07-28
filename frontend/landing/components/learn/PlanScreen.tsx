@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { DEFAULT_SCORE, doneTotalsAll, routeTotals, SCORES, type Score } from '@/lib/plan-data';
+import { usePlanDone } from '@/lib/plan-done';
 
 import { InfoTip } from '@/components/course/InfoTip';
 
@@ -34,25 +35,25 @@ const RULER_MAX = (() => {
  */
 export function PlanScreen({ courseId }: { courseId: string }) {
   const scoreKey = `sfc:plan:${courseId}:score`;
-  const doneKey = `sfc:plan:${courseId}:done`;
 
   // Первый рендер (и SSR) на дефолтах, чтобы не разошлась гидрация; сохранённые
   // значения подгружаются в эффекте сразу после mount.
   const [score, setScore] = useState<Score>(DEFAULT_SCORE);
-  const [done, setDone] = useState<Set<string>>(new Set());
-  const [ready, setReady] = useState(false);
+  const [scoreReady, setScoreReady] = useState(false);
+  // Отметки маршрута живут в общем хуке: то же множество читает страница
+  // информационного блока, поэтому галочка там и здесь одна и та же.
+  const { done, ready: doneReady, toggle } = usePlanDone(courseId);
+  const ready = scoreReady && doneReady;
 
   useEffect(() => {
     try {
       const s = localStorage.getItem(scoreKey);
       if (s && SCORES.some((o) => o.value === s)) setScore(s as Score);
-      const d = localStorage.getItem(doneKey);
-      if (d) setDone(new Set((JSON.parse(d) as unknown[]).map(String)));
     } catch {
       /* private mode / bad JSON — fall back to defaults */
     }
-    setReady(true);
-  }, [scoreKey, doneKey]);
+    setScoreReady(true);
+  }, [scoreKey]);
 
   const pickScore = (s: Score) => {
     setScore(s);
@@ -61,20 +62,6 @@ export function PlanScreen({ courseId }: { courseId: string }) {
     } catch {
       /* ignore */
     }
-  };
-
-  const toggle = (id: string) => {
-    setDone((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      try {
-        localStorage.setItem(doneKey, JSON.stringify([...next]));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
   };
 
   // rec — рекомендованный объём маршрута на выбранный балл (знаменатель).

@@ -16,6 +16,7 @@ import { useWorksDone } from '@/lib/works-done';
 import { highlightPython } from './pyHighlight';
 import { RAZBOR_TASKS, TaskCondition } from './razborContent';
 import { WorkCover } from './WorkCover';
+import { WorkMedia } from './WorkMedia';
 import styles from './NumberScreen.module.css';
 
 type Ctx = {
@@ -306,74 +307,19 @@ function BlockDetail({
       <button type="button" className={styles.back} onClick={onBack}>
         ← К номеру
       </button>
-      <div className={styles.headRow}>
-        <div
-          className={styles.video}
-          role="img"
-          aria-label={`Видео разбора: ${block.title}, позиция ${RAZBOR_TASKS[at].tc}`}
-        >
-          {/* Обложка работы: номер с названием, тип работы и подтема плюс рисунок номера.
-              Занимает плеер целиком; кнопки и таймкода поверх нет, позицию показывает
-              панель «Таймкоды» справа. Настоящий плеер получит `at`. */}
-          <WorkCover cardId={ctx.cardId} blockId={block.id} className={styles.videoCover} />
-        </div>
-        <div className={styles.sideCol}>
-          <div className={styles.tcPanel}>
-            <div className={styles.tcPanelInner}>
-              <div className={styles.tcPanelHead}>Таймкоды</div>
-              <div className={styles.tcScroll}>
-                <ul className={styles.tcAll}>
-                  {RAZBOR_TASKS.map((t, k) => (
-                    <li key={k}>
-                      <button
-                        type="button"
-                        className={`${styles.tcAllItem}${k === at ? ` ${styles.tcAllOn}` : ''}`}
-                        aria-label={`Перемотать на ${t.tc}, задача ${k + 1}`}
-                        aria-current={k === at ? 'true' : undefined}
-                        onClick={() => setAt(k)}
-                      >
-                        {/* Рельса-акцент активной строки: заливку даём ей, а не всей кнопке. */}
-                        <span className={styles.tcAllRail} aria-hidden="true" />
-                        <span className={styles.tcAllStack}>
-                          <span className={styles.tcAllTime}>{t.tc}</span>
-                          <span className={styles.tcAllNum}>Задача {k + 1}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-          {/* Ручная отметка «пройдено» для работы целиком, под панелью таймкодов. Подпись
-              это утверждение, которое подтверждают галочкой, и от состояния она не
-              меняется: отмечено или нет, видно по самой галочке и заливке блока. Текст
-              набран как названия в «Вариантах» (15px/500, основной цвет), чтобы отметки
-              курса читались одинаково; коробка и «рисование» галочки — общие `check*`. */}
-          <label className={`${styles.doneRow}${isDone ? ` ${styles.doneRowOn}` : ''}`}>
-            <input
-              type="checkbox"
-              checked={isDone}
-              onChange={() => done.toggle(block.id)}
-              aria-label={doneLabel}
-            />
-            <span className={styles.doneText}>{doneLabel}</span>
-            <span className={styles.doneBox} aria-hidden="true">
-              <svg className={styles.checkTick} viewBox="0 0 24 24" fill="none">
-                <path
-                  className={styles.checkPath}
-                  pathLength={1}
-                  d="M6 12.5 L10 16.5 L18 7.5"
-                  stroke="#fff"
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-          </label>
-        </div>
-      </div>
+      {/* Обложка работы: номер с названием, тип работы и подтема плюс рисунок номера.
+          Сам блок (плеер + таймкоды + отметка) общий со страницей информационного
+          блока маршрута, поэтому живёт в WorkMedia. */}
+      <WorkMedia
+        cover={<WorkCover cardId={ctx.cardId} blockId={block.id} className={styles.videoCover} />}
+        videoLabel={`Видео разбора: ${block.title}, позиция ${RAZBOR_TASKS[at].tc}`}
+        timecodes={RAZBOR_TASKS.map((t, k) => ({ tc: t.tc, label: `Задача ${k + 1}` }))}
+        at={at}
+        onSeek={setAt}
+        doneLabel={doneLabel}
+        isDone={isDone}
+        onToggleDone={() => done.toggle(block.id)}
+      />
       <Stepper count={count} index={i} onSelect={select} />
       <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
         <div className={styles.qTop}>

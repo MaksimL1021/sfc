@@ -28,8 +28,8 @@ export function CourseHeader({ courseId }: { courseId: string }) {
   const announcementsHref = `${base}/announcements`;
   const sections = [
     { href: base, label: 'План' },
-    { href: `${base}/python`, label: 'Python' },
     { href: `${base}/numbers`, label: 'Номера' },
+    { href: `${base}/python`, label: 'Python' },
     { href: `${base}/variants`, label: 'Варианты' },
     { href: `${base}/favorites`, label: 'Избранное' },
     { href: announcementsHref, label: 'Объявления' },

@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 
 import {
   routeTiers,
+  scoreCaption,
   tierCount,
   allBlocks,
   isBlockDone,
@@ -12,6 +13,7 @@ import {
   pySubblocks,
   type RouteBlock,
 } from '@/lib/plan-data';
+import { infoBlockBySlug, infoHref, type InfoBlock } from '@/lib/info-blocks';
 import { getCard } from '@/lib/numbers-data';
 
 import styles from './RouteVariants.module.css';
@@ -53,12 +55,16 @@ type BlockProps = {
   onToggle: (id: string) => void;
 };
 
-/** Цвет тира по сложности (под палитру сайта): 65+ синий … 95+ бордовый. */
+/** Цвет рубежа по сложности (под палитру сайта): серый → синий → жёлтый →
+ * зелёный → оранжевый → бордовый. Цветом красится и текст рубежа, поэтому жёлтый
+ * взят затемнённым (охра): чистый жёлтый на белом не читается. */
 const TIER_COLOR: Record<string, string> = {
-  '65': '#2a5a8a',
-  '75': '#276a45',
-  '85': '#9c561f',
-  '95': '#7a2230',
+  '40': '#666666', // = --muted
+  '64': '#2a5a8a',
+  '72': '#8a6a00',
+  '85': '#276a45',
+  '93': '#9c561f',
+  '100': '#7a2230',
 };
 
 export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
@@ -108,20 +114,20 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
           aria-hidden="true"
         />
       ) : null}
-      {/* Вводные блоки в начале маршрута: полноценные шаги (номер + галочка), пока
-          без перехода по клику. */}
+      {/* Вводные блоки в начале маршрута: полноценные шаги (номер + галочка) со
+          своей страницей. Заголовки берём из info-blocks, а не пишем здесь. */}
       <InfoCard
         seq={(seq += 1)}
-        id="info:welcome"
-        title="Ознакомление с платформой"
-        checked={done.has('info:welcome')}
+        courseId={courseId}
+        block={infoBlockBySlug('welcome')}
+        done={done}
         onToggle={onToggle}
       />
       <InfoCard
         seq={(seq += 1)}
-        id="info:software"
-        title="Установка необходимого ПО"
-        checked={done.has('info:software')}
+        courseId={courseId}
+        block={infoBlockBySlug('software')}
+        done={done}
         onToggle={onToggle}
       />
       {tiers.map((t) => {
@@ -165,24 +171,25 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
               );
             })}
             {/* Метка балла идёт ПОСЛЕ блоков тира: рубеж «выполнив эти номера, ты
-                достиг этого балла». В начале маршрута метки нет, весь маршрут
-                заканчивается меткой 95+. */}
+                набрал столько баллов». В начале маршрута метки нет, весь маршрут
+                заканчивается рубежом «Набрано 100 баллов». */}
             <div className={`${styles.tierHead}${reached ? ` ${styles.tierHeadOn}` : ''}`}>
               <span className={styles.hair} aria-hidden="true" />
               <span className={styles.tierText}>
-                {t.score}+{reached ? <span className="sr-only"> (достигнуто)</span> : null}
+                {scoreCaption(t.score)}
+                {reached ? <span className="sr-only"> (достигнуто)</span> : null}
               </span>
               <span className={styles.hair} aria-hidden="true" />
             </div>
           </div>
         );
       })}
-      {/* Прощальный блок после метки 95+: последний шаг маршрута. */}
+      {/* Прощальный блок после последнего рубежа: финальный шаг маршрута. */}
       <InfoCard
         seq={(seq += 1)}
-        id="info:farewell"
-        title="The END"
-        checked={done.has('info:farewell')}
+        courseId={courseId}
+        block={infoBlockBySlug('farewell')}
+        done={done}
         onToggle={onToggle}
       />
     </div>
@@ -391,20 +398,24 @@ function PyStepCard({
 
 /** Информационный блок маршрута (приветствие, установка ПО, прощание). Полноценный
  * шаг маршрута: кружок порядкового номера слева на общей линии, заголовок и галочка
- * «пройдено» справа (как у работ). Перехода по клику пока нет. */
+ * «пройдено» справа (как у работ). Заголовок ведёт на страницу блока, галочка
+ * остаётся отдельным тумблером и по ссылке не переходит. */
 function InfoCard({
   seq,
-  id,
-  title,
-  checked,
+  courseId,
+  block,
+  done,
   onToggle,
 }: {
   seq: number;
-  id: string;
-  title: string;
-  checked: boolean;
+  courseId: string;
+  block: InfoBlock | undefined;
+  done: Set<string>;
   onToggle: (id: string) => void;
 }) {
+  if (!block) return null;
+  const { id, title } = block;
+  const checked = done.has(id);
   return (
     <div className={styles.rowWrap}>
       <span
@@ -415,7 +426,9 @@ function InfoCard({
         {seq}
       </span>
       <div className={`${styles.infoCard}${checked ? ` ${styles.cardDone}` : ''}`}>
-        <span className={styles.infoTitle}>{title}</span>
+        <Link href={infoHref(courseId, block.slug)} className={styles.infoTitle}>
+          {title}
+        </Link>
         <label className={styles.toggle}>
           <input
             type="checkbox"
