@@ -333,7 +333,7 @@
   background: var(--border-soft);
   border-radius: 6px;
 }
-/* Блок отметки «пройдено» под таймкодами. Коробка и «рисование» галочки — общие
+/* Блок отметки «пройдено» под панелью таймкодов. Коробка и «рисование» галочки — общие
    классы `.checkTick`/`.checkPath` из сетки работ, чтобы анимация была одна на все
    отметки курса (та же, что в маршруте). */
 .doneRow {
@@ -378,11 +378,14 @@
 .doneRow:hover .doneBox {
   border-color: var(--green);
 }
+/* Тот же набор, что у названий работ в «Вариантах» (15px/500/1.3, основной цвет):
+   отметки курса должны читаться одинаково во всех разделах. Приглушённый серый был
+   только здесь и выбивался. */
 .doneText {
   font-size: 15px;
   font-weight: 500;
-  color: var(--muted-3);
-  transition: color 0.18s;
+  line-height: 1.3;
+  color: var(--graphite);
 }
 .doneRowOn {
   border-color: color-mix(in srgb, var(--green) 30%, transparent);
@@ -394,9 +397,6 @@
 }
 .doneRowOn .checkPath {
   stroke-dashoffset: 0;
-}
-.doneRowOn .doneText {
-  color: var(--graphite);
 }
 /* Общий, а не соседний селектор: коробка теперь стоит справа от подписи, то есть
    уже не сразу за скрытым инпутом. */
