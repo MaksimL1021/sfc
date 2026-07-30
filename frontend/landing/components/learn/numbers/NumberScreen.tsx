@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { useFavorites, type FavoriteTask } from '@/lib/favorites';
+import { favoriteId, useFavorites, type FavoriteTask } from '@/lib/favorites';
 import {
   buildTopicTable,
   cardFiles,
@@ -13,7 +13,7 @@ import {
 } from '@/lib/numbers-data';
 import { useWorksDone } from '@/lib/works-done';
 
-import { highlightPython } from './pyHighlight';
+import { CodeBlock } from './CodeBlock';
 import { RAZBOR_TASKS, TaskCondition } from './razborContent';
 import { WorkCover } from './WorkCover';
 import { WorkMedia } from './WorkMedia';
@@ -101,7 +101,8 @@ const FACE_META: Record<Face, { icon: ReactNode }> = {
  * карточки-работы (КР1, ДЗ1…) с акцент-полосой цвета грани, прогресс-баром d/t и
  * плашкой-статусом (готово · в процессе · не начато). Клик по карточке открывает
  * разбор (видео + таймкоды + карусель). Кружок на КР/NEW — отметка «пройдено».
- * `initialFace`/`initialBlock` (диплинк из «Избранного») открывают работу сразу.
+ * `initialFace`/`initialBlock` (диплинк из «Избранного») открывают работу сразу,
+ * `initialTask` (1-based) — на нужной задаче.
  * Данные (названия, прогресс) из buildTopicTable; прогресс — mock.
  */
 export function NumberScreen({
@@ -109,11 +110,13 @@ export function NumberScreen({
   cardId,
   initialFace,
   initialBlock,
+  initialTask,
 }: {
   courseId: string;
   cardId: string;
   initialFace?: Face;
   initialBlock?: string;
+  initialTask?: number;
 }) {
   const [open, setOpen] = useState<{ section: Face; id: string } | null>(
     initialFace && initialBlock ? { section: initialFace, id: initialBlock } : null,
@@ -145,6 +148,7 @@ export function NumberScreen({
           block={block}
           favApi={favApi}
           done={done}
+          initialTask={initialTask}
           onBack={() => setOpen(null)}
         />
       );
@@ -262,15 +266,20 @@ function BlockDetail({
   block,
   favApi,
   done,
+  initialTask,
   onBack,
 }: {
   ctx: Ctx;
   block: Block;
   favApi: FavApi;
   done: ReturnType<typeof useWorksDone>;
+  /** Задача, с которой открыть разбор (1-based). Диплинк из «Избранного». */
+  initialTask?: number;
   onBack: () => void;
 }) {
-  const [i, setI] = useState(0);
+  // Номер из ссылки зажимаем в границы работы: параметр приходит из адреса, а его
+  // правит кто угодно.
+  const [i, setI] = useState(initialTask ? Math.min(initialTask, RAZBOR_TASKS.length) - 1 : 0);
   const [open, setOpen] = useState(false);
   // Позиция плеера живёт отдельно от активной задачи: клик по таймкоду перематывает
   // видео, но карточку задачи под ним не трогает (её переключает только степпер).
@@ -279,7 +288,8 @@ function BlockDetail({
   const count = RAZBOR_TASKS.length;
   // Один таймкод — момент, где в видео начинается разбор задачи.
   const jump = task.tc;
-  const taskId = `${block.id}-t${i + 1}`;
+  // Номер входит в id: «КР1, задача 7» есть у каждого номера курса.
+  const taskId = favoriteId(ctx.cardId, block.id, i + 1);
   const starred = favApi.has(taskId);
   const fav: FavoriteTask = {
     id: taskId,
@@ -427,71 +437,6 @@ function BlockDetail({
           </div>
         )}
       </article>
-    </div>
-  );
-}
-
-/**
- * Код решения: подсветка по схеме PyCharm и копирование в буфер. Кнопка стоит над
- * листингом, а не поверх него: поверх она перекрывала бы первую строку кода, а при
- * горизонтальной прокрутке ещё и ездила бы по нему.
- */
-function CodeBlock({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false);
-
-  // Возврат надписи «Скопировано» к исходной; таймер снимаем, чтобы не дёргать
-  // состояние размонтированного блока (ответ можно закрыть сразу после клика).
-  useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 1600);
-    return () => clearTimeout(t);
-  }, [copied]);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  return (
-    <div className={styles.codeWrap}>
-      {/* Шапка окна: язык слева, копирование справа. Кнопка живёт в шапке, а не над
-          листингом и не поверх него: поверх она перекрывала бы первую строку кода. */}
-      <div className={styles.codeBar}>
-        <span className={styles.codeLang}>python</span>
-        <button
-          type="button"
-          className={`${styles.copyBtn}${copied ? ` ${styles.copyBtnOn}` : ''}`}
-          aria-label={copied ? 'Код скопирован' : 'Скопировать код'}
-          onClick={copy}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.9}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            {/* Обе иконки нарисованы симметрично относительно центра viewBox (4…20 по
-                обеим осям): раньше рисунок сидел выше центра, и над кнопкой оставалось
-                меньше воздуха, чем под ней. */}
-            {copied ? (
-              <path d="M5 12.5l5 5L19 6.5" />
-            ) : (
-              <>
-                <rect x="9" y="9" width="11" height="11" rx="2.5" />
-                <path d="M15 9V6.5A2.5 2.5 0 0012.5 4h-6A2.5 2.5 0 004 6.5v6A2.5 2.5 0 006.5 15H9" />
-              </>
-            )}
-          </svg>
-        </button>
-      </div>
-      <pre className={styles.code}>{highlightPython(code)}</pre>
     </div>
   );
 }

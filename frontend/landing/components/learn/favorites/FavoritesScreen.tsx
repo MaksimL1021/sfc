@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import { TaskCard } from '@/components/learn/numbers/TaskCard';
-import { useFavorites } from '@/lib/favorites';
+import { taskIndexOf, useFavorites } from '@/lib/favorites';
 
+import { FavoriteTaskCard } from './FavoriteTaskCard';
 import styles from './FavoritesScreen.module.css';
 
 /** «19-21» → 19 для сортировки вкладок по номеру. */
@@ -12,8 +12,10 @@ const numOf = (cardId: string) => parseInt(cardId, 10) || 0;
 
 /**
  * Раздел «Избранное» (Confluence «Под ключ · Раздел „Избранное"»). Сквозная витрина
- * отмеченных звёздочкой задач: те же карточки, что в гранях, но с полным путём в
- * шапке (`№17 / КР1 / Задача 3`). Локальная шапка `Все · №… · №…` динамическая
+ * отмеченных звёздочкой задач: те же карточки, что в разборе работы, но с полным
+ * путём вместо бейджа (`№17 / Классная работа / Тема / Задача 3`). Второй шапки-строки
+ * нет: заголовок и фильтр `Все · №… · №…` стоят слева панелью на сером поле, которая
+ * стоит всегда, как «Содержание» на странице Python. Набор номеров динамический
  * (номер появляется с первой отметкой, исчезает с последней). Открытая вкладка
  * запоминается (localStorage) — критично из-за прыжков к видео. Снятие звезды тут
  * же убирает карточку; таймкод уводит в исходный блок.
@@ -65,11 +67,14 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
   const shown = tab === 'all' ? items : items.filter((i) => i.cardId === tab);
 
   return (
-    <>
-      <div className={styles.local}>
-        <div className={`container ${styles.localInner}`}>
-          <span className={styles.localTitle}>Избранное</span>
-          <div className={styles.tabs} role="tablist" aria-label="Избранное по номерам">
+    <div className={styles.layout}>
+      <aside className={styles.panel} aria-label="Избранное по номерам">
+        <div className={styles.panelHead}>
+          <h1 className={styles.panelTitle}>Избранное</h1>
+          <p className={styles.panelSub}>Фильтр по номерам</p>
+        </div>
+        <div className={styles.navScroll}>
+          <div className={styles.tabs} role="tablist" aria-orientation="vertical">
             <button
               type="button"
               role="tab"
@@ -93,36 +98,30 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
             ))}
           </div>
         </div>
-      </div>
+      </aside>
 
-      <div className={styles.page}>
-        <div className="container">
-          {shown.length === 0 ? (
-            <div className={styles.empty}>
-              <h1 className={styles.emptyTitle}>Пока пусто</h1>
-              <p className={styles.emptyText}>
-                Отмечай задачи звёздочкой внутри граней номера, и они соберутся здесь, в одном
-                месте.
-              </p>
-            </div>
-          ) : (
-            <ul className={styles.list}>
-              {shown.map((it) => (
-                <li key={it.id}>
-                  <TaskCard
-                    task={{ id: it.id, label: it.taskLabel, kind: it.kind, answer: it.answer }}
-                    jump={it.jump}
-                    jumpHref={`/learn/${courseId}/numbers/${it.cardId}?face=${it.face}&block=${it.blockId}`}
-                    headerLabel={`${it.cardLabel} / ${it.blockTitle} / ${it.taskLabel}`}
-                    starred
-                    onToggleStar={() => remove(it.id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <div className={styles.main}>
+        {shown.length === 0 ? (
+          <div className={styles.empty}>
+            <h2 className={styles.emptyTitle}>Пока пусто</h2>
+            <p className={styles.emptyText}>
+              Отмечай задачи звёздочкой внутри граней номера, и они соберутся здесь, в одном месте.
+            </p>
+          </div>
+        ) : (
+          <ul className={styles.list}>
+            {shown.map((it) => (
+              <li key={it.id}>
+                <FavoriteTaskCard
+                  item={it}
+                  href={`/learn/${courseId}/numbers/${it.cardId}?face=${it.face}&block=${it.blockId}&task=${taskIndexOf(it)}`}
+                  onUnstar={() => remove(it.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-    </>
+    </div>
   );
 }

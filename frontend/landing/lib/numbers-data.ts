@@ -289,8 +289,9 @@ const NAV_LABEL: Record<Face, string> = {
   repeat: 'Повторение',
 };
 
-/** Полное имя работы в строке (бейдж различает КР1/КР2). */
-const WORK_TITLE: Record<Face, string> = {
+/** Полное имя работы в строке (бейдж различает КР1/КР2). Наружу нужно «Избранному»:
+ *  в пути карточки грань пишется полным словом («Классная работа»), а не меткой «КР». */
+export const WORK_TITLE: Record<Face, string> = {
   kr: 'Классная работа',
   dz: 'Домашнее задание',
   new: 'Новый тип',
@@ -306,6 +307,17 @@ function workName(cardId: string, section: Face, i: number, count: number): stri
     return blockThemes(cardId)[i] ?? WORK_TITLE[section];
   }
   return count > 1 ? `${WORK_TITLE[section]} ${i + 1}` : WORK_TITLE[section];
+}
+
+/** Название работы по её блоку — то же, что на странице номера: тема из маршрута,
+ *  а если тем у номера нет, родовое «Классная работа». Нужно «Избранному»: в блоке
+ *  разбора `title` это порядковый бейдж («КР1»), названием работы он не является. */
+export function workNameOf(cardId: string, face: Face, blockId: string): string | undefined {
+  const content = numberContent(cardId);
+  if (!content) return undefined;
+  const blocks = blocksOf(content, face);
+  const i = blocks.findIndex((b) => b.id === blockId);
+  return i < 0 ? undefined : workName(cardId, face, i, blocks.length);
 }
 
 /** Заголовок секции работ справа. */
