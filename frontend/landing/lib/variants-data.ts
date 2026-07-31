@@ -1,122 +1,157 @@
 /**
- * Mock data + helpers for the course-interior «Варианты» section (flagship «под
- * ключ»). Spec: Confluence «Под ключ · Раздел „Варианты"». No tabs: the screen
- * stacks three fixed sections on one page in order официальные · Яндекс ·
- * авторские. Only the current school year is shown (no archive). Key rule: a
- * tile «проваливается внутрь» to our own variant page ONLY for the official
- * ones (they carry our video разбор); Яндекс and авторские are plain outbound
- * links straight to the variant. Every variant carries a stable `id` so the
- * manual «решено» tick (see use-solved-variants) can key off it. External URLs
- * are placeholders until real links land.
+ * Данные раздела «Варианты» (флагман «под ключ»). Спека: Confluence «Под ключ ·
+ * Раздел „Варианты"». Единственный источник правды и для списка (`VariantsScreen`),
+ * и для страницы одного варианта (`VariantScreen`), и для маршрута.
+ *
+ * Устройство: год → разделы → варианты. Разделы и их порядок задаются данными,
+ * поэтому список ничего не знает про категории и авторов.
+ *
+ * Ключевое правило: сам вариант всегда решается на источнике, у нас его нет.
+ * Наше — только видео-разбор, и он снят не для всех: у варианта с `timecodes`
+ * страница показывает плеер и таймкоды, у остальных пунктирную рамку вместо
+ * плеера (см. `VariantScreen`).
  */
 
-/** Показываем только текущий учебный год, архива прошлых лет нет. */
-export const SCHOOL_YEAR = '2026/2027';
+import { SECTIONS_2025_26 } from './variants-2025-26';
 
 export type Timecode = { time: string; label: string };
 
-/** Реальный вариант: проваливается на нашу страницу с видео-разбором. */
-export type RealVariant = {
-  /** параметр маршрута /variants/[variantId] */
+export type Variant = {
+  /** Сегмент маршрута /learn/<курс>/variants/<id> и ключ отметки «решено». */
   id: string;
   name: string;
-  timecodes: Timecode[];
-  /** ссылка наружу на сам вариант (под видео, там ученик его и решает) */
+  /** Куда уводит плашка под видео: там вариант и решают. */
   sourceUrl: string;
+  /** Наш разбор. Нет таймкодов — нет и разбора. */
+  timecodes?: Timecode[];
 };
 
-/** Внешний вариант: карточка сразу уводит на сторонний источник, провала нет.
- *  `id` стабильный, чтобы по нему хранить отметку «решено». */
-export type ExternalVariant = { id: string; name: string; url: string };
+export type VariantSection = { title: string; items: Variant[] };
+export type VariantYear = { year: string; sections: VariantSection[] };
 
-/** Во вкладке «Авторские» карточки сгруппированы по авторам. */
-export type AuthorGroup = { author: string; variants: ExternalVariant[] };
+/** Текущий учебный год: наши разборы. Ссылки на источник пока заглушки. */
+const YEAR_2026_27: VariantYear = {
+  year: '2026/2027',
+  sections: [
+    {
+      title: 'Официальные варианты',
+      items: [
+        {
+          id: 'demo-2027',
+          name: 'Демоверсия 2027',
+          sourceUrl: 'https://kompege.ru/archive',
+          timecodes: [
+            { time: '00:00', label: 'Вступление и структура варианта' },
+            { time: '02:40', label: 'Задания 1 по 8' },
+            { time: '18:15', label: 'Задания 9 по 17' },
+            { time: '41:30', label: 'Вторая часть, 24 по 27' },
+          ],
+        },
+        {
+          id: 'dosrok-2026',
+          name: 'Досрочная волна 2026',
+          sourceUrl: 'https://kompege.ru/archive',
+          timecodes: [
+            { time: '00:00', label: 'Разбор первой части' },
+            { time: '22:10', label: 'Разбор второй части' },
+          ],
+        },
+        {
+          id: 'egkr-13-12-26',
+          name: 'ЕГКР 13.12.26',
+          sourceUrl: 'https://kompege.ru/archive',
+          timecodes: [
+            { time: '00:00', label: 'Как решать на время' },
+            { time: '04:05', label: 'Первая часть' },
+            { time: '29:50', label: 'Вторая часть' },
+          ],
+        },
+        {
+          id: 'aprobacia-04-03-27',
+          name: 'Апробация 04.03.27',
+          sourceUrl: 'https://kompege.ru/archive',
+          timecodes: [
+            { time: '00:00', label: 'Обзор варианта' },
+            { time: '12:20', label: 'Сложные задания' },
+          ],
+        },
+        {
+          id: 'statgrad-01-10-26',
+          name: 'Пробник СтатГрад 01.10.26',
+          sourceUrl: 'https://kompege.ru/archive',
+          timecodes: [
+            { time: '00:00', label: 'Первая часть' },
+            { time: '19:40', label: 'Вторая часть' },
+          ],
+        },
+        {
+          id: 'osnova-2026',
+          name: 'Основная волна 2026',
+          sourceUrl: 'https://kompege.ru/archive',
+          timecodes: [
+            { time: '00:00', label: 'Первая часть' },
+            { time: '25:00', label: 'Вторая часть' },
+          ],
+        },
+      ],
+    },
+    {
+      // Разбора у этих нет: страница покажет пунктирную рамку вместо плеера.
+      title: 'Варианты от Яндекса',
+      items: [
+        { id: 'yandex-1', name: 'Тренировочный вариант 1', sourceUrl: 'https://yandex.ru/' },
+        { id: 'yandex-2', name: 'Тренировочный вариант 2', sourceUrl: 'https://yandex.ru/' },
+        { id: 'yandex-3', name: 'Тренировочный вариант 3', sourceUrl: 'https://yandex.ru/' },
+        { id: 'yandex-final', name: 'Итоговый прогон', sourceUrl: 'https://yandex.ru/' },
+      ],
+    },
+  ],
+};
 
-export const REAL_VARIANTS: RealVariant[] = [
-  {
-    id: 'demo-2027',
-    name: 'Демоверсия 2027',
-    sourceUrl: 'https://example.com/variants/demo-2027',
-    timecodes: [
-      { time: '00:00', label: 'Вступление и структура варианта' },
-      { time: '02:40', label: 'Задания 1 по 8' },
-      { time: '18:15', label: 'Задания 9 по 17' },
-      { time: '41:30', label: 'Вторая часть, 24 по 27' },
-    ],
-  },
-  {
-    id: 'dosrok-2026',
-    name: 'Досрочная волна 2026',
-    sourceUrl: 'https://example.com/variants/dosrok-2026',
-    timecodes: [
-      { time: '00:00', label: 'Разбор первой части' },
-      { time: '22:10', label: 'Разбор второй части' },
-    ],
-  },
-  {
-    id: 'egkr-13-12-26',
-    name: 'ЕГКР 13.12.26',
-    sourceUrl: 'https://example.com/variants/egkr-13-12-26',
-    timecodes: [
-      { time: '00:00', label: 'Как решать на время' },
-      { time: '04:05', label: 'Первая часть' },
-      { time: '29:50', label: 'Вторая часть' },
-    ],
-  },
-  {
-    id: 'aprobacia-04-03-27',
-    name: 'Апробация 04.03.27',
-    sourceUrl: 'https://example.com/variants/aprobacia-04-03-27',
-    timecodes: [
-      { time: '00:00', label: 'Обзор варианта' },
-      { time: '12:20', label: 'Сложные задания' },
-    ],
-  },
-  {
-    id: 'statgrad-01-10-26',
-    name: 'Пробник СтатГрад 01.10.26',
-    sourceUrl: 'https://example.com/variants/statgrad-01-10-26',
-    timecodes: [
-      { time: '00:00', label: 'Первая часть' },
-      { time: '19:40', label: 'Вторая часть' },
-    ],
-  },
-  {
-    id: 'osnova-2026',
-    name: 'Основная волна 2026',
-    sourceUrl: 'https://example.com/variants/osnova-2026',
-    timecodes: [
-      { time: '00:00', label: 'Первая часть' },
-      { time: '25:00', label: 'Вторая часть' },
-    ],
-  },
-];
+/** Прошлый год целиком перенесён из архива kompege (только имена и ссылки). */
+const YEAR_2025_26: VariantYear = { year: '2025/2026', sections: SECTIONS_2025_26 };
 
-export const AUTHOR_GROUPS: AuthorGroup[] = [
-  {
-    author: 'В. Лашин и К. Иглина',
-    variants: [
-      { id: 'lashin-1', name: 'Вариант 1', url: 'https://example.com/author/lashin/1' },
-      { id: 'lashin-2', name: 'Вариант 2', url: 'https://example.com/author/lashin/2' },
-      { id: 'lashin-3', name: 'Вариант 3', url: 'https://example.com/author/lashin/3' },
-    ],
-  },
-  {
-    author: 'А. Кабанов',
-    variants: [
-      { id: 'kabanov-1', name: 'Сборник, часть 1', url: 'https://example.com/author/kabanov/1' },
-      { id: 'kabanov-2', name: 'Сборник, часть 2', url: 'https://example.com/author/kabanov/2' },
-    ],
-  },
-];
+/** Годы в порядке показа: текущий сверху, прошлые ниже. */
+export const VARIANT_YEARS: VariantYear[] = [YEAR_2026_27, YEAR_2025_26];
 
-export const YANDEX_VARIANTS: ExternalVariant[] = [
-  { id: 'yandex-1', name: 'Тренировочный вариант 1', url: 'https://example.com/yandex/1' },
-  { id: 'yandex-2', name: 'Тренировочный вариант 2', url: 'https://example.com/yandex/2' },
-  { id: 'yandex-3', name: 'Тренировочный вариант 3', url: 'https://example.com/yandex/3' },
-  { id: 'yandex-final', name: 'Итоговый прогон', url: 'https://example.com/yandex/final' },
-];
+/**
+ * Страница варианта в двух видах. `razbor` — наше видео с таймкодами.
+ * `no-razbor` — разбора нет: раскладка та же, но вместо плеера пунктирная рамка,
+ * а панель таймкодов пустая. Ссылка на источник есть в обоих случаях.
+ */
+export type VariantPage =
+  | {
+      kind: 'razbor';
+      id: string;
+      name: string;
+      timecodes: Timecode[];
+      sourceUrl: string;
+      sourceLabel: string;
+    }
+  | { kind: 'no-razbor'; id: string; name: string; sourceUrl: string; sourceLabel: string };
 
-export function realVariant(id: string): RealVariant | undefined {
-  return REAL_VARIANTS.find((v) => v.id === id);
+/** Плоский список всех вариантов всех лет: по нему ищем страницу по id. */
+const ALL: Variant[] = VARIANT_YEARS.flatMap((y) => y.sections.flatMap((s) => s.items));
+
+export function variantPage(id: string): VariantPage | undefined {
+  const v = ALL.find((x) => x.id === id);
+  if (!v) return undefined;
+  const sourceLabel = sourceLabelFor(v.sourceUrl);
+  return v.timecodes
+    ? {
+        kind: 'razbor',
+        id: v.id,
+        name: v.name,
+        timecodes: v.timecodes,
+        sourceUrl: v.sourceUrl,
+        sourceLabel,
+      }
+    : { kind: 'no-razbor', id: v.id, name: v.name, sourceUrl: v.sourceUrl, sourceLabel };
+}
+
+/** Надпись на плашке: источник называем по имени, если он нам знаком. */
+function sourceLabelFor(url: string): string {
+  if (url.includes('kompege.ru')) return 'Решать вариант на КЕГЭ';
+  if (url.includes('yandex.')) return 'Решать вариант на Яндексе';
+  return 'Решать вариант на источнике';
 }
