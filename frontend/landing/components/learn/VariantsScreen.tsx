@@ -1,6 +1,9 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useSolvedVariants } from '@/lib/use-solved-variants';
+import { realVariant } from '@/lib/variants-data';
 
 import styles from './VariantsScreen.module.css';
 
@@ -27,7 +30,12 @@ const VARIANTS: Variant[] = [
   { id: 'demo-2027', group: 'Официальные варианты', title: 'Демоверсия 2027', href: '#' },
   { id: 'dosrok-2026', group: 'Официальные варианты', title: 'Досрочная волна 2026', href: '#' },
   { id: 'egkr-13-12-26', group: 'Официальные варианты', title: 'ЕГКР 13.12.26', href: '#' },
-  { id: 'aprob-04-03-27', group: 'Официальные варианты', title: 'Апробация 04.03.27', href: '#' },
+  {
+    id: 'aprobacia-04-03-27',
+    group: 'Официальные варианты',
+    title: 'Апробация 04.03.27',
+    href: '#',
+  },
   {
     id: 'statgrad-01-10-26',
     group: 'Официальные варианты',
@@ -80,7 +88,12 @@ export function VariantsScreen({ courseId }: { courseId: string }) {
               <ul className={styles.grid}>
                 {items.map((v) => (
                   <li key={v.id}>
-                    <VariantCard variant={v} done={solved.has(v.id)} onToggle={toggle} />
+                    <VariantCard
+                      courseId={courseId}
+                      variant={v}
+                      done={solved.has(v.id)}
+                      onToggle={toggle}
+                    />
                   </li>
                 ))}
               </ul>
@@ -93,15 +106,20 @@ export function VariantsScreen({ courseId }: { courseId: string }) {
 }
 
 function VariantCard({
+  courseId,
   variant,
   done,
   onToggle,
 }: {
+  courseId: string;
   variant: Variant;
   done: boolean;
   onToggle: (id: string) => void;
 }) {
   const cls = [styles.card, done ? styles.done : ''].filter(Boolean).join(' ');
+  // Провал внутрь есть только у официальных вариантов: наше видео-разбор снят
+  // только для них (см. REAL_VARIANTS). Прочие карточки уводят на источник.
+  const inside = realVariant(variant.id);
   return (
     <div className={cls}>
       <span className={styles.bar} aria-hidden="true" />
@@ -128,10 +146,16 @@ function VariantCard({
           />
         </svg>
       </button>
-      <a className={styles.face} href={variant.href} target="_blank" rel="noopener noreferrer">
-        <span className={styles.name}>{variant.title}</span>
-        <span className="sr-only"> (откроется в новой вкладке)</span>
-      </a>
+      {inside ? (
+        <Link className={styles.face} href={`/learn/${courseId}/variants/${variant.id}`}>
+          <span className={styles.name}>{variant.title}</span>
+        </Link>
+      ) : (
+        <a className={styles.face} href={variant.href} target="_blank" rel="noopener noreferrer">
+          <span className={styles.name}>{variant.title}</span>
+          <span className="sr-only"> (откроется в новой вкладке)</span>
+        </a>
+      )}
     </div>
   );
 }
