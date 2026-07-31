@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { taskIndexOf, useFavorites } from '@/lib/favorites';
 
@@ -10,12 +10,20 @@ import styles from './FavoritesScreen.module.css';
 /** «19-21» → 19 для сортировки вкладок по номеру. */
 const numOf = (cardId: string) => parseInt(cardId, 10) || 0;
 
+/** Подпись в капсуле: только ведущее число со значком номера. Капсула узкая, и
+ *  «№19–21» в неё не влезает: показываем «№19», а полное название номера уходит в
+ *  aria-label и подсказку, чтобы диапазон не потерялся. */
+const shortLabel = (cardId: string, full: string) => {
+  const n = numOf(cardId);
+  return n ? `№${n}` : full;
+};
+
 /**
  * Раздел «Избранное» (Confluence «Под ключ · Раздел „Избранное"»). Сквозная витрина
  * отмеченных звёздочкой задач: те же карточки, что в разборе работы, но с полным
  * путём вместо бейджа (`№17 / Классная работа / Тема / Задача 3`). Второй шапки-строки
- * нет: заголовок и фильтр `Все · №… · №…` стоят слева панелью на сером поле, которая
- * стоит всегда, как «Содержание» на странице Python. Набор номеров динамический
+ * нет: фильтр `Все · №5 · №13 …` стоит слева узкой зелёной капсулой-индексом, только
+ * номера, без подписей. Набор номеров динамический
  * (номер появляется с первой отметкой, исчезает с последней). Открытая вкладка
  * запоминается (localStorage) — критично из-за прыжков к видео. Снятие звезды тут
  * же убирает карточку; таймкод уводит в исходный блок.
@@ -66,44 +74,89 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
 
   const shown = tab === 'all' ? items : items.filter((i) => i.cardId === tab);
 
+  // Номера не влезли в капсулу → внизу показываем стрелку. Считаем по факту, а не по
+  // числу номеров: сколько войдёт, зависит от высоты окна.
+  const listRef = useRef<HTMLDivElement>(null);
+  const [hasMore, setHasMore] = useState(false);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const check = () => setHasMore(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', check);
+      ro.disconnect();
+    };
+  }, [numbers.length]);
+
+  const scrollMore = () => {
+    const el = listRef.current;
+    if (el) el.scrollBy({ top: Math.round(el.clientHeight * 0.7), behavior: 'smooth' });
+  };
+
   return (
     <div className={styles.layout}>
-      <aside className={styles.panel} aria-label="Избранное по номерам">
-        <div className={styles.panelHead}>
-          <h1 className={styles.panelTitle}>Избранное</h1>
-          <p className={styles.panelSub}>Фильтр по номерам</p>
-        </div>
-        <div className={styles.navScroll}>
-          <div className={styles.tabs} role="tablist" aria-orientation="vertical">
+      {/* Капсула-индекс: узкий зелёный столбик у левого края, внутри только номера. */}
+      <div className={styles.capsule}>
+        <div
+          className={styles.tabs}
+          ref={listRef}
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label="Избранное по номерам"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'all'}
+            className={`${styles.tab}${tab === 'all' ? ` ${styles.tabOn}` : ''}`}
+            onClick={() => pick('all')}
+          >
+            Все
+          </button>
+          {numbers.map((n) => (
             <button
+              key={n.id}
               type="button"
               role="tab"
-              aria-selected={tab === 'all'}
-              className={`${styles.tab}${tab === 'all' ? ` ${styles.tabOn}` : ''}`}
-              onClick={() => pick('all')}
+              aria-selected={tab === n.id}
+              className={`${styles.tab}${tab === n.id ? ` ${styles.tabOn}` : ''}`}
+              aria-label={`Номер ${n.label.replace('№', '')}`}
+              title={n.label}
+              onClick={() => pick(n.id)}
             >
-              Все
+              {shortLabel(n.id, n.label)}
             </button>
-            {numbers.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === n.id}
-                className={`${styles.tab}${tab === n.id ? ` ${styles.tabOn}` : ''}`}
-                onClick={() => pick(n.id)}
-              >
-                {n.label}
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
-      </aside>
+
+        {/* Стрелка лежит ПОВЕРХ капсулы, а не внутри прокручиваемого списка: иначе
+            она уезжала бы вместе с номерами. Гаснет, когда домотано до конца. */}
+        {hasMore && (
+          <button
+            type="button"
+            className={styles.more}
+            onClick={scrollMore}
+            aria-label="Показать остальные номера"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        )}
+      </div>
 
       <div className={styles.main}>
+        {/* Заголовка на экране нет: раздел и так назван в шапке курса. Для скринридера
+            и структуры документа он остаётся, скрытый визуально. */}
+        <h1 className={styles.srOnly}>Избранное</h1>
+
         {shown.length === 0 ? (
           <div className={styles.empty}>
-            <h2 className={styles.emptyTitle}>Пока пусто</h2>
+            <p className={styles.emptyTitle}>Пока пусто</p>
             <p className={styles.emptyText}>
               Отмечай задачи звёздочкой внутри граней номера, и они соберутся здесь, в одном месте.
             </p>
