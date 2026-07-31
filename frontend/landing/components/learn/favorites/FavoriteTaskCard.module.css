@@ -1,0 +1,34 @@
+/* Шапка карточки в «Избранном». В разборе работы (`.qTop`) слева стоит бейдж задачи;
+   здесь бейджа нет, его место занимает путь, звезда справа. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* Путь `№5 / Классная работа / Тема / Задача 1` — он же ссылка в исходный блок и
+   единственная шапка карточки, поэтому не «служебно-мелкий». Подчёркивание только
+   при наведении: постоянное превратило бы всю строку в сплошную линию. */
+.path {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+  text-decoration: none;
+  transition: color 0.16s;
+}
+.path:hover {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Таймкод здесь ссылка, а не кнопка: снимаем родное подчёркивание <a>. Подчёркивание
+   при наведении рисует сам `.tcItem` из модуля разбора. */
+.tcLink {
+  text-decoration: none;
+}

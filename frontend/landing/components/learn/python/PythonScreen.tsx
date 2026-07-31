@@ -11,6 +11,8 @@ import {
 } from '@/lib/python-course';
 import { usePythonProgress } from '@/lib/use-python-progress';
 
+import { PaneIcon } from '../PaneIcon';
+
 import styles from './PythonScreen.module.css';
 
 /** Ссылка на тему в плоском порядке курса (для активной темы и переходов). */
@@ -103,7 +105,7 @@ export function PythonScreen({ courseId }: { courseId: string }) {
         aria-label={navOpen ? 'Свернуть содержание' : 'Открыть содержание'}
         aria-expanded={navOpen}
       >
-        <PaneIcon filled={navOpen} />
+        <PaneIcon filled={navOpen} className={styles.paneIcon} />
       </button>
 
       {/* ───────── Область чтения (страница урока) ───────── */}
@@ -180,18 +182,6 @@ export function PythonScreen({ courseId }: { courseId: string }) {
 /** Пиктограмма боковой панели (как в редакторах кода): рамка с отчёркнутой левой
  * колонкой. В открытом состоянии колонка залита — панель на месте; в свёрнутом
  * пустая. Одна иконка на обе кнопки, поэтому команда читается одинаково. */
-function PaneIcon({ filled = false }: { filled?: boolean }) {
-  return (
-    <svg className={styles.paneIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="3" y="4.5" width="18" height="15" rx="2.5" stroke="currentColor" strokeWidth={1.7} />
-      <path d="M9.4 4.5 L9.4 19.5" stroke="currentColor" strokeWidth={1.7} />
-      {filled ? (
-        <path d="M4.6 5.7 L8.2 5.7 L8.2 18.3 L4.6 18.3 Z" fill="currentColor" opacity={0.2} />
-      ) : null}
-    </svg>
-  );
-}
-
 /** Блок кода с кнопкой «Скопировать» (появляется на hover карточки). */
 function CodeBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
