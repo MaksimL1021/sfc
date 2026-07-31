@@ -1,102 +1,77 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useSolvedVariants } from '@/lib/use-solved-variants';
+import { VARIANT_YEARS, type Variant } from '@/lib/variants-data';
 
 import styles from './VariantsScreen.module.css';
 
 /**
- * Course-interior «Варианты» — a link-only витрина. Каждая карточка ведёт на
- * внешний сайт, а справа у неё галочка «решено»: ученик сам отмечает, что
- * вариант уже прорешал (localStorage по курсу, см. use-solved-variants).
- * Галочка — отдельная кнопка поверх карточки, поэтому не открывает ссылку.
- * Разделы строятся по полю `group`: у официальных и Яндекса это категория, у
- * авторских — имя автора. Ссылки пока заглушки «#».
+ * Раздел курса «Варианты» — витрина по учебным годам. Год открывается зелёной
+ * плитой с его подписью, дальше идут разделы (категория либо автор), а в них
+ * плитки вариантов. Всё берётся из `VARIANT_YEARS`: экран ничего не знает ни
+ * про категории, ни про авторов, ни про число лет.
+ *
+ * У каждой плитки справа галочка «решено»: ученик сам отмечает, что вариант уже
+ * прорешал (localStorage по курсу, см. use-solved-variants). Галочка — отдельная
+ * кнопка поверх плитки, поэтому не открывает ссылку.
+ *
+ * Плитка ведёт на нашу страницу варианта: там разбор, если он снят, и пунктирная
+ * заглушка, если нет. Сам вариант в обоих случаях решается на источнике по
+ * ссылке внутри.
  */
-
-type Variant = {
-  /** Стабильный ключ для отметки «решено». */
-  id: string;
-  /** Заголовок раздела: категория либо имя автора. */
-  group: string;
-  title: string;
-  href: string;
-};
-
-/** Единственный источник данных. Ссылки заглушки — проставлю реальные позже. */
-const VARIANTS: Variant[] = [
-  { id: 'demo-2027', group: 'Официальные варианты', title: 'Демоверсия 2027', href: '#' },
-  { id: 'dosrok-2026', group: 'Официальные варианты', title: 'Досрочная волна 2026', href: '#' },
-  { id: 'egkr-13-12-26', group: 'Официальные варианты', title: 'ЕГКР 13.12.26', href: '#' },
-  { id: 'aprob-04-03-27', group: 'Официальные варианты', title: 'Апробация 04.03.27', href: '#' },
-  {
-    id: 'statgrad-01-10-26',
-    group: 'Официальные варианты',
-    title: 'Пробник СтатГрад 01.10.26',
-    href: '#',
-  },
-  { id: 'osnova-2026', group: 'Официальные варианты', title: 'Основная волна 2026', href: '#' },
-
-  { id: 'yandex-1', group: 'Варианты от Яндекса', title: 'Тренировочный вариант 1', href: '#' },
-  { id: 'yandex-2', group: 'Варианты от Яндекса', title: 'Тренировочный вариант 2', href: '#' },
-  { id: 'yandex-3', group: 'Варианты от Яндекса', title: 'Тренировочный вариант 3', href: '#' },
-  { id: 'yandex-final', group: 'Варианты от Яндекса', title: 'Итоговый прогон', href: '#' },
-
-  { id: 'lashin-1', group: 'В. Лашин и К. Иглина', title: 'Вариант 1', href: '#' },
-  { id: 'lashin-2', group: 'В. Лашин и К. Иглина', title: 'Вариант 2', href: '#' },
-  { id: 'lashin-3', group: 'В. Лашин и К. Иглина', title: 'Вариант 3', href: '#' },
-
-  { id: 'kabanov-1', group: 'А. Кабанов', title: 'Сборник, часть 1', href: '#' },
-  { id: 'kabanov-2', group: 'А. Кабанов', title: 'Сборник, часть 2', href: '#' },
-];
-
-/** Уникальные группы в порядке появления — это и есть порядок разделов. */
-const GROUPS = VARIANTS.reduce<string[]>((acc, v) => {
-  if (!acc.includes(v.group)) acc.push(v.group);
-  return acc;
-}, []);
-
 export function VariantsScreen({ courseId }: { courseId: string }) {
   const { solved, toggle } = useSolvedVariants(courseId);
 
   return (
     <div className={styles.page}>
       <div className="container">
-        <header className={styles.hero}>
-          <h1 className={styles.title}>
-            Учебный год
-            <span className={styles.year}>2026/2027</span>
-          </h1>
-        </header>
+        <h1 className="sr-only">Варианты</h1>
+        {VARIANT_YEARS.map((y) => (
+          <section key={y.year} className={styles.yearBlock}>
+            <header className={styles.hero}>
+              <h2 className={styles.title}>
+                Учебный год
+                <span className={styles.year}>{y.year}</span>
+              </h2>
+            </header>
 
-        {GROUPS.map((group) => {
-          const items = VARIANTS.filter((v) => v.group === group);
-          return (
-            <section key={group} className={styles.section}>
-              <div className={styles.secHead}>
-                <h2 className={styles.secTitle}>{group}</h2>
-                <span className={styles.secLine} aria-hidden="true" />
-                <span className={styles.secCount}>{items.length}</span>
-              </div>
-              <ul className={styles.grid}>
-                {items.map((v) => (
-                  <li key={v.id}>
-                    <VariantCard variant={v} done={solved.has(v.id)} onToggle={toggle} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+            {y.sections.map((s) => (
+              <section key={s.title} className={styles.section}>
+                <div className={styles.secHead}>
+                  <h3 className={styles.secTitle}>{s.title}</h3>
+                  <span className={styles.secLine} aria-hidden="true" />
+                  <span className={styles.secCount}>{s.items.length}</span>
+                </div>
+                <ul className={styles.grid}>
+                  {s.items.map((v) => (
+                    <li key={v.id}>
+                      <VariantCard
+                        courseId={courseId}
+                        variant={v}
+                        done={solved.has(v.id)}
+                        onToggle={toggle}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </section>
+        ))}
       </div>
     </div>
   );
 }
 
 function VariantCard({
+  courseId,
   variant,
   done,
   onToggle,
 }: {
+  courseId: string;
   variant: Variant;
   done: boolean;
   onToggle: (id: string) => void;
@@ -111,8 +86,8 @@ function VariantCard({
         aria-pressed={done}
         aria-label={
           done
-            ? `Снять отметку «решено» с «${variant.title}»`
-            : `Отметить «${variant.title}» решённым`
+            ? `Снять отметку «решено» с «${variant.name}»`
+            : `Отметить «${variant.name}» решённым`
         }
         onClick={() => onToggle(variant.id)}
       >
@@ -128,10 +103,9 @@ function VariantCard({
           />
         </svg>
       </button>
-      <a className={styles.face} href={variant.href} target="_blank" rel="noopener noreferrer">
-        <span className={styles.name}>{variant.title}</span>
-        <span className="sr-only"> (откроется в новой вкладке)</span>
-      </a>
+      <Link className={styles.face} href={`/learn/${courseId}/variants/${variant.id}`}>
+        <span className={styles.name}>{variant.name}</span>
+      </Link>
     </div>
   );
 }

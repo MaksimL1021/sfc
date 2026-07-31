@@ -531,6 +531,24 @@
      радиусу плеера: иначе скругление и рамка теряются под картинкой. */
   overflow: hidden;
 }
+/* Плеер там, где разбора нет: тот же габарит и то же место в сетке, но пунктир
+   вместо рамки и без заливки — как пустая грань «NEW» в таблице работ. Внутри
+   пояснение, поэтому содержимое центрируем. */
+.videoBlank {
+  border: 1.5px dashed var(--border-input);
+  background: transparent;
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 3vw, 40px);
+}
+.videoBlankText {
+  max-width: 46ch;
+  text-align: center;
+  font-size: clamp(17px, 1.4vw, 22px);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--graphite);
+}
 /* Обложка работы: подложка плеера, поверх неё кнопка и таймкод. */
 .videoCover {
   position: absolute;
