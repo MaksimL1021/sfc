@@ -1,14 +1,29 @@
 name: CI
 
+# Бэкенд-CI (auth: lint + types + миграции + тесты) гоняем только когда меняется
+# backend-код. Фронтовые PR (frontend/landing) его не запускают — им незачем ждать
+# postgres, миграции и pytest, к которым они отношения не имеют. Обязательных чеков в
+# branch protection нет, так что пропуск джобы PR не блокирует.
 on:
   push:
     branches: [main]
+    paths:
+      - "services/**"
+      - "shared/**"
+      - ".github/workflows/ci.yml"
   pull_request:
+    paths:
+      - "services/**"
+      - "shared/**"
+      - ".github/workflows/ci.yml"
 
 jobs:
   auth:
     name: auth — lint, types, migration, tests
     runs-on: ubuntu-latest
+    # Зависшая джоба (напр. раннер не поднялся) должна падать быстро, а не висеть
+    # десятки минут и держать мерж.
+    timeout-minutes: 12
 
     services:
       postgres:
