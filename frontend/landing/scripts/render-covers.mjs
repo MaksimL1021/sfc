@@ -195,13 +195,17 @@ function numHead(svg,x,top,d,maxW){
   dig.setAttribute('x',x);dig.setAttribute('y',(top+blockH/2+capH/2).toFixed(1));
   return {h:blockH,digInk:inkOffset(dig)};
 }
+/* Серый eyebrow с типом рисуем, только если он добавляет информацию. У повторений
+   название работы само начинается с типа («Повторение 1»), поэтому eyebrow дублировал
+   бы слово — тогда его не показываем, оставляя только название с порядковым номером. */
+function eyeShown(d){return !!d.name&&!(d.type&&d.name.indexOf(d.type)===0);}
 /** Тип работы и подтема. Подтемы нет → тип встаёт на её место обычным набором. */
 function rest(svg,x,top,d,w){
-  if(d.name){
+  if(eyeShown(d)){
     T(svg,x,top+EYE_SIZE,d.type.toUpperCase(),{size:EYE_SIZE,weight:500,ls:'0.14em',fill:MUTED});
     fitDown(T(svg,x,top+EYE_SIZE+META_GAP+SUB_SIZE,d.name,{size:SUB_SIZE,weight:500}),w,18);
   } else {
-    fitDown(T(svg,x,top+SUB_SIZE,d.type,{size:SUB_SIZE,weight:500}),w,18);
+    fitDown(T(svg,x,top+SUB_SIZE,d.name||d.type,{size:SUB_SIZE,weight:500}),w,18);
   }
 }
 function shape(svg,variant,id){
@@ -239,7 +243,7 @@ window.renderCover=function(d,variant){
   /* Текст меряем в нуле, потом сдвигаем: так блок центрируется по рисунку. */
   const w=ZONE_X-PAD-24;
   const head=numHead(svg,PAD,0,d,w);
-  const restH=d.name?EYE_SIZE+META_GAP+SUB_SIZE:SUB_SIZE;
+  const restH=eyeShown(d)?EYE_SIZE+META_GAP+SUB_SIZE:SUB_SIZE;
   const lead=26;
   const total=head.h+lead+restH;
   const top=Math.round(H/2-total/2);
