@@ -11,10 +11,12 @@ import {
   isBlockDone,
   itemId,
   pySubblocks,
+  pyCourseId,
   type RouteBlock,
 } from '@/lib/plan-data';
 import { infoBlockBySlug, infoHref, type InfoBlock } from '@/lib/info-blocks';
 import { getCard } from '@/lib/numbers-data';
+import { usePythonProgress } from '@/lib/use-python-progress';
 
 import styles from './RouteVariants.module.css';
 
@@ -42,13 +44,6 @@ function workHref(courseId: string, blockId: string, face: 'kr' | 'dz', index: n
   return `${numberHref(courseId, blockId)}?face=${face}&block=${face}-${index + 1}`;
 }
 
-/** id отметки Python-подблока. Свой неймспейс (не `${blockId}:py:*`), поэтому в
- * счётные тоталы (routeTotals/doneTotalsAll) не попадает — отметка чисто
- * навигационная, счётная логика приедет отдельной веткой. */
-function pySubId(blockId: string, index: number): string {
-  return `pysub:${blockId}:${index}`;
-}
-
 type BlockProps = {
   courseId: string;
   done: Set<string>;
@@ -70,6 +65,9 @@ const TIER_COLOR: Record<string, string> = {
 export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
   const tiers = routeTiers();
   const doneCount = allBlocks().reduce((a, x) => a + (isBlockDone(x, done) ? 1 : 0), 0);
+  // Python-шаги маршрута читают/пишут namespace `python` напрямую (тот же контекст,
+  // без лишнего запроса) — общая галочка со страницей «Python», а не свой неймспейс.
+  const { done: pyDone, toggle: pyToggle } = usePythonProgress(courseId);
 
   // Единый спайн: линия от центра первого кружка до центра последнего, поверх/под
   // всеми тирами (значит проходит и через разделители). Считаем позиции замером,
@@ -146,7 +144,7 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
               // строки внутри карточки. Каждый занимает свой порядковый номер.
               const pySteps = pySubblocks(block.id).map((name, i) => {
                 seq += 1;
-                return { seq, name, id: pySubId(block.id, i) };
+                return { seq, name, id: pyCourseId(block.id, i) };
               });
               return (
                 <Fragment key={block.id}>
@@ -163,8 +161,8 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
                       seq={s.seq}
                       name={s.name}
                       id={s.id}
-                      checked={done.has(s.id)}
-                      onToggle={onToggle}
+                      checked={pyDone.has(s.id)}
+                      onToggle={pyToggle}
                     />
                   ))}
                 </Fragment>
@@ -338,7 +336,9 @@ function WorkRow({
 /** Шаг маршрута «Python-подблок»: отдельный полноширинный блок (как инфо-блоки), а не
  * строка внутри карточки номера. Кружок порядкового номера слева на общей линии,
  * «Python» + название подблока, галочка «пройдено» справа. Перехода по клику пока нет
- * (страниц подблоков ещё нет); отметка в своём id-неймспейсе и в счётчики не идёт. */
+ * (страниц подблоков ещё нет); галочка — тот же namespace `python`, что и на странице
+ * «Python» (`pyCourseId`), отметка здесь сразу видна там и наоборот, и идёт в
+ * готовность и объём «Плана» наравне с КР/ДЗ. */
 function PyStepCard({
   seq,
   name,

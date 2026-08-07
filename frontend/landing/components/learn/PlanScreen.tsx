@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { DEFAULT_SCORE, doneTotalsAll, routeTotals, SCORES, type Score } from '@/lib/plan-data';
 import { usePlanDone } from '@/lib/plan-done';
+import { usePythonProgress } from '@/lib/use-python-progress';
 
 import { InfoTip } from '@/components/course/InfoTip';
 
@@ -29,9 +30,11 @@ const RULER_MAX = (() => {
  * снизу слева кольцо готовности (100 палочек, процент в центре), справа линейка
  * объёма.
  *
- * Владеет двумя кусками пер-юзер-состояния, оба в localStorage: целевой балл и
- * множество пройденных номеров (галочки маршрута ниже хиро). Готовность и линейка
- * считаются из них живьём. Мок-данные в lib/plan-data.
+ * Владеет двумя кусками пер-юзер-состояния: целевой балл (localStorage, чисто
+ * клиентская настройка отображения) и множество пройденных номеров/Python-подблоков
+ * (галочки маршрута ниже хиро — namespace `plan` в сервисе progress, через
+ * usePlanDone/useCourseProgress). Готовность и линейка считаются из них живьём.
+ * Мок-данные в lib/plan-data.
  */
 export function PlanScreen({ courseId }: { courseId: string }) {
   const scoreKey = `sfc:plan:${courseId}:score`;
@@ -41,8 +44,11 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   const [score, setScore] = useState<Score>(DEFAULT_SCORE);
   const [scoreReady, setScoreReady] = useState(false);
   // Отметки маршрута живут в общем хуке: то же множество читает страница
-  // информационного блока, поэтому галочка там и здесь одна и та же.
+  // информационного блока, поэтому галочка там и здесь одна и та же. Python-подблоки
+  // маршрута — отдельный неймспейс `python`, тот же, что у страницы «Python»
+  // (см. RouteVariants); тут нужен только для счёта готовности/объёма.
   const { done, ready: doneReady, toggle } = usePlanDone(courseId);
+  const { done: pyDone } = usePythonProgress(courseId);
   const ready = scoreReady && doneReady;
 
   useEffect(() => {
@@ -68,11 +74,13 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   // you — ВСЁ выполненное по курсу, включая работы вне текущего плана (числитель),
   // поэтому готовность считается по всем КР/ДЗ/Python и может превысить 100%.
   const rec = routeTotals(score);
-  const you = doneTotalsAll(done);
+  const you = doneTotalsAll(done, pyDone);
 
   const recTotal = rec.kr + rec.dz + rec.py;
   const youTotal = you.kr + you.dz + you.py;
-  const pct = recTotal > 0 ? Math.round((youTotal / recTotal) * 100) : 0;
+  // Округляем вверх: даже минимальный прогресс (1 работа из 70) должен быть виден
+  // как «2%», а не пропадать до «1%» из-за банковского округления вниз.
+  const pct = recTotal > 0 ? Math.ceil((youTotal / recTotal) * 100) : 0;
 
   const figures: { label: string; you: number; rec: number; hint?: string }[] = [
     {
