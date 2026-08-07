@@ -1,7 +1,10 @@
+'use client';
+
 import { type ReactNode } from 'react';
 import Link from 'next/link';
 
 import { CARDS, cardFaceStats, progressPct } from '@/lib/numbers-data';
+import { useWorksDone } from '@/lib/works-done';
 
 import { NumberArt } from './NumberArt';
 import styles from './NumbersGrid.module.css';
@@ -13,6 +16,10 @@ import styles from './NumbersGrid.module.css';
  * тематический рисунок под номер справа, ниже тема, снизу во всю ширину статистика
  * по граням (КР/Повт/ДЗ/NEW строками: полоса заполнения + счётчик работ solved/total
  * справа). Карточка — только переход внутрь номера, контента сама не раскрывает.
+ *
+ * Статистика реальная: `useWorksDone` (namespace `works`, та же отметка, что и на
+ * странице номера). Грань без работ (0/0, обычно NEW) — не «пусто», а нечего
+ * проходить: полоса рисуется полностью закрашенной, а не пустой.
  */
 
 /** № как маленький префикс + крупная цифра; для 19–21 ведущая «19» крупно, «–21» хвостом. */
@@ -37,10 +44,12 @@ function renderNumber(label: string): ReactNode {
 }
 
 export function NumbersGrid({ courseId }: { courseId: string }) {
+  const { has, ready } = useWorksDone(courseId);
+
   return (
     <div className={styles.page}>
       <div className="container">
-        <nav className={styles.grid} aria-label="Сетка номеров">
+        <nav className={styles.grid} aria-label="Сетка номеров" aria-busy={!ready}>
           {CARDS.map((card) => (
             <Link
               key={card.id}
@@ -58,20 +67,22 @@ export function NumbersGrid({ courseId }: { courseId: string }) {
               <span className={styles.topic}>{card.topic}</span>
 
               <div className={styles.stats}>
-                {cardFaceStats(card.id).map((f) => (
-                  <span key={f.key} className={styles.stat}>
-                    <span className={styles.statLabel}>{f.short}</span>
-                    <span className={styles.track}>
-                      <span
-                        className={styles.trackFill}
-                        style={{ width: `${progressPct(f.solved, f.total)}%` }}
-                      />
+                {cardFaceStats(card.id, has).map((f) => {
+                  // Грани без работ (обычно NEW, 0/0) нечего проходить — полоса
+                  // рисуется полностью закрашенной, а не пустой «как будто не начато».
+                  const pct = f.total === 0 ? 100 : progressPct(f.solved, f.total);
+                  return (
+                    <span key={f.key} className={styles.stat}>
+                      <span className={styles.statLabel}>{f.short}</span>
+                      <span className={styles.track}>
+                        <span className={styles.trackFill} style={{ width: `${pct}%` }} />
+                      </span>
+                      <span className={styles.statVal}>
+                        {f.solved}/{f.total}
+                      </span>
                     </span>
-                    <span className={styles.statVal}>
-                      {f.solved}/{f.total}
-                    </span>
-                  </span>
-                ))}
+                  );
+                })}
               </div>
             </Link>
           ))}
