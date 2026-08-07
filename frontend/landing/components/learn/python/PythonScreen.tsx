@@ -26,8 +26,9 @@ type SubRef = { block: PyBlock; sub: PySubblock };
  * Прогресс ученик ведёт сам: круглая отметка справа от подблока — тумблер
  * «пройдено» (плюс кнопка «Параграф прочитан» под текстом справа). Счётчик блока
  * «Пройдено X/Y» и его «пройден целиком» считаются автоматически. Хранилище —
- * localStorage (usePythonProgress), backend пока нет. Страниц статей ещё нет,
- * поэтому справа заглушка темы; когда статьи появятся — рендерим их сюда.
+ * сервис progress через usePythonProgress/useCourseProgress (namespace `python`),
+ * не localStorage. Страниц статей ещё нет, поэтому справа заглушка темы; когда
+ * статьи появятся — рендерим их сюда.
  */
 export function PythonScreen({ courseId }: { courseId: string }) {
   const { ready, done, toggle } = usePythonProgress(courseId);

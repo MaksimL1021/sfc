@@ -1,8 +1,11 @@
 /**
- * Mock data for the course-interior «Номера» section (flagship «под ключ»).
- * Spec: Confluence «Под ключ · Раздел „Номера"», «Сетка номеров» и грани
- * КР / ДЗ / Повторение / NEW. Placeholder until the course service exposes real
- * tasks; task BODIES are intentionally stubs (spec keeps «тело задачи» undetailed).
+ * Mock CONTENT for the course-interior «Номера» section (flagship «под ключ»):
+ * task/video/timecode structure is a placeholder until the course service exposes
+ * real tasks (task BODIES are intentionally stubs — spec keeps «тело задачи»
+ * undetailed). DONE-tracking is not mock: `cardFaceStats` takes a real predicate
+ * (`useWorksDone`, namespace `works`) and every block here has a stable id used as
+ * that predicate's key. Spec: Confluence «Под ключ · Раздел „Номера"», «Сетка
+ * номеров» и грани КР / ДЗ / Повторение / NEW.
  *
  * Model choices (spec «Открытые вопросы» — placeholders):
  *  - grid unit is a CARD, not an ЕГЭ number: 19–21 collapse into one card → 25
@@ -253,40 +256,15 @@ export function numberContent(cardId: string): NumberContent | undefined {
 
 // ── Прогресс + контракт «темы» (журнальная страница «Номера») ─────────────────
 
-export type WorkStatus = 'not_started' | 'in_progress' | 'done';
-
-/** Работа = блок грани (КР1, ДЗ1…) с прогрессом ученика. */
+/** Работа = блок грани (КР1, ДЗ1…). «Пройдено» на неё — реальная отметка ученика
+ *  (см. `useWorksDone`, namespace `works`), а не поле этого объекта: sectionWorks
+ *  не знает про прогресс, его читают компоненты через `done.has(work.id)`. */
 export type Work = {
   id: string;
   badge: string;
   /** Название темы работы: для КР/ДЗ — из маршрута (plan-data THEMES), иначе тема номера. */
   name: string;
   title: string;
-  solved: number;
-  total: number;
-  status: WorkStatus;
-  /** id первой нерешённой задачи (для «Продолжить»); null если работа завершена. */
-  nextTaskId: string | null;
-};
-
-export type TopicSection = { key: Face; label: string; count: number };
-
-/** Тема номера: шапка (номер + название + прогресс), навигация по граням, работы активной грани. */
-export type Topic = {
-  number: string;
-  title: string;
-  solved: number;
-  total: number;
-  sections: TopicSection[];
-  works: Work[];
-};
-
-/** Короткая метка грани в левой навигации. */
-const NAV_LABEL: Record<Face, string> = {
-  kr: 'КР',
-  dz: 'ДЗ',
-  new: 'НОВЫЕ',
-  repeat: 'Повторение',
 };
 
 /** Полное имя работы в строке (бейдж различает КР1/КР2). Наружу нужно «Избранному»:
@@ -320,78 +298,20 @@ export function workNameOf(cardId: string, face: Face, blockId: string): string 
   return i < 0 ? undefined : workName(cardId, face, i, blocks.length);
 }
 
-/** Заголовок секции работ справа. */
-export const SECTION_HEADING: Record<Face, string> = {
-  kr: 'Классные работы',
-  dz: 'Домашние задания',
-  new: 'Новые типы',
-  repeat: 'Повторение',
-};
-
 function blocksOf(content: NumberContent, section: Face): Block[] {
   return section === 'new' ? content.bundles : content[section];
 }
 
-/**
- * Работы грани с детерминированным «курсором» прогресса: работы до курсора пройдены,
- * работа на курсоре в процессе, после — не начаты. Так на грани ровно одна активная
- * работа (одно зелёное пятно). Mock, пока нет реального прогресса от бэка.
- */
+/** Работы грани: одна работа на блок (КР1, ДЗ1…), в порядке блоков. Готовность —
+ *  не здесь: читается отдельно через `useWorksDone` по `id` работы (= id блока). */
 function sectionWorks(cardId: string, section: Face, blocks: Block[]): Work[] {
   const n = blocks.length;
-  const cursor = Math.floor(seeded(`${cardId}:${section}:cursor`)() * (n + 1)); // 0..n
-  return blocks.map((b, i) => {
-    const total = b.tasks.length;
-    let solved: number;
-    let status: WorkStatus;
-    if (i < cursor) {
-      solved = total;
-      status = 'done';
-    } else if (i === cursor && total > 0) {
-      const p = seeded(`${cardId}:${section}:${b.id}:p`)();
-      solved = Math.min(total - 1, 1 + Math.floor(p * Math.max(1, total - 1)));
-      status = 'in_progress';
-    } else {
-      solved = 0;
-      status = 'not_started';
-    }
-    const nextTaskId = status === 'done' ? null : (b.tasks[solved]?.id ?? b.tasks[0]?.id ?? null);
-    return {
-      id: b.id,
-      badge: section === 'new' ? `NEW${i + 1}` : b.title,
-      name: workName(cardId, section, i, n),
-      title: WORK_TITLE[section],
-      solved,
-      total,
-      status,
-      nextTaskId,
-    };
-  });
-}
-
-/** Сборка «темы» под активную грань: общий прогресс по всем граням + работы активной. */
-export function buildTopic(cardId: string, section: Face): Topic | undefined {
-  const content = numberContent(cardId);
-  if (!content) return undefined;
-
-  const sections: TopicSection[] = FACES.map((f) => ({
-    key: f.id,
-    label: NAV_LABEL[f.id],
-    count: blocksOf(content, f.id).length,
+  return blocks.map((b, i) => ({
+    id: b.id,
+    badge: section === 'new' ? `NEW${i + 1}` : b.title,
+    name: workName(cardId, section, i, n),
+    title: WORK_TITLE[section],
   }));
-
-  let solved = 0;
-  let total = 0;
-  for (const f of FACES) {
-    for (const w of sectionWorks(cardId, f.id, blocksOf(content, f.id))) {
-      solved += w.solved;
-      total += w.total;
-    }
-  }
-
-  const works = sectionWorks(cardId, section, blocksOf(content, section));
-
-  return { number: content.card.label, title: content.card.topic, solved, total, sections, works };
 }
 
 /** Процент с защитой от деления на ноль. */
@@ -412,16 +332,25 @@ const GRID_FACE_SHORT: Record<Face, string> = {
 /** Порядок граней в статистике карточки: КР, ДЗ, Повт, NEW. */
 const GRID_FACE_ORDER: Face[] = ['kr', 'dz', 'repeat', 'new'];
 
+/** id отметки «пройдено» в namespace `works` для одной работы. `Block.id` сам по
+ *  себе НЕ уникален в рамках курса (id вида «kr-1» есть у каждого номера — 1-й
+ *  КР-блок), поэтому скоуп по номеру обязателен: без него отметка «КР1» на одном
+ *  номере зажигала бы «КР1» у всех остальных. Единственный правильный способ
+ *  получить id отметки для `useWorksDone` — через эту функцию. */
+export function workProgressId(cardId: string, blockId: string): string {
+  return `${cardId}:${blockId}`;
+}
+
 /** Грань в компактной статистике карточки: короткая метка + работы solved/total по грани. */
 export type CardFaceStat = { key: Face; short: string; solved: number; total: number };
 
 /**
  * Статистика по граням для карточки сетки «Номера»: по каждой грани сколько работ
- * завершено из всех (КР1, КР2… это 1..4 работы на грань, у NEW 1..3 связки) — так
- * счётчик всегда однозначный (не больше 9). Тот же mock-прогресс, что и на «теме»
- * номера (sectionWorks): работа считается сделанной при status === 'done'.
+ * (блоков КР1, КР2… — у NEW связки) отмечено «пройдено» из всех. Считается по
+ * реальным отметкам ученика (`isDone`, обычно `useWorksDone(courseId).has`,
+ * namespace `works`), та же отметка, что и на странице номера — не mock.
  */
-export function cardFaceStats(cardId: string): CardFaceStat[] {
+export function cardFaceStats(cardId: string, isDone: (workId: string) => boolean): CardFaceStat[] {
   const content = numberContent(cardId);
   if (!content) return [];
   return GRID_FACE_ORDER.map((f) => {
@@ -429,7 +358,7 @@ export function cardFaceStats(cardId: string): CardFaceStat[] {
     return {
       key: f,
       short: GRID_FACE_SHORT[f],
-      solved: works.filter((w) => w.status === 'done').length,
+      solved: works.filter((w) => isDone(workProgressId(cardId, w.id))).length,
       total: works.length,
     };
   });
