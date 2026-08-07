@@ -25,7 +25,7 @@ frontend/
   landing/       ✅ Next.js 14 App Router — лендинг (главная) + каталог курсов
   cabinet/       заглушка
 shared/schemas/  пакет sfc-schemas — общие Pydantic-модели (единый контракт для всех сервисов)
-deploy/          прод-compose + nginx-конфиг системного gateway сервера
+nginx/local.conf конфиг gateway для локального docker-стека (один origin, /api → сервисы)
 docker-compose.yml         dev-инфра (ТОЛЬКО postgres + redis)
 docker-compose.local.yml   полный сайт локально в Docker (см. ниже)
 ```
@@ -144,8 +144,8 @@ Claude Code (`example-skills:*`, `document-skills:*`, `claude-md-management:*`, 
   Atlassian). Пока не требуется.
 - Встроенные команды (доступны всегда):
   - `/code-review` (`code-review:code-review`) — ревью рабочего диффа; `pr-review-toolkit:review-pr`
-    и `/review` — комплексное ревью GitHub-PR (у нас PR-флоу, `origin` = `lun1a40/SFC_ARTEM`,
-    PR открываем в `upstream` = `MaksimL1021/sfc`, base `main`); `/simplify`, `/security-review` —
+    и `/review` — комплексное ревью GitHub-PR (у нас PR-флоу, один remote `origin` =
+    `MaksimL1021/sfc`, PR открываем туда, base `main`); `/simplify`, `/security-review` —
     чистка и безопасность. `/code-review ultra [PR#]` — многоагентное облачное ревью ветки/PR
     (запускает только человек, платно; Claude сам его дёрнуть не может).
   - `/run` — поднять приложение и убедиться, что правка работает вживую.
@@ -259,6 +259,8 @@ HTML-макеты — папка `SOS/макеты страниц` на маши
   реальный провайдер — позже, контракт не меняется, `INTERNAL_TOKEN` в `.env`). Фронт: коммерция из
   `course`-API + владение из `access`-API собираются в `Course` (`lib/use-courses`), покупка/продление
   через `lib/use-purchase`; профиль «Оплата и доступ» и «История покупок» — на реальных данных.
-- ⏭️ Кабинет («Перейти»/«Продолжить» пока `#`); реальный платёжный провайдер; прод-обвязка новых
-  сервисов (`deploy/nginx/sfc.conf` + `docker-compose.prod.yml` отстают — там нет и `user`/`notification`);
-  смена пароля из профиля в залогиненном состоянии (пока не запрошена).
+- ⏭️ Кабинет («Перейти»/«Продолжить» пока `#`); реальный платёжный провайдер; смена пароля из
+  профиля в залогиненном состоянии (пока не запрошена).
+- ℹ️ Деплой на сервер убран: работаем и тестируем только локально (`docker-compose.local.yml` /
+  нативно). Прод-обвязка (`deploy/`, `docker-compose.prod.yml`, CI `deploy.yml`/`publish-auth.yml`)
+  удалена — при возврате к серверу поднимать заново.

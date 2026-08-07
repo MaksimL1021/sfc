@@ -211,7 +211,7 @@ services:
       # The whole site on one origin. Override with SITE_PORT in .env if 8080 is taken.
       - "${SITE_PORT:-8080}:80"
     volumes:
-      - ./deploy/nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
 
 volumes:
   pgdata:
