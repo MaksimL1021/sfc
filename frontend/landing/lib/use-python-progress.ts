@@ -2,57 +2,20 @@
 
 /**
  * Ручные отметки «пройдено» на ПОДБЛОКАХ курса «Python с нуля» (страница
- * /learn/[courseId]/python). Галочка на БЛОКЕ считается автоматически, когда
- * отмечены все его подблоки (см. isBlockComplete в python-course).
- *
- * Хранилище — localStorage, отдельный неймспейс `sfc:python:${courseId}:done`,
- * чтобы не пересекаться с отметками работ номеров (`sfc:done:*`) и маршрута
- * (`sfc:plan:*`). Backend прогресса пока нет — паттерн повторяет useWorksDone.
+ * /learn/[courseId]/python), namespace `python`. Галочка на БЛОКЕ считается
+ * автоматически, когда отмечены все его подблоки (см. isBlockComplete в
+ * python-course) — это остаётся на клиенте. Тонкий адаптер над общим прогрессом.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
-const keyFor = (courseId: string) => `sfc:python:${courseId}:done`;
+import { useCourseProgress } from './course-progress';
 
-function read(courseId: string): string[] {
-  try {
-    const raw = localStorage.getItem(keyFor(courseId));
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
+export function usePythonProgress(_courseId: string) {
+  const { flags, ready, setFlag } = useCourseProgress();
+  const done = flags.python;
 
-function persist(courseId: string, ids: string[]) {
-  try {
-    localStorage.setItem(keyFor(courseId), JSON.stringify(ids));
-  } catch {
-    /* private mode — просто не сохраняем */
-  }
-}
-
-export function usePythonProgress(courseId: string) {
-  const [done, setDone] = useState<Set<string>>(new Set());
-  const [ready, setReady] = useState(false);
-
-  // SSR/первый рендер — пусто (без гидрационного рассинхрона), затем грузим.
-  useEffect(() => {
-    setDone(new Set(read(courseId)));
-    setReady(true);
-  }, [courseId]);
-
-  const toggle = useCallback(
-    (id: string) => {
-      setDone((prev) => {
-        const next = new Set(prev);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        persist(courseId, [...next]);
-        return next;
-      });
-    },
-    [courseId],
-  );
+  const toggle = useCallback((id: string) => setFlag('python', id, !done.has(id)), [setFlag, done]);
 
   return { ready, done, toggle };
 }

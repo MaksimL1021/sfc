@@ -142,6 +142,24 @@ services:
         condition: service_started
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
+  progress:
+    build:
+      context: .
+      dockerfile: services/progress/Dockerfile
+    container_name: sfc-local-progress
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # auth owns the users-table migrations; let it run first (shared DB).
+      auth:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
   payment:
     build:
       context: .
@@ -207,6 +225,7 @@ services:
       - course
       - access
       - payment
+      - progress
     ports:
       # The whole site on one origin. Override with SITE_PORT in .env if 8080 is taken.
       - "${SITE_PORT:-8080}:80"

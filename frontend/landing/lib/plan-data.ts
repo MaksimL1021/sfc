@@ -271,14 +271,20 @@ export function blockItemIds(block: RouteBlock): string[] {
   return ids;
 }
 
-/** Номер «засчитан» = отмечена ХОТЯ БЫ ОДНА его КР (не обязательно все работы).
- * По требованию автора: одна галочка КР на номере → номер сразу зачтён (зелёный
- * кружок в маршруте, +1 к «Номерам», Python номера идёт в готовность). */
+/** Номер «выполнен» = отмечены ВСЕ его работы: все КР, все ДЗ (и все NEW — их у
+ * номеров пока нет, поэтому условие по NEW выполняется само). Совпадает с подсказкой
+ * на «Плане»: «Номер считается выполненным, если пройдены все КР, ДЗ и NEW этого
+ * номера» — зелёный кружок в маршруте и +1 к «Номерам» дают ровно это. Пустой блок
+ * (без работ) выполненным не считается. */
 export function isBlockDone(block: RouteBlock, done: Set<string>): boolean {
+  if (block.kr === 0 && block.dz === 0) return false;
   for (let i = 0; i < block.kr; i += 1) {
-    if (done.has(itemId(block.id, 'kr', i))) return true;
+    if (!done.has(itemId(block.id, 'kr', i))) return false;
   }
-  return false;
+  for (let i = 0; i < block.dz; i += 1) {
+    if (!done.has(itemId(block.id, 'dz', i))) return false;
+  }
+  return true;
 }
 
 /** Сколько КР/ДЗ/Python блока отмечено. Каждая категория считается по своим
@@ -307,7 +313,7 @@ export function routeTotals(score: Score): PlanTotals {
 }
 
 /** «У тебя» по произвольному набору блоков: отмеченные КР, ДЗ и Python (каждая
- * категория по своим галочкам), плюс засчитанные номера (≥1 КР, вычисляемо).
+ * категория по своим галочкам), плюс выполненные номера (все КР+ДЗ, вычисляемо).
  * Python независим — не реагирует на КР/ДЗ и на пройденность номера. */
 function sumDone(blocks: RouteBlock[], done: Set<string>): PlanTotals {
   const acc: PlanTotals = { num: 0, kr: 0, dz: 0, py: 0 };
