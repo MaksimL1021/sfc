@@ -5,6 +5,7 @@ from sfc_schemas.common import ErrorResponse, MessageResponse, ORMModel
 from sfc_schemas.course import CourseSchema, CourseStatus
 from sfc_schemas.notification import PasswordResetNotification, VerifyEmailNotification
 from sfc_schemas.payment import PaymentCreate, PaymentKind, PaymentSchema, PaymentStatus
+from sfc_schemas.progress import ProgressFlagUpdate, ProgressNamespace, ProgressState
 from sfc_schemas.token import TokenPair, TokenPayload
 from sfc_schemas.user import (
     ConfirmEmailCodeRequest,
@@ -35,6 +36,9 @@ __all__ = [
     "PaymentKind",
     "PaymentSchema",
     "PaymentStatus",
+    "ProgressFlagUpdate",
+    "ProgressNamespace",
+    "ProgressState",
     "ResendVerificationRequest",
     "ResetPasswordRequest",
     "TokenPair",
