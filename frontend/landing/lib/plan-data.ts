@@ -16,6 +16,8 @@
  * на №9), поэтому одной шкалой их описать нельзя.
  */
 
+import { PYTHON_COURSE } from './python-course';
+
 export type Score = '65' | '75' | '85' | '95';
 
 /** Переключатель целевого балла, по возрастанию. */
@@ -52,39 +54,11 @@ export function scoreCaption(score: MarkScore): string {
 /** Блок маршрута = карточка номера. `id` совпадает с id карточки в numbers-data
  * («10», «19-21» …). `kr`/`dz` — сколько работ каждого типа (по числу пар
  * «КР+ДЗ»); `themes` — названия тем работ по индексу (общие для КР и ДЗ; пусто у
- * номеров с одной работой); `py` — задачи на Python (плейсхолдер). */
+ * номеров с одной работой); `py` — сколько Python-подблоков вплетено под этим
+ * номером (см. `PY_SUBBLOCKS` ниже; 0 у номеров без Python-контента). */
 export type RouteBlock = { id: string; kr: number; dz: number; py: number; themes: string[] };
 /** Отрезок маршрута до очередного рубежа: блоки и балл, которым отрезок закрывается. */
 export type RouteTier = { score: MarkScore; blocks: RouteBlock[] };
-
-/** Python-вес по блоку (плейсхолдер из прежней модели); для 19-21 — сумма 19+20+21. */
-const PY: Record<string, number> = {
-  '1': 0,
-  '2': 0,
-  '3': 1,
-  '4': 1,
-  '5': 1,
-  '6': 1,
-  '7': 0,
-  '8': 1,
-  '9': 1,
-  '10': 1,
-  '11': 1,
-  '12': 0,
-  '13': 1,
-  '14': 0,
-  '15': 1,
-  '16': 1,
-  '17': 2,
-  '18': 2,
-  '19-21': 4,
-  '22': 2,
-  '23': 2,
-  '24': 2,
-  '25': 2,
-  '26': 2,
-  '27': 3,
-};
 
 /** Названия тем работ у номеров с несколькими КР/ДЗ (плейсхолдеры, общие для КР и
  * ДЗ по индексу). Номера с одной работой имён не имеют — подпись «Классная/Домашняя
@@ -113,8 +87,10 @@ const THEMES: Record<string, string[]> = {
  * вплетается по сложности номеров, поэтому нумерация оглавления (X.Y) и порядок вдоль
  * маршрута расходятся намеренно (напр. словари идут последними, после №27). Источник:
  * оглавление курса «Python с нуля». Длинного тире в названиях нет (копирайт сайта:
- * заменено двоеточием). Отметки этих строк пока чисто навигационные — в готовность и
- * объём НЕ идут (счётная логика — отдельной веткой). */
+ * заменено двоеточием). Отметка на строке — не отдельная запись прогресса, а тот же
+ * подблок курса «Python с нуля» (`pyCourseId`, namespace `python`): галочка тут и на
+ * странице «Python» общая, а сама отметка идёт в готовность и объём наравне с КР/ДЗ
+ * (см. `pyCourseId`/`blockChecked` ниже). */
 export const PY_SUBBLOCKS: Record<string, string[]> = {
   // 1. Введение + 2. Переменные и ввод-вывод данных
   '10': [
@@ -161,9 +137,12 @@ export function pySubblocks(id: string): string[] {
   return PY_SUBBLOCKS[id] ?? [];
 }
 
-/** Блок по id и числу пар «КР+ДЗ» (КР и ДЗ идут парами, поэтому их поровну). */
+/** Блок по id и числу пар «КР+ДЗ» (КР и ДЗ идут парами, поэтому их поровну).
+ * `py` — не ручной вес, а фактическое число Python-подблоков этого номера
+ * (`PY_SUBBLOCKS`), чтобы объём/готовность считали ровно то, что показано в
+ * маршруте. */
 function b(id: string, pairs: number): RouteBlock {
-  return { id, kr: pairs, dz: pairs, py: PY[id] ?? 0, themes: THEMES[id] ?? [] };
+  return { id, kr: pairs, dz: pairs, py: pySubblocks(id).length, themes: THEMES[id] ?? [] };
 }
 
 /** Финальный порядок прохождения маршрута (сквозной, обеими шкалами не режется). */
@@ -256,11 +235,30 @@ export function tierCount(score: MarkScore): number {
   return mark ? orderIndex(mark.after) + 1 : 0;
 }
 
-/** Отмечаемая единица внутри блока: конкретная КР, ДЗ или задача на Python.
- * id вида «17:kr:0». Python отмечается своими галочками, независимо от КР/ДЗ. */
-export type Face = 'kr' | 'dz' | 'py';
+/** Отмечаемая единица внутри блока: конкретная КР или ДЗ, id вида «17:kr:0». */
+export type Face = 'kr' | 'dz';
 export function itemId(blockId: string, face: Face, index: number): string {
   return `${blockId}:${face}:${index}`;
+}
+
+/** Название → id подблока курса «Python с нуля» (namespace `python`). PY_SUBBLOCKS
+ * дублирует названия оттуда дословно (два порядка обхода одного контента — см.
+ * комментарий выше), поэтому совпадение названия однозначно даёт канонический id. */
+const PY_TITLE_TO_COURSE_ID: Record<string, string> = Object.fromEntries(
+  PYTHON_COURSE.flatMap((block) => block.subblocks.map((s) => [s.title, s.id] as const)),
+);
+
+/** Канонический id Python-подблока номера в маршруте — id соответствующего подблока
+ * курса «Python с нуля» (namespace `python`, напр. «3.5»), НЕ отдельный неймспейс.
+ * Значит отметка «пройдено» на «Плане» и на странице «Python» — буквально одна и та
+ * же запись прогресса: синхронизировать нечего, источник данных общий. */
+export function pyCourseId(blockId: string, index: number): string {
+  const title = pySubblocks(blockId)[index];
+  const id = title ? PY_TITLE_TO_COURSE_ID[title] : undefined;
+  if (!id) {
+    throw new Error(`plan-data: нет подблока «Python с нуля» для «${title}» (номер ${blockId})`);
+  }
+  return id;
 }
 
 /** Все отмечаемые единицы блока (КР0..КРn, ДЗ0..ДЗm). */
@@ -271,28 +269,36 @@ export function blockItemIds(block: RouteBlock): string[] {
   return ids;
 }
 
-/** Номер «засчитан» = отмечена ХОТЯ БЫ ОДНА его КР (не обязательно все работы).
- * По требованию автора: одна галочка КР на номере → номер сразу зачтён (зелёный
- * кружок в маршруте, +1 к «Номерам», Python номера идёт в готовность). */
+/** Номер «выполнен» = отмечены ВСЕ его работы: все КР, все ДЗ (и все NEW — их у
+ * номеров пока нет, поэтому условие по NEW выполняется само). Совпадает с подсказкой
+ * на «Плане»: «Номер считается выполненным, если пройдены все КР, ДЗ и NEW этого
+ * номера» — зелёный кружок в маршруте и +1 к «Номерам» дают ровно это. Пустой блок
+ * (без работ) выполненным не считается. */
 export function isBlockDone(block: RouteBlock, done: Set<string>): boolean {
+  if (block.kr === 0 && block.dz === 0) return false;
   for (let i = 0; i < block.kr; i += 1) {
-    if (done.has(itemId(block.id, 'kr', i))) return true;
+    if (!done.has(itemId(block.id, 'kr', i))) return false;
   }
-  return false;
+  for (let i = 0; i < block.dz; i += 1) {
+    if (!done.has(itemId(block.id, 'dz', i))) return false;
+  }
+  return true;
 }
 
-/** Сколько КР/ДЗ/Python блока отмечено. Каждая категория считается по своим
- * галочкам — Python не зависит от КР и ДЗ. */
+/** Сколько КР/ДЗ/Python блока отмечено. КР/ДЗ — по `done` (namespace `plan`),
+ * Python — по `pyDone` (namespace `python`, тот же стор, что и страница «Python»):
+ * своя галочка, не зависит от КР и ДЗ. */
 export function blockChecked(
   block: RouteBlock,
   done: Set<string>,
+  pyDone: Set<string>,
 ): { kr: number; dz: number; py: number } {
   let kr = 0;
   let dz = 0;
   let py = 0;
   for (let i = 0; i < block.kr; i += 1) if (done.has(itemId(block.id, 'kr', i))) kr += 1;
   for (let i = 0; i < block.dz; i += 1) if (done.has(itemId(block.id, 'dz', i))) dz += 1;
-  for (let i = 0; i < block.py; i += 1) if (done.has(itemId(block.id, 'py', i))) py += 1;
+  for (let i = 0; i < block.py; i += 1) if (pyDone.has(pyCourseId(block.id, i))) py += 1;
   return { kr, dz, py };
 }
 
@@ -307,13 +313,13 @@ export function routeTotals(score: Score): PlanTotals {
 }
 
 /** «У тебя» по произвольному набору блоков: отмеченные КР, ДЗ и Python (каждая
- * категория по своим галочкам), плюс засчитанные номера (≥1 КР, вычисляемо).
+ * категория по своим галочкам), плюс выполненные номера (все КР+ДЗ, вычисляемо).
  * Python независим — не реагирует на КР/ДЗ и на пройденность номера. */
-function sumDone(blocks: RouteBlock[], done: Set<string>): PlanTotals {
+function sumDone(blocks: RouteBlock[], done: Set<string>, pyDone: Set<string>): PlanTotals {
   const acc: PlanTotals = { num: 0, kr: 0, dz: 0, py: 0 };
   for (const block of blocks) {
     if (isBlockDone(block, done)) acc.num += 1;
-    const c = blockChecked(block, done);
+    const c = blockChecked(block, done, pyDone);
     acc.kr += c.kr;
     acc.dz += c.dz;
     acc.py += c.py; // Python — только по своим галочкам, не через КР/ДЗ/пройденность
@@ -322,15 +328,15 @@ function sumDone(blocks: RouteBlock[], done: Set<string>): PlanTotals {
 }
 
 /** «У тебя» в рамках маршрута на целевой балл (для построчного сравнения с планом). */
-export function doneTotals(score: Score, done: Set<string>): PlanTotals {
-  return sumDone(blocksUpTo(score), done);
+export function doneTotals(score: Score, done: Set<string>, pyDone: Set<string>): PlanTotals {
+  return sumDone(blocksUpTo(score), done, pyDone);
 }
 
 /** «У тебя» ПО ВСЕМУ курсу: засчитываются все выполненные КР/ДЗ (и Python
  * пройденных номеров), даже вне маршрута на текущий балл. На этом строится
  * готовность — поэтому она может дать больше 100% (сделал больше плана). */
-export function doneTotalsAll(done: Set<string>): PlanTotals {
-  return sumDone(allBlocks(), done);
+export function doneTotalsAll(done: Set<string>, pyDone: Set<string>): PlanTotals {
+  return sumDone(allBlocks(), done, pyDone);
 }
 
 /** Предварительная дата ЕГЭ (информатика), к которой считает обратный отсчёт хиро. */

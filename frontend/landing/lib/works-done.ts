@@ -1,55 +1,24 @@
 'use client';
 
 /**
- * Ручная отметка «пройдено» на работах номера (грани КР и NEW). В отличие от
- * ДЗ/Повторения, где статус считается автоматически по прогрессу, здесь ученик
- * сам ставит галочку в блоке работы, чтобы отметить, что прошёл все задачи.
- * Храним множество id работ per-course в localStorage (mock, пока нет backend
- * прогресса). Паттерн повторяет useFavorites.
+ * Ручная отметка «пройдено» на работах номера (любая грань — КР, ДЗ, Повторение,
+ * NEW: на странице номера отметка одинаковая на всех), namespace `works`, id
+ * отметки = id блока работы. Тонкий адаптер над общим прогрессом курса; та же
+ * отметка считается в статистику граней на сетке «Номера» (`cardFaceStats`).
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
-const keyFor = (courseId: string) => `sfc:done:${courseId}`;
+import { useCourseProgress } from './course-progress';
 
-function read(courseId: string): string[] {
-  try {
-    const raw = localStorage.getItem(keyFor(courseId));
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
+export function useWorksDone(_courseId: string) {
+  const { flags, ready, setFlag } = useCourseProgress();
+  const works = flags.works;
 
-function persist(courseId: string, ids: string[]) {
-  try {
-    localStorage.setItem(keyFor(courseId), JSON.stringify(ids));
-  } catch {
-    /* private mode — просто не сохраняем */
-  }
-}
-
-export function useWorksDone(courseId: string) {
-  const [ids, setIds] = useState<string[]>([]);
-  const [ready, setReady] = useState(false);
-
-  // SSR/первый рендер — пусто (без гидрационного рассинхрона), затем грузим.
-  useEffect(() => {
-    setIds(read(courseId));
-    setReady(true);
-  }, [courseId]);
-
-  const has = useCallback((id: string) => ids.includes(id), [ids]);
-
+  const has = useCallback((id: string) => works.has(id), [works]);
   const toggle = useCallback(
-    (id: string) => {
-      setIds((prev) => {
-        const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-        persist(courseId, next);
-        return next;
-      });
-    },
-    [courseId],
+    (id: string) => setFlag('works', id, !works.has(id)),
+    [setFlag, works],
   );
 
   return { ready, has, toggle };

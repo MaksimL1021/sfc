@@ -7,6 +7,7 @@ import {
   buildTopicTable,
   cardFiles,
   numberContent,
+  workProgressId,
   type Block,
   type Face,
   type NumberFile,
@@ -98,12 +99,13 @@ const FACE_META: Record<Face, { icon: ReactNode }> = {
 /**
  * Страница номера — «тёплая светлая тема со статусами»: кремовый борд, колонка «№»
  * и 4 колонки-грани (Классная работа · Домашнее задание · NEW · Повторение), в каждой
- * карточки-работы (КР1, ДЗ1…) с акцент-полосой цвета грани, прогресс-баром d/t и
- * плашкой-статусом (готово · в процессе · не начато). Клик по карточке открывает
- * разбор (видео + таймкоды + карусель). Кружок на КР/NEW — отметка «пройдено».
+ * карточки-работы (КР1, ДЗ1…) с акцент-полосой цвета грани. Клик по карточке открывает
+ * разбор (видео + таймкоды + карусель). Галочка на любой карточке — реальная отметка
+ * «пройдено» (`useWorksDone`, namespace `works`); та же отметка считается в статистику
+ * граней на сетке «Номера» (`cardFaceStats`).
  * `initialFace`/`initialBlock` (диплинк из «Избранного») открывают работу сразу,
  * `initialTask` (1-based) — на нужной задаче.
- * Данные (названия, прогресс) из buildTopicTable; прогресс — mock.
+ * Названия/темы работ из buildTopicTable; сами задачи (условия, ответы) — mock.
  */
 export function NumberScreen({
   courseId,
@@ -196,7 +198,7 @@ export function NumberScreen({
                       c.works.map((w) => {
                         // Любой блок можно отметить «пройдено» вручную. Отметка красит
                         // блок и полосу слева; всегда переключается.
-                        const checked = done.has(w.id);
+                        const checked = done.has(workProgressId(cardId, w.id));
                         return (
                           <div
                             key={w.id}
@@ -221,7 +223,7 @@ export function NumberScreen({
                               }
                               onClick={(e) => {
                                 e.stopPropagation();
-                                done.toggle(w.id);
+                                done.toggle(workProgressId(cardId, w.id));
                               }}
                             >
                               <svg
@@ -304,7 +306,7 @@ function BlockDetail({
     answer: task.answer,
     jump,
   };
-  const isDone = done.has(block.id);
+  const isDone = done.has(workProgressId(ctx.cardId, block.id));
   const doneLabel = WORK_DONE_LABEL[ctx.face];
   const select = (n: number) => {
     setI(n);
@@ -328,7 +330,7 @@ function BlockDetail({
         onSeek={setAt}
         doneLabel={doneLabel}
         isDone={isDone}
-        onToggleDone={() => done.toggle(block.id)}
+        onToggleDone={() => done.toggle(workProgressId(ctx.cardId, block.id))}
       />
       <Stepper count={count} index={i} onSelect={select} />
       <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
