@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { useAuth } from '@/lib/auth';
+import { courseProfile } from '@/lib/course-profile';
 import { useAnnouncementsRead } from '@/lib/use-announcements';
 
 import styles from './CourseHeader.module.css';
@@ -26,10 +27,13 @@ export function CourseHeader({ courseId }: { courseId: string }) {
   const { hasUnread } = useAnnouncementsRead(courseId);
 
   const announcementsHref = `${base}/announcements`;
+  // Состав разделов зависит от курса: «Python» есть только там, где курс «Python с
+  // нуля» вплетён в программу (см. lib/course-profile).
+  const { python } = courseProfile(courseId);
   const sections = [
     { href: base, label: 'План' },
     { href: `${base}/numbers`, label: 'Номера' },
-    { href: `${base}/python`, label: 'Python' },
+    ...(python ? [{ href: `${base}/python`, label: 'Python' }] : []),
     { href: `${base}/variants`, label: 'Варианты' },
     { href: `${base}/favorites`, label: 'Избранное' },
     { href: announcementsHref, label: 'Объявления' },
