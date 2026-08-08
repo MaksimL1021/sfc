@@ -161,8 +161,51 @@
 }
 
 /* ── Пустое состояние ────────────────────────────────────────────────────── */
+/* Зелёный пунктирный бокс — тот же язык, что у пустой грани «NEW» в таблице номера
+   (`.newEmpty`): прозрачная заливка, dashed-обводка цвета `--green`, текст по центру. */
+/* Пустое состояние занимает весь экран под шапкой курса: область раздувается на всю
+   высоту вьюпорта (`.mainEmpty`), а сам пунктирный блок растягивается на неё целиком
+   (`flex: 1` по ширине, `align-items: stretch` по высоте). Так снизу не остаётся
+   пустоты, а блок читается как полноценный экран, а не карточка в углу. */
+.mainEmpty {
+  min-height: calc(100dvh - var(--head));
+  display: flex;
+  align-items: stretch;
+  padding-top: clamp(26px, 3.5vw, 52px);
+  padding-bottom: clamp(26px, 3.5vw, 52px);
+}
 .empty {
-  max-width: 560px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 320px;
+  padding: clamp(32px, 5vw, 56px);
+  /* Звезда с текстом сидят чуть выше геометрического центра: добавляем нижний вес,
+     и центрируемая группа поднимается вверх. */
+  padding-bottom: clamp(88px, 15vh, 190px);
+  text-align: center;
+  background: transparent;
+  border: 1.5px dashed var(--green);
+  border-radius: 20px;
+}
+/* Звезда над текстом — тот же значок, что ставит задачу в «Избранное»: прямой намёк,
+   чем наполняется раздел. Без подложки — только контур. */
+.emptyStar {
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+.emptyStar svg {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 .emptyTitle {
   font-size: var(--fs-lead);
@@ -171,7 +214,6 @@
   color: var(--graphite);
 }
 .emptyText {
-  margin-top: 12px;
   font-size: var(--fs-lead);
   line-height: 1.5;
   color: var(--muted-3);

@@ -149,14 +149,19 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
         )}
       </div>
 
-      <div className={styles.main}>
+      <div className={`${styles.main}${shown.length === 0 ? ` ${styles.mainEmpty}` : ''}`}>
         {/* Заголовка на экране нет: раздел и так назван в шапке курса. Для скринридера
             и структуры документа он остаётся, скрытый визуально. */}
         <h1 className={styles.srOnly}>Избранное</h1>
 
         {shown.length === 0 ? (
           <div className={styles.empty}>
-            <p className={styles.emptyTitle}>Пока пусто</p>
+            <span className={styles.emptyStar} aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 3.4l2.65 5.37 5.93.86-4.29 4.18 1.01 5.9L12 17.02l-5.3 2.79 1.01-5.9L3.42 9.63l5.93-.86z" />
+              </svg>
+            </span>
+            <p className={styles.emptyTitle}>Нет избранных задач</p>
             <p className={styles.emptyText}>
               Отмечай задачи звёздочкой внутри граней номера, и они соберутся здесь, в одном месте.
             </p>

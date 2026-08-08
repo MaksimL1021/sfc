@@ -252,7 +252,8 @@
   min-height: 90px;
   padding: 16px 20px 16px 24px;
   background: transparent;
-  border: 1.5px dashed var(--border-input);
+  /* пунктир зелёный — в тон акцент-полосе `.bar` на карточках-работах */
+  border: 1.5px dashed var(--green);
   border-radius: 13px;
 }
 .newEmptyText {
