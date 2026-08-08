@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import { NumberScreen } from '@/components/learn/numbers/NumberScreen';
+import { courseHasNumber } from '@/lib/course-profile';
 import { FACES, getCard, type Face } from '@/lib/numbers-data';
 
 export function generateMetadata({ params }: { params: { num: string } }) {
@@ -16,7 +17,9 @@ export default function NumberPage({
   searchParams: { face?: string; block?: string; task?: string };
 }) {
   const card = getCard(params.num);
-  if (!card) notFound();
+  // Номер должен и существовать, и входить в этот курс: у второй части в сетке только
+  // 24–27, по прямой ссылке остальные тоже не открываются.
+  if (!card || !courseHasNumber(params.courseId, card.id)) notFound();
   // Диплинк из «Избранного»: ?face=&block= открывают конкретную грань + блок,
   // ?task= (1-based) — ту самую задачу, а не первую в работе.
   const face = FACES.some((f) => f.id === searchParams.face)

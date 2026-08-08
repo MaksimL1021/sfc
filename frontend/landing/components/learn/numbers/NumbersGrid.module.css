@@ -2,12 +2,45 @@
   padding: clamp(28px, 4vw, 64px) 0 clamp(60px, 8vw, 120px);
 }
 
-/* 4 карточки в ряд с небольшим зазором. Углы острые (без border-radius) — простой
-   прямоугольник с собственной 1px обводкой. */
+/* До 4 карточек в ряд с небольшим зазором. Число колонок держит переменная --cols:
+   так курс с коротким набором номеров (см. .pageFew) может занять ряд целиком, а
+   адаптив ниже переопределяет её на своих ширинах. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: 12px;
+}
+
+/* Короткий набор номеров (вторая часть: 24–27) — квадрат 2 на 2 по центру экрана.
+   Четыре объекта естественно складываются в квадрат: композиция закрыта со всех
+   сторон, в отличие от ряда, который на пустом экране читается обрезком годового
+   курса. Блок ограничен по ширине, поэтому карточка становится крупнее по-настоящему
+   (номер и рисунок), а не просто выше. */
+.pageFew {
+  min-height: calc(100dvh - 75px);
+  padding-block: clamp(20px, 3vh, 44px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.pageFew .grid {
+  max-width: clamp(560px, 60vw, 880px);
+  margin-inline: auto;
+  gap: 14px;
+}
+.pageFew .cell {
+  min-height: clamp(214px, 26vh, 290px);
+  padding: clamp(20px, 1.7vw, 28px);
+}
+.pageFew .num {
+  height: clamp(50px, 4.8vw, 72px);
+}
+.pageFew .numInner {
+  font-size: clamp(42px, 4.1vw, 64px);
+}
+.pageFew .art {
+  width: 76px;
+  height: 76px;
 }
 
 .cell {
@@ -144,14 +177,46 @@
   text-align: right;
 }
 
-/* Резиновая раскладка: 4 → 3 → 2 колонки. */
+/* Резиновая раскладка: 4 → 3 → 2 колонки. Правило стоит НА самом гриде, поэтому
+   перебивает --cols, унаследованную от .page (inline-переменная короткого набора). */
 @media (max-width: 900px) {
   .grid {
-    grid-template-columns: repeat(3, 1fr);
+    --cols: 3;
+  }
+  /* Квадрат остаётся квадратом, но по высоте экран уже не держим: на планшете и
+     телефоне страница просто прокручивается, а карточки возвращаются к базовому
+     размеру (крупный номер в узкую колонку не влезает). */
+  .pageFew {
+    min-height: 0;
+    display: block;
+    padding-block: clamp(28px, 4vw, 64px);
+  }
+  .pageFew .grid {
+    --cols: 2;
+    max-width: none;
+    gap: 12px;
+  }
+  .pageFew .cell {
+    min-height: clamp(244px, 19vw, 288px);
+    padding: clamp(18px, 1.5vw, 24px);
+  }
+  .pageFew .num {
+    height: clamp(46px, 4.4vw, 64px);
+  }
+  .pageFew .numInner {
+    font-size: clamp(38px, 3.9vw, 58px);
+  }
+  .pageFew .art {
+    width: 66px;
+    height: 66px;
   }
 }
 @media (max-width: 560px) {
   .grid {
-    grid-template-columns: repeat(2, 1fr);
+    --cols: 2;
+  }
+  /* Четыре карточки на телефоне читаются лучше в одну колонку, чем парами. */
+  .pageFew .grid {
+    --cols: 1;
   }
 }

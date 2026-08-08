@@ -3,6 +3,7 @@
 import { type ReactNode } from 'react';
 import Link from 'next/link';
 
+import { courseHasNumber } from '@/lib/course-profile';
 import { CARDS, cardFaceStats, progressPct } from '@/lib/numbers-data';
 import { useWorksDone } from '@/lib/works-done';
 
@@ -45,12 +46,24 @@ function renderNumber(label: string): ReactNode {
 
 export function NumbersGrid({ courseId }: { courseId: string }) {
   const { has, ready } = useWorksDone(courseId);
+  // Курс ведёт не обязательно по всему кодификатору: вторая часть это только 24–27
+  // (см. lib/course-profile). Порядок остаётся общим, по возрастанию номера.
+  const cards = CARDS.filter((card) => courseHasNumber(courseId, card.id));
+  // Короткий набор (до четырёх номеров) выкладываем квадратом 2 на 2 по центру экрана
+  // (.pageFew), а не рядом во всю ширину: ряд из четырёх карточек на пустом экране
+  // читается обрезком годовой сетки.
+  const few = cards.length > 0 && cards.length <= 4;
 
   return (
-    <div className={styles.page}>
+    <div
+      className={`${styles.page}${few ? ` ${styles.pageFew}` : ''}`}
+      style={
+        few ? ({ '--cols': String(Math.min(2, cards.length)) } as React.CSSProperties) : undefined
+      }
+    >
       <div className="container">
         <nav className={styles.grid} aria-label="Сетка номеров" aria-busy={!ready}>
-          {CARDS.map((card) => (
+          {cards.map((card) => (
             <Link
               key={card.id}
               href={`/learn/${courseId}/numbers/${card.id}`}

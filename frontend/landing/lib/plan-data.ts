@@ -16,6 +16,7 @@
  * на №9), поэтому одной шкалой их описать нельзя.
  */
 
+import { courseProfile, type CourseProfile } from './course-profile';
 import { PYTHON_COURSE } from './python-course';
 
 export type Score = '65' | '75' | '85' | '95';
@@ -57,8 +58,10 @@ export function scoreCaption(score: MarkScore): string {
  * номеров с одной работой); `py` — сколько Python-подблоков вплетено под этим
  * номером (см. `PY_SUBBLOCKS` ниже; 0 у номеров без Python-контента). */
 export type RouteBlock = { id: string; kr: number; dz: number; py: number; themes: string[] };
-/** Отрезок маршрута до очередного рубежа: блоки и балл, которым отрезок закрывается. */
-export type RouteTier = { score: MarkScore; blocks: RouteBlock[] };
+/** Отрезок маршрута до очередного рубежа: блоки и балл, которым отрезок закрывается.
+ * `score: null` — отрезок без рубежа (маршрут курса, который шкалой баллов не режется,
+ * см. `PlanProfile.targetScore`). */
+export type RouteTier = { score: MarkScore | null; blocks: RouteBlock[] };
 
 /** Названия тем работ у номеров с несколькими КР/ДЗ (плейсхолдеры, общие для КР и
  * ДЗ по индексу). Номера с одной работой имён не имеют — подпись «Классная/Домашняя
@@ -194,24 +197,66 @@ const SCORE_THROUGH: Record<Score, string> = {
   '95': '26',
 };
 
-/** Индекс блока в маршруте (-1, если такого нет). */
-function orderIndex(blockId: string): number {
-  return ORDER.findIndex((x) => x.id === blockId);
+/* ─────────────────────────── Профиль «Плана» курса ─────────────────────────── */
+/**
+ * Маршрут выше описан для флагмана («под ключ»): весь год, все номера, Python
+ * вплетён по ходу. Остальные курсы идут по тому же контенту, но своим отрезком его,
+ * поэтому «План» строится не из глобального `ORDER`, а из состава курса
+ * (`courseProfile`): маршрут это те же блоки, отфильтрованные под курс.
+ */
+
+/** «План» курса: маршрут + флаги состава (см. `CourseProfile`). Порядок прохождения
+ * всегда берётся из общего `ORDER` (он выстроен по сложности автором), а не по
+ * возрастанию номера. */
+export type PlanProfile = CourseProfile & { blocks: RouteBlock[] };
+
+export function planProfile(courseId: string): PlanProfile {
+  const profile = courseProfile(courseId);
+  const numbers = profile.numbers;
+  if (numbers === null) return { ...profile, blocks: ORDER };
+  return {
+    ...profile,
+    // py: 0 у курса без Python — таких шагов в маршруте нет, значит и в объём они
+    // не идут.
+    blocks: ORDER.filter((x) => numbers.includes(x.id)).map((x) =>
+      profile.python ? x : { ...x, py: 0 },
+    ),
+  };
 }
 
-/** Маршрут, нарезанный рубежами: каждый отрезок заканчивается своей меткой. */
-export const ROUTE: RouteTier[] = MARKS.map((m, i) => {
-  const from = i === 0 ? 0 : orderIndex(MARKS[i - 1].after) + 1;
-  return { score: m.score, blocks: ORDER.slice(from, orderIndex(m.after) + 1) };
-});
-
-export function routeTiers(): RouteTier[] {
-  return ROUTE;
+/** Индекс блока в маршруте курса (-1, если такого нет). */
+function blockIndex(blocks: RouteBlock[], blockId: string): number {
+  return blocks.findIndex((x) => x.id === blockId);
 }
 
-/** Все блоки маршрута по порядку. */
-export function allBlocks(): RouteBlock[] {
-  return ORDER;
+/**
+ * Маршрут курса, нарезанный рубежами баллов: каждый отрезок заканчивается своей
+ * меткой. Рубеж, чей замыкающий номер в маршрут курса не попал, пропускается — иначе
+ * урезанный маршрут получил бы пустые отрезки с подписями. Курс без шкалы баллов
+ * (`targetScore: false`) идёт одним отрезком без подписи.
+ */
+export function routeTiers(profile: PlanProfile): RouteTier[] {
+  if (!profile.targetScore) {
+    return profile.blocks.length > 0 ? [{ score: null, blocks: profile.blocks }] : [];
+  }
+  const tiers: RouteTier[] = [];
+  let from = 0;
+  for (const mark of MARKS) {
+    const to = blockIndex(profile.blocks, mark.after);
+    if (to < from) continue;
+    tiers.push({ score: mark.score, blocks: profile.blocks.slice(from, to + 1) });
+    from = to + 1;
+  }
+  // Хвост после последнего рубежа (у флагмана его нет: маршрут кончается на «100»).
+  if (from < profile.blocks.length) {
+    tiers.push({ score: null, blocks: profile.blocks.slice(from) });
+  }
+  return tiers;
+}
+
+/** Все блоки маршрута курса по порядку. */
+export function allBlocks(profile: PlanProfile): RouteBlock[] {
+  return profile.blocks;
 }
 
 /** Названия тем КР/ДЗ номера — те же, что в маршруте (для страницы номера). */
@@ -219,20 +264,24 @@ export function blockThemes(id: string): string[] {
   return THEMES[id] ?? [];
 }
 
-/** Сколько пар КР/ДЗ у номера — как в маршруте (для страницы номера). */
+/** Сколько пар КР/ДЗ у номера — как в маршруте (для страницы номера). Контент номера
+ * от курса не зависит, поэтому считаем по общему `ORDER`. */
 export function blockPairs(id: string): number {
-  return allBlocks().find((x) => x.id === id)?.kr ?? 1;
+  return ORDER.find((x) => x.id === id)?.kr ?? 1;
 }
 
-/** Блоки маршрута на целевой балл: всё до замыкающего блока этой цели включительно. */
-function blocksUpTo(score: Score): RouteBlock[] {
-  return ORDER.slice(0, orderIndex(SCORE_THROUGH[score]) + 1);
+/** Блоки маршрута на целевой балл: всё до замыкающего блока этой цели включительно.
+ * Курс без шкалы баллов рекомендует свой маршрут целиком. */
+function blocksUpTo(profile: PlanProfile, score: Score): RouteBlock[] {
+  if (!profile.targetScore) return profile.blocks;
+  const through = blockIndex(profile.blocks, SCORE_THROUGH[score]);
+  return through < 0 ? profile.blocks : profile.blocks.slice(0, through + 1);
 }
 
 /** Накопительное число блоков до рубежа включительно (для подсветки «достигнуто»). */
-export function tierCount(score: MarkScore): number {
+export function tierCount(profile: PlanProfile, score: MarkScore): number {
   const mark = MARKS.find((m) => m.score === score);
-  return mark ? orderIndex(mark.after) + 1 : 0;
+  return mark ? blockIndex(profile.blocks, mark.after) + 1 : 0;
 }
 
 /** Отмечаемая единица внутри блока: конкретная КР или ДЗ, id вида «17:kr:0». */
@@ -304,12 +353,17 @@ export function blockChecked(
 
 export type PlanTotals = { num: number; kr: number; dz: number; py: number };
 
-/** Рекомендованный объём на целевой балл: блоки, КР и ДЗ всех тиров до него. */
-export function routeTotals(score: Score): PlanTotals {
-  return blocksUpTo(score).reduce<PlanTotals>(
+/** Объём набора блоков: сами номера и все их работы. */
+function sumTotals(blocks: RouteBlock[]): PlanTotals {
+  return blocks.reduce<PlanTotals>(
     (acc, x) => ({ num: acc.num + 1, kr: acc.kr + x.kr, dz: acc.dz + x.dz, py: acc.py + x.py }),
     { num: 0, kr: 0, dz: 0, py: 0 },
   );
+}
+
+/** Рекомендованный объём на целевой балл: блоки, КР и ДЗ всех тиров до него. */
+export function routeTotals(profile: PlanProfile, score: Score): PlanTotals {
+  return sumTotals(blocksUpTo(profile, score));
 }
 
 /** «У тебя» по произвольному набору блоков: отмеченные КР, ДЗ и Python (каждая
@@ -327,16 +381,27 @@ function sumDone(blocks: RouteBlock[], done: Set<string>, pyDone: Set<string>): 
   return acc;
 }
 
-/** «У тебя» в рамках маршрута на целевой балл (для построчного сравнения с планом). */
-export function doneTotals(score: Score, done: Set<string>, pyDone: Set<string>): PlanTotals {
-  return sumDone(blocksUpTo(score), done, pyDone);
-}
-
 /** «У тебя» ПО ВСЕМУ курсу: засчитываются все выполненные КР/ДЗ (и Python
  * пройденных номеров), даже вне маршрута на текущий балл. На этом строится
- * готовность — поэтому она может дать больше 100% (сделал больше плана). */
-export function doneTotalsAll(done: Set<string>, pyDone: Set<string>): PlanTotals {
-  return sumDone(allBlocks(), done, pyDone);
+ * готовность — поэтому она может дать больше 100% (сделал больше плана). Считается
+ * по маршруту ЭТОГО курса: работа над номерами, которых в курсе нет, его готовность
+ * не двигает. */
+export function doneTotalsAll(
+  profile: PlanProfile,
+  done: Set<string>,
+  pyDone: Set<string>,
+): PlanTotals {
+  return sumDone(profile.blocks, done, pyDone);
+}
+
+/**
+ * База линейки объёма: самый длинный ряд на полном маршруте курса. Ширина засечки
+ * считается от неё, а не от максимума текущего балла, поэтому при переключении балла
+ * засечки не меняют размер, меняется только их количество.
+ */
+export function rulerBase(profile: PlanProfile): number {
+  const t = sumTotals(profile.blocks);
+  return Math.max(t.num, t.kr, t.dz, t.py);
 }
 
 /** Предварительная дата ЕГЭ (информатика), к которой считает обратный отсчёт хиро. */

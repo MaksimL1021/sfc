@@ -2,27 +2,24 @@
 
 import { useEffect, useState } from 'react';
 
-import { DEFAULT_SCORE, doneTotalsAll, routeTotals, SCORES, type Score } from '@/lib/plan-data';
+import {
+  DEFAULT_SCORE,
+  doneTotalsAll,
+  planProfile,
+  routeTotals,
+  rulerBase,
+  SCORES,
+  type Score,
+} from '@/lib/plan-data';
 import { usePlanDone } from '@/lib/plan-done';
 import { usePythonProgress } from '@/lib/use-python-progress';
 
 import { InfoTip } from '@/components/course/InfoTip';
 
+import { NumbersReadiness } from './NumbersReadiness';
 import { ReadinessGauge } from './PlanArt';
 import styles from './PlanScreen.module.css';
 import { RouteVariants } from './route/RouteVariants';
-
-/**
- * Ширина одной засечки линейки считается от ЭТОГО числа, а не от максимума
- * текущего балла. Это самый большой ряд на самом полном маршруте (КР на 95+).
- * Благодаря фиксированной базе при переключении балла засечки остаются одного
- * размера, меняется только их количество (на низких баллах ряд короче).
- */
-const RULER_MAX = (() => {
-  const top = SCORES[SCORES.length - 1].value;
-  const t = routeTotals(top);
-  return Math.max(t.num, t.kr, t.dz, t.py);
-})();
 
 /**
  * Course-interior «План» — стартовый экран флагманского курса. Хиро открытой
@@ -35,8 +32,15 @@ const RULER_MAX = (() => {
  * (галочки маршрута ниже хиро — namespace `plan` в сервисе progress, через
  * usePlanDone/useCourseProgress). Готовность и линейка считаются из них живьём.
  * Мок-данные в lib/plan-data.
+ *
+ * Состав экрана зависит от курса (`planProfile`): курс по второй части идёт только по
+ * своим номерам, без Python и без шкалы баллов, поэтому у него нет ни оси «Выбери свой
+ * балл», ни строки «Python» в объёме. Там же вместо общей готовности и линейки объёма
+ * стоят кольца по номерам (`NumbersReadiness`): на четырёх номерах каждый показать
+ * честнее, чем одну усреднённую цифру.
  */
 export function PlanScreen({ courseId }: { courseId: string }) {
+  const profile = planProfile(courseId);
   const scoreKey = `sfc:plan:${courseId}:score`;
 
   // Первый рендер (и SSR) на дефолтах, чтобы не разошлась гидрация; сохранённые
@@ -73,8 +77,8 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   // rec — рекомендованный объём маршрута на выбранный балл (знаменатель).
   // you — ВСЁ выполненное по курсу, включая работы вне текущего плана (числитель),
   // поэтому готовность считается по всем КР/ДЗ/Python и может превысить 100%.
-  const rec = routeTotals(score);
-  const you = doneTotalsAll(done, pyDone);
+  const rec = routeTotals(profile, score);
+  const you = doneTotalsAll(profile, done, pyDone);
 
   const recTotal = rec.kr + rec.dz + rec.py;
   const youTotal = you.kr + you.dz + you.py;
@@ -82,6 +86,7 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   // как «2%», а не пропадать до «1%» из-за банковского округления вниз.
   const pct = recTotal > 0 ? Math.ceil((youTotal / recTotal) * 100) : 0;
 
+  // Строка «Python» — только у курсов, где курс «Python с нуля» вплетён в маршрут.
   const figures: { label: string; you: number; rec: number; hint?: string }[] = [
     {
       label: 'Номера',
@@ -91,57 +96,70 @@ export function PlanScreen({ courseId }: { courseId: string }) {
     },
     { label: 'КР', you: you.kr, rec: rec.kr },
     { label: 'ДЗ', you: you.dz, rec: rec.dz },
-    { label: 'Python', you: you.py, rec: rec.py },
+    ...(profile.python ? [{ label: 'Python', you: you.py, rec: rec.py }] : []),
   ];
 
-  // Ширина засечки одна на все строки. База фиксирована (RULER_MAX), но если
-  // работы сделано больше плана — расширяем ось, чтобы бонусные засечки поместились.
-  const rulerMax = Math.max(RULER_MAX, ...figures.map((f) => Math.max(f.you, f.rec)));
+  // Ширина засечки одна на все строки. База фиксирована (самый длинный ряд полного
+  // маршрута курса), но если работы сделано больше плана — расширяем ось, чтобы
+  // бонусные засечки поместились.
+  const rulerMax = Math.max(rulerBase(profile), ...figures.map((f) => Math.max(f.you, f.rec)));
 
   return (
     <div className={styles.page}>
       {/* ───────── Хиро ───────── */}
       <section className={styles.hero} aria-label="План курса">
         <div className={`container ${styles.heroInner}`}>
-          {/* Целевой балл — тумблер-ось во всю ширину */}
-          <div>
-            <span className={styles.lbl}>Выбери свой балл</span>
-            <ScoreAxis value={score} onPick={pickScore} />
-          </div>
+          {/* Целевой балл — тумблер-ось во всю ширину. Его нет там, где маршрут не
+              режется под балл (курс по второй части идёт целиком). */}
+          {profile.targetScore ? (
+            <div>
+              <span className={styles.lbl}>Выбери свой балл</span>
+              <ScoreAxis value={score} onPick={pickScore} />
+            </div>
+          ) : null}
 
-          {/* Снизу: слева кольцо готовности, справа линейка объёма */}
-          <div className={styles.readRow}>
-            <div className={styles.readReady}>
-              <span className={styles.lbl}>Готовность</span>
-              <div className={styles.ring}>
-                <div className={styles.ringArt}>
-                  <ReadinessGauge pct={pct} />
+          {/* Короткий курс (вторая часть): вместо общей готовности и линейки объёма
+              кольцо на каждый номер, обводка = доля пройденных работ этого номера. */}
+          {profile.numbers !== null ? (
+            <div>
+              <span className={styles.lbl}>Готовность по номерам</span>
+              <NumbersReadiness blocks={profile.blocks} done={done} pyDone={pyDone} ready={ready} />
+            </div>
+          ) : (
+            /* Снизу: слева кольцо готовности, справа линейка объёма */
+            <div className={styles.readRow}>
+              <div className={styles.readReady}>
+                <span className={styles.lbl}>Готовность</span>
+                <div className={styles.ring}>
+                  <div className={styles.ringArt}>
+                    <ReadinessGauge pct={pct} />
+                  </div>
+                  <div className={styles.ringCenter} aria-live="polite">
+                    <span className={styles.ringNum}>
+                      {pct}
+                      <span className={styles.ringPc}>%</span>
+                    </span>
+                  </div>
                 </div>
-                <div className={styles.ringCenter} aria-live="polite">
-                  <span className={styles.ringNum}>
-                    {pct}
-                    <span className={styles.ringPc}>%</span>
-                  </span>
+              </div>
+
+              <div className={styles.readVol}>
+                <span className={styles.lbl}>Объём маршрута</span>
+                <div className={styles.ruler} aria-live="polite" aria-busy={!ready}>
+                  {figures.map((f) => (
+                    <Metric
+                      key={f.label}
+                      label={f.label}
+                      you={f.you}
+                      rec={f.rec}
+                      max={rulerMax}
+                      hint={f.hint}
+                    />
+                  ))}
                 </div>
               </div>
             </div>
-
-            <div className={styles.readVol}>
-              <span className={styles.lbl}>Объём маршрута</span>
-              <div className={styles.ruler} aria-live="polite" aria-busy={!ready}>
-                {figures.map((f) => (
-                  <Metric
-                    key={f.label}
-                    label={f.label}
-                    you={f.you}
-                    rec={f.rec}
-                    max={rulerMax}
-                    hint={f.hint}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 

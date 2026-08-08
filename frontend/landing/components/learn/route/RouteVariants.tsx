@@ -10,6 +10,7 @@ import {
   allBlocks,
   isBlockDone,
   itemId,
+  planProfile,
   pySubblocks,
   pyCourseId,
   type RouteBlock,
@@ -63,8 +64,10 @@ const TIER_COLOR: Record<string, string> = {
 };
 
 export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
-  const tiers = routeTiers();
-  const doneCount = allBlocks().reduce((a, x) => a + (isBlockDone(x, done) ? 1 : 0), 0);
+  // Маршрут своего курса: состав номеров, Python и шкала баллов у курсов разные.
+  const profile = planProfile(courseId);
+  const tiers = routeTiers(profile);
+  const doneCount = allBlocks(profile).reduce((a, x) => a + (isBlockDone(x, done) ? 1 : 0), 0);
   // Python-шаги маршрута читают/пишут namespace `python` напрямую (тот же контекст,
   // без лишнего запроса) — общая галочка со страницей «Python», а не свой неймспейс.
   const { done: pyDone, toggle: pyToggle } = usePythonProgress(courseId);
@@ -112,29 +115,31 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
           aria-hidden="true"
         />
       ) : null}
-      {/* Вводные блоки в начале маршрута: полноценные шаги (номер + галочка) со
-          своей страницей. Заголовки берём из info-blocks, а не пишем здесь. */}
-      <InfoCard
-        seq={(seq += 1)}
-        courseId={courseId}
-        block={infoBlockBySlug('welcome')}
-        done={done}
-        onToggle={onToggle}
-      />
-      <InfoCard
-        seq={(seq += 1)}
-        courseId={courseId}
-        block={infoBlockBySlug('software')}
-        done={done}
-        onToggle={onToggle}
-      />
+      {/* Вводные блоки в начале маршрута: полноценные шаги (номер + галочка) со своей
+          страницей. Заголовки берём из info-blocks, а не пишем здесь. Набор зависит от
+          курса (см. CourseProfile.intro): у второй части это только «Ознакомление с
+          платформой», без установки ПО. */}
+      {profile.intro.map((slug) => (
+        <InfoCard
+          key={slug}
+          seq={(seq += 1)}
+          courseId={courseId}
+          block={infoBlockBySlug(slug)}
+          done={done}
+          onToggle={onToggle}
+        />
+      ))}
       {tiers.map((t) => {
-        const reached = doneCount >= tierCount(t.score);
+        const reached = t.score !== null && doneCount >= tierCount(profile, t.score);
         return (
           <div
-            key={t.score}
+            key={t.score ?? 'route'}
             className={styles.tier}
-            style={{ '--tier-color': TIER_COLOR[t.score] } as React.CSSProperties}
+            style={
+              t.score === null
+                ? undefined
+                : ({ '--tier-color': TIER_COLOR[t.score] } as React.CSSProperties)
+            }
           >
             {t.blocks.map((block) => {
               seq += 1;
@@ -142,7 +147,7 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
               // Python-подблоки этого номера — отдельные шаги маршрута сразу ПОСЛЕ него
               // (свой кружок на общей линии, как «Ознакомление»/«Установка ПО»), а не
               // строки внутри карточки. Каждый занимает свой порядковый номер.
-              const pySteps = pySubblocks(block.id).map((name, i) => {
+              const pySteps = (profile.python ? pySubblocks(block.id) : []).map((name, i) => {
                 seq += 1;
                 return { seq, name, id: pyCourseId(block.id, i) };
               });
@@ -170,15 +175,18 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
             })}
             {/* Метка балла идёт ПОСЛЕ блоков тира: рубеж «выполнив эти номера, ты
                 набрал столько баллов». В начале маршрута метки нет, весь маршрут
-                заканчивается рубежом «Набрано 100 баллов». */}
-            <div className={`${styles.tierHead}${reached ? ` ${styles.tierHeadOn}` : ''}`}>
-              <span className={styles.hair} aria-hidden="true" />
-              <span className={styles.tierText}>
-                {scoreCaption(t.score)}
-                {reached ? <span className="sr-only"> (достигнуто)</span> : null}
-              </span>
-              <span className={styles.hair} aria-hidden="true" />
-            </div>
+                заканчивается рубежом «Набрано 100 баллов». У курса без шкалы баллов
+                (вторая часть) рубежей нет вовсе. */}
+            {t.score !== null ? (
+              <div className={`${styles.tierHead}${reached ? ` ${styles.tierHeadOn}` : ''}`}>
+                <span className={styles.hair} aria-hidden="true" />
+                <span className={styles.tierText}>
+                  {scoreCaption(t.score)}
+                  {reached ? <span className="sr-only"> (достигнуто)</span> : null}
+                </span>
+                <span className={styles.hair} aria-hidden="true" />
+              </div>
+            ) : null}
           </div>
         );
       })}
