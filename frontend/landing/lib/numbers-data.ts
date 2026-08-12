@@ -3,8 +3,8 @@
  * task/video/timecode structure is a placeholder until the course service exposes
  * real tasks (task BODIES are intentionally stubs — spec keeps «тело задачи»
  * undetailed). DONE-tracking is not mock: `cardFaceStats` takes a real predicate
- * (`useWorksDone`, namespace `works`) and every block here has a stable id used as
- * that predicate's key. Spec: Confluence «Под ключ · Раздел „Номера"», «Сетка
+ * (`useNumberWorkDone`) and every block here has a stable id used as that
+ * predicate's key. Spec: Confluence «Под ключ · Раздел „Номера"», «Сетка
  * номеров» и грани КР / ДЗ / Повторение / NEW.
  *
  * Model choices (spec «Открытые вопросы» — placeholders):
@@ -347,10 +347,13 @@ export type CardFaceStat = { key: Face; short: string; solved: number; total: nu
 /**
  * Статистика по граням для карточки сетки «Номера»: по каждой грани сколько работ
  * (блоков КР1, КР2… — у NEW связки) отмечено «пройдено» из всех. Считается по
- * реальным отметкам ученика (`isDone`, обычно `useWorksDone(courseId).has`,
- * namespace `works`), та же отметка, что и на странице номера — не mock.
+ * реальным отметкам ученика (`isDone`, обычно `useNumberWorkDone(courseId).isDone`
+ * с зажатым `cardId`), та же отметка, что и на странице номера — не mock.
  */
-export function cardFaceStats(cardId: string, isDone: (workId: string) => boolean): CardFaceStat[] {
+export function cardFaceStats(
+  cardId: string,
+  isDone: (face: Face, blockId: string, index: number) => boolean,
+): CardFaceStat[] {
   const content = numberContent(cardId);
   if (!content) return [];
   return GRID_FACE_ORDER.map((f) => {
@@ -358,7 +361,7 @@ export function cardFaceStats(cardId: string, isDone: (workId: string) => boolea
     return {
       key: f,
       short: GRID_FACE_SHORT[f],
-      solved: works.filter((w) => isDone(workProgressId(cardId, w.id))).length,
+      solved: works.filter((w, i) => isDone(f, w.id, i)).length,
       total: works.length,
     };
   });

@@ -7,12 +7,11 @@ import {
   buildTopicTable,
   cardFiles,
   numberContent,
-  workProgressId,
   type Block,
   type Face,
   type NumberFile,
 } from '@/lib/numbers-data';
-import { useWorksDone } from '@/lib/works-done';
+import { useNumberWorkDone } from '@/lib/use-number-work-done';
 
 import { CodeBlock } from './CodeBlock';
 import { RAZBOR_TASKS, TaskCondition } from './razborContent';
@@ -26,6 +25,9 @@ type Ctx = {
   files: NumberFile[];
   face: Face;
   faceLabel: string;
+  /** Индекс работы в рамках грани (0-based) — для КР/ДЗ это тот же индекс, что и
+   *  в шаге маршрута «Плана» (`itemId`). */
+  index: number;
 };
 type FavApi = { has: (id: string) => boolean; toggle: (fav: FavoriteTask) => void };
 
@@ -101,8 +103,10 @@ const FACE_META: Record<Face, { icon: ReactNode }> = {
  * и 4 колонки-грани (Классная работа · Домашнее задание · NEW · Повторение), в каждой
  * карточки-работы (КР1, ДЗ1…) с акцент-полосой цвета грани. Клик по карточке открывает
  * разбор (видео + таймкоды + карусель). Галочка на любой карточке — реальная отметка
- * «пройдено» (`useWorksDone`, namespace `works`); та же отметка считается в статистику
- * граней на сетке «Номера» (`cardFaceStats`).
+ * «пройдено» (`useNumberWorkDone`): у КР/ДЗ это та же запись, что и у шага маршрута
+ * в «Плане» (namespace `plan`) — отметка тут и там одна и та же; у Повторения/NEW,
+ * которых в маршруте нет, свой namespace `works`. Та же отметка считается в
+ * статистику граней на сетке «Номера» (`cardFaceStats`).
  * `initialFace`/`initialBlock` (диплинк из «Избранного») открывают работу сразу,
  * `initialTask` (1-based) — на нужной задаче.
  * Названия/темы работ из buildTopicTable; сами задачи (условия, ответы) — mock.
@@ -124,7 +128,7 @@ export function NumberScreen({
     initialFace && initialBlock ? { section: initialFace, id: initialBlock } : null,
   );
   const fav = useFavorites(courseId);
-  const done = useWorksDone(courseId);
+  const done = useNumberWorkDone(courseId);
 
   const table = buildTopicTable(cardId);
   const content = numberContent(cardId);
@@ -135,7 +139,8 @@ export function NumberScreen({
   // Разбор работы.
   if (open) {
     const blocks = open.section === 'new' ? content.bundles : content[open.section];
-    const block = blocks.find((b) => b.id === open.id);
+    const index = blocks.findIndex((b) => b.id === open.id);
+    const block = index < 0 ? undefined : blocks[index];
     if (block) {
       const ctx: Ctx = {
         cardId,
@@ -143,6 +148,7 @@ export function NumberScreen({
         files: cardFiles(cardId),
         face: open.section,
         faceLabel: FACE_LABEL[open.section],
+        index,
       };
       return (
         <BlockDetail
@@ -195,10 +201,10 @@ export function NumberScreen({
                         <p className={styles.empty}>Пока нет работ</p>
                       )
                     ) : (
-                      c.works.map((w) => {
+                      c.works.map((w, i) => {
                         // Любой блок можно отметить «пройдено» вручную. Отметка красит
                         // блок и полосу слева; всегда переключается.
-                        const checked = done.has(workProgressId(cardId, w.id));
+                        const checked = done.isDone(cardId, c.key, w.id, i);
                         return (
                           <div
                             key={w.id}
@@ -223,7 +229,7 @@ export function NumberScreen({
                               }
                               onClick={(e) => {
                                 e.stopPropagation();
-                                done.toggle(workProgressId(cardId, w.id));
+                                done.toggle(cardId, c.key, w.id, i);
                               }}
                             >
                               <svg
@@ -274,7 +280,7 @@ function BlockDetail({
   ctx: Ctx;
   block: Block;
   favApi: FavApi;
-  done: ReturnType<typeof useWorksDone>;
+  done: ReturnType<typeof useNumberWorkDone>;
   /** Задача, с которой открыть разбор (1-based). Диплинк из «Избранного». */
   initialTask?: number;
   onBack: () => void;
@@ -306,7 +312,7 @@ function BlockDetail({
     answer: task.answer,
     jump,
   };
-  const isDone = done.has(workProgressId(ctx.cardId, block.id));
+  const isDone = done.isDone(ctx.cardId, ctx.face, block.id, ctx.index);
   const doneLabel = WORK_DONE_LABEL[ctx.face];
   const select = (n: number) => {
     setI(n);
@@ -330,7 +336,7 @@ function BlockDetail({
         onSeek={setAt}
         doneLabel={doneLabel}
         isDone={isDone}
-        onToggleDone={() => done.toggle(workProgressId(ctx.cardId, block.id))}
+        onToggleDone={() => done.toggle(ctx.cardId, ctx.face, block.id, ctx.index)}
       />
       <Stepper count={count} index={i} onSelect={select} />
       <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
