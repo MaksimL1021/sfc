@@ -6,6 +6,7 @@ import {
   DEFAULT_SCORE,
   doneTotalsAll,
   planProfile,
+  readinessPct,
   routeTotals,
   rulerBase,
   SCORES,
@@ -74,17 +75,15 @@ export function PlanScreen({ courseId }: { courseId: string }) {
     }
   };
 
-  // rec — рекомендованный объём маршрута на выбранный балл (знаменатель).
-  // you — ВСЁ выполненное по курсу, включая работы вне текущего плана (числитель),
-  // поэтому готовность считается по всем КР/ДЗ/Python и может превысить 100%.
+  // rec — рекомендованный объём маршрута на выбранный балл (знаменатель по категориям).
+  // you — ВСЁ выполненное по курсу, включая работы вне текущего плана; доля каждой
+  // категории обрезается сотней, поэтому перевыполнение за 100% не уходит.
   const rec = routeTotals(profile, score);
   const you = doneTotalsAll(profile, done, pyDone);
 
-  const recTotal = rec.kr + rec.dz + rec.py;
-  const youTotal = you.kr + you.dz + you.py;
-  // Округляем вверх: даже минимальный прогресс (1 работа из 70) должен быть виден
-  // как «2%», а не пропадать до «1%» из-за банковского округления вниз.
-  const pct = recTotal > 0 ? Math.ceil((youTotal / recTotal) * 100) : 0;
+  // Готовность: четыре категории (Номера, КР, ДЗ, Python) весят поровну, доля каждой
+  // обрезана сотней и усреднена (см. readinessPct). Общий процент не превышает 100.
+  const pct = readinessPct(you, rec);
 
   // Строка «Python» — только у курсов, где курс «Python с нуля» вплетён в маршрут.
   const figures: { label: string; you: number; rec: number; hint?: string }[] = [
