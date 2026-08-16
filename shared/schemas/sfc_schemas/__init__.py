@@ -2,6 +2,14 @@
 
 from sfc_schemas.access import AccessGrantRequest, AccessGrantSchema
 from sfc_schemas.common import ErrorResponse, MessageResponse, ORMModel
+from sfc_schemas.content import (
+    Face,
+    FaceBlocks,
+    NumberDetail,
+    NumberSkeleton,
+    NumberSummary,
+    TaskOut,
+)
 from sfc_schemas.course import CourseSchema, CourseStatus
 from sfc_schemas.notification import PasswordResetNotification, VerifyEmailNotification
 from sfc_schemas.payment import PaymentCreate, PaymentKind, PaymentSchema, PaymentStatus
@@ -28,8 +36,13 @@ __all__ = [
     "CourseStatus",
     "EmailChangeRequest",
     "ErrorResponse",
+    "Face",
+    "FaceBlocks",
     "ForgotPasswordRequest",
     "MessageResponse",
+    "NumberDetail",
+    "NumberSkeleton",
+    "NumberSummary",
     "ORMModel",
     "PasswordResetNotification",
     "PaymentCreate",
@@ -41,6 +54,7 @@ __all__ = [
     "ProgressState",
     "ResendVerificationRequest",
     "ResetPasswordRequest",
+    "TaskOut",
     "TokenPair",
     "TokenPayload",
     "UserCreate",
