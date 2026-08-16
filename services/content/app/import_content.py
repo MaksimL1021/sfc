@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 from app.db.session import get_sessionmaker
+from app.faces import canonical_face
 from app.models.task import ContentTask
 from app.repositories.task import ContentTaskRepository
 
@@ -27,12 +28,14 @@ def read_tasks(manifest: Path) -> list[ContentTask]:
         record = json.loads(line)
         if record.get("kind") not in IMAGE_KINDS or not record.get("key"):
             continue
+        face = canonical_face(record["gran_slug"])
         tasks.append(
             ContentTask(
                 id=record["key"],
                 number=record["number"],
                 gran_slug=record["gran_slug"],
                 subnumber=record["subnumber"],
+                face=face.value if face else None,
             )
         )
     return tasks
