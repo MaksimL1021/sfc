@@ -48,6 +48,25 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  # S3-compatible object storage for course content (task images, attachments,
+  # later HLS video). Dev only: in production these buckets live in a real cloud
+  # S3/MinIO and code targets them by swapping the S3_* creds in .env, nothing else.
+  #   API :9000   console http://localhost:9001 (login = S3_ACCESS_KEY / S3_SECRET_KEY)
+  minio:
+    image: minio/minio:latest
+    container_name: sfc-minio
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-sfcminio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-changeme-minio}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
 volumes:
   pgdata:
   redisdata:
+  miniodata:
