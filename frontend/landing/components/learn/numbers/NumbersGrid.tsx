@@ -4,8 +4,8 @@ import { type ReactNode } from 'react';
 import Link from 'next/link';
 
 import { courseHasNumber } from '@/lib/course-profile';
-import { CARDS, cardFaceStats, progressPct } from '@/lib/numbers-data';
-import { useNumberWorkDone } from '@/lib/use-number-work-done';
+import { CARDS, progressPct } from '@/lib/numbers-data';
+import { useNumberStats } from '@/lib/number-stats';
 
 import { NumberArt } from './NumberArt';
 import styles from './NumbersGrid.module.css';
@@ -18,10 +18,10 @@ import styles from './NumbersGrid.module.css';
  * по граням (КР/Повт/ДЗ/NEW строками: полоса заполнения + счётчик работ solved/total
  * справа). Карточка — только переход внутрь номера, контента сама не раскрывает.
  *
- * Статистика реальная: `useNumberWorkDone` — та же отметка, что и на странице
- * номера (КР/ДЗ через `plan`, Повт/NEW через `works`). Грань без работ (0/0, обычно
- * NEW) — не «пусто», а нечего проходить: полоса рисуется полностью закрашенной,
- * а не пустой.
+ * Статистика реальная: `useNumberStats` считает по скелету из сервиса `content`
+ * (реальные блоки) и отметкам «пройдено» (namespace `works`, id `<номер>:<слаг>`) —
+ * те же отметки, что ставит страница номера. Грань без работ (0/0, обычно NEW) — не
+ * «пусто», а нечего проходить: полоса рисуется полностью закрашенной, а не пустой.
  */
 
 /** № как маленький префикс + крупная цифра; для 19–21 ведущая «19» крупно, «–21» хвостом. */
@@ -46,7 +46,7 @@ function renderNumber(label: string): ReactNode {
 }
 
 export function NumbersGrid({ courseId }: { courseId: string }) {
-  const { isDone, ready } = useNumberWorkDone(courseId);
+  const { statsFor, ready } = useNumberStats(courseId);
   // Курс ведёт не обязательно по всему кодификатору: вторая часть это только 24–27
   // (см. lib/course-profile). Порядок остаётся общим, по возрастанию номера.
   const cards = CARDS.filter((card) => courseHasNumber(courseId, card.id));
@@ -81,9 +81,7 @@ export function NumbersGrid({ courseId }: { courseId: string }) {
               <span className={styles.topic}>{card.topic}</span>
 
               <div className={styles.stats}>
-                {cardFaceStats(card.id, (face, blockId, i) =>
-                  isDone(card.id, face, blockId, i),
-                ).map((f) => {
+                {statsFor(card.id).map((f) => {
                   // Грани без работ (обычно NEW, 0/0) нечего проходить — полоса
                   // рисуется полностью закрашенной, а не пустой «как будто не начато».
                   const pct = f.total === 0 ? 100 : progressPct(f.solved, f.total);

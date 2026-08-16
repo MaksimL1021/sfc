@@ -10,7 +10,17 @@ from app.core.exceptions import NotFoundError
 from app.core.storage import presigned_get_url
 from app.models.task import ContentTask
 from app.repositories.task import ContentTaskRepository
-from sfc_schemas.content import Face, NumberDetail, NumberSummary, TaskOut
+from sfc_schemas.content import (
+    Face,
+    FaceBlocks,
+    NumberDetail,
+    NumberSkeleton,
+    NumberSummary,
+    TaskOut,
+)
+
+# Порядок граней, в котором их показывают грид и «План».
+FACE_ORDER: tuple[Face, ...] = (Face.kr, Face.dz, Face.repeat, Face.new)
 
 
 def _number_sort_key(number: str) -> tuple[int, int]:
@@ -30,6 +40,21 @@ class ContentService:
         """Return every номер that has tasks, in ЕГЭ order."""
         counts = sorted(await self._repo.number_counts(), key=lambda c: _number_sort_key(c[0]))
         return [NumberSummary(id=number, task_count=count) for number, count in counts]
+
+    async def skeleton(self) -> list[NumberSkeleton]:
+        """Скелет всех номеров: грани → id блоков, без задач и картинок."""
+        by_number: dict[str, dict[Face, list[str]]] = {}
+        for number, face, gran in await self._repo.all_face_blocks():
+            by_number.setdefault(number, {}).setdefault(Face(face), []).append(gran)
+        skeletons: list[NumberSkeleton] = []
+        for number in sorted(by_number, key=_number_sort_key):
+            faces = [
+                FaceBlocks(face=face, blocks=sorted(by_number[number][face]))
+                for face in FACE_ORDER
+                if face in by_number[number]
+            ]
+            skeletons.append(NumberSkeleton(id=number, faces=faces))
+        return skeletons
 
     async def get_number(self, number: str) -> NumberDetail:
         """Return one номер with its tasks (signed image URLs). 404 if it has none."""

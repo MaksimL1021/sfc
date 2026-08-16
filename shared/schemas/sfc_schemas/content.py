@@ -50,3 +50,19 @@ class NumberDetail(BaseModel):
 
     id: str
     tasks: list[TaskOut]
+
+
+class FaceBlocks(BaseModel):
+    """Грань и id её блоков (слаги папок-граней) — без задач и картинок."""
+
+    face: Face
+    blocks: list[str]
+
+
+class NumberSkeleton(BaseModel):
+    """Лёгкий «скелет» номера: только грани и id блоков. Хватает, чтобы посчитать
+    готовность (сколько блоков отмечено «пройдено») на гриде и в «Плане», не таская
+    картинки и подписанные ссылки."""
+
+    id: str
+    faces: list[FaceBlocks]

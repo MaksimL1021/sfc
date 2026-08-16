@@ -21,6 +21,15 @@ class ContentTaskRepository:
         )
         return [(number, count) for number, count in result.all()]
 
+    async def all_face_blocks(self) -> Sequence[tuple[str, str, str]]:
+        """Все тройки (номер, грань, слаг-блок) с проставленной гранью — для скелета."""
+        result = await self._session.execute(
+            select(ContentTask.number, ContentTask.face, ContentTask.gran_slug)
+            .where(ContentTask.face.is_not(None))
+            .group_by(ContentTask.number, ContentTask.face, ContentTask.gran_slug)
+        )
+        return [(number, face, gran) for number, face, gran in result.all()]
+
     async def list_for_number(self, number: str) -> Sequence[ContentTask]:
         """Return a номер's tasks, ordered by грань then подномер."""
         result = await self._session.execute(

@@ -185,8 +185,9 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
       ROOT_PATH: /api
-      # Object storage lives on the compose network, not localhost.
-      S3_ENDPOINT: http://minio:9000
+      # S3_ENDPOINT берётся из .env (браузерный адрес, напр. http://localhost:9000):
+      # сервис только ПОДПИСЫВАЕТ ссылки (без коннекта), а открывает их браузер,
+      # поэтому хост в подписи должен быть доступен браузеру, не имя compose-сети.
     depends_on:
       postgres:
         condition: service_healthy

@@ -33,9 +33,24 @@ export interface NumberDetail {
   tasks: ContentTask[];
 }
 
+export interface FaceBlocks {
+  face: Face;
+  blocks: string[];
+}
+
+export interface NumberSkeleton {
+  id: string;
+  faces: FaceBlocks[];
+}
+
 /** Номера, у которых есть задачи (в порядке ЕГЭ). */
 export function getNumbers(token: string): Promise<NumberSummary[]> {
   return apiFetch<NumberSummary[]>('/content/numbers', { token });
+}
+
+/** Лёгкий скелет всех номеров (грани → id блоков) для подсчёта готовности. */
+export function getSkeleton(token: string): Promise<NumberSkeleton[]> {
+  return apiFetch<NumberSkeleton[]>('/content/skeleton', { token });
 }
 
 /** Номер с задачами и подписанными ссылками на картинки. */
