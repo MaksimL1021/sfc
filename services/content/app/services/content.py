@@ -46,4 +46,5 @@ class ContentService:
             gran_slug=task.gran_slug,
             face=Face(task.face) if task.face else None,
             image_url=presigned_get_url(task.id, self._settings),
+            answer=task.answer,
         )

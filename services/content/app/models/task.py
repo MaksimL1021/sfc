@@ -27,4 +27,7 @@ class ContentTask(Base):
     gran_slug: Mapped[str] = mapped_column(String(96))
     subnumber: Mapped[int] = mapped_column(Integer)
     face: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    # Ответ задачи (из имени файла выгрузки). NULL — пока не известен (№25/27 КР и т.п.).
+    # Это страница разбора: ответ показывается по кнопке, поэтому отдаётся клиенту.
+    answer: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

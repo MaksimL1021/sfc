@@ -26,7 +26,8 @@ class Face(StrEnum):
 
 class TaskOut(BaseModel):
     """Одна задача номера. `image_url` — подписанная ссылка на картинку задания
-    (коротко живёт). Ответа тут нет намеренно."""
+    (коротко живёт). `answer` показывается на странице разбора по кнопке (может быть
+    None, если ответ пока не известен)."""
 
     id: str
     number: str
@@ -34,6 +35,7 @@ class TaskOut(BaseModel):
     gran_slug: str
     face: Face | None = None
     image_url: str
+    answer: str | None = None
 
 
 class NumberSummary(BaseModel):

@@ -29,6 +29,7 @@ def read_tasks(manifest: Path) -> list[ContentTask]:
         if record.get("kind") not in IMAGE_KINDS or not record.get("key"):
             continue
         face = canonical_face(record["gran_slug"])
+        answer = record.get("answer")
         tasks.append(
             ContentTask(
                 id=record["key"],
@@ -36,6 +37,7 @@ def read_tasks(manifest: Path) -> list[ContentTask]:
                 gran_slug=record["gran_slug"],
                 subnumber=record["subnumber"],
                 face=face.value if face else None,
+                answer=answer if answer else None,
             )
         )
     return tasks
