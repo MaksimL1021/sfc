@@ -1,0 +1,49 @@
+"""Content service — the authority on a course's editorial material.
+
+Reads the task catalogue and hands out short-lived signed URLs for the images in
+object storage. Answers are never exposed here (input checking will be a separate
+server-side endpoint once answers are finalised).
+"""
+
+from app.core.config import Settings
+from app.core.exceptions import NotFoundError
+from app.core.storage import presigned_get_url
+from app.models.task import ContentTask
+from app.repositories.task import ContentTaskRepository
+from sfc_schemas.content import Face, NumberDetail, NumberSummary, TaskOut
+
+
+def _number_sort_key(number: str) -> tuple[int, int]:
+    """Numeric order for номера, with the combined «19-21» sitting after 19."""
+    head, _, tail = number.partition("-")
+    return (int(head), int(tail) if tail else 0)
+
+
+class ContentService:
+    """Business layer for reading course content."""
+
+    def __init__(self, repo: ContentTaskRepository, settings: Settings) -> None:
+        self._repo = repo
+        self._settings = settings
+
+    async def list_numbers(self) -> list[NumberSummary]:
+        """Return every номер that has tasks, in ЕГЭ order."""
+        counts = sorted(await self._repo.number_counts(), key=lambda c: _number_sort_key(c[0]))
+        return [NumberSummary(id=number, task_count=count) for number, count in counts]
+
+    async def get_number(self, number: str) -> NumberDetail:
+        """Return one номер with its tasks (signed image URLs). 404 if it has none."""
+        tasks = await self._repo.list_for_number(number)
+        if not tasks:
+            raise NotFoundError(f"номер {number} не найден")
+        return NumberDetail(id=number, tasks=[self._to_out(task) for task in tasks])
+
+    def _to_out(self, task: ContentTask) -> TaskOut:
+        return TaskOut(
+            id=task.id,
+            number=task.number,
+            subnumber=task.subnumber,
+            gran_slug=task.gran_slug,
+            face=Face(task.face) if task.face else None,
+            image_url=presigned_get_url(task.id, self._settings),
+        )

@@ -1,0 +1,36 @@
+"""Application settings loaded from environment / .env."""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime configuration for the content service."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # Shared infra database (the content service owns the ``content_*`` tables).
+    database_url: str
+    # Same JWT secret as auth, so access tokens validate here without a network hop.
+    secret_key: str
+    jwt_algorithm: str = "HS256"
+
+    root_path: str = ""
+
+    # S3-compatible object storage holding course content (task images, later video).
+    # In prod only these creds/endpoint change; the code is identical.
+    s3_endpoint: str
+    s3_access_key: str
+    s3_secret_key: str
+    s3_bucket: str
+    s3_region: str = "us-east-1"
+    s3_secure: bool = False
+    # How long a presigned content URL stays valid, seconds.
+    s3_url_ttl: int = 900
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return a process-wide cached Settings instance."""
+    return Settings()

@@ -1,0 +1,35 @@
+"""Data-access layer for content tasks — the only place that talks to the DB session."""
+
+from collections.abc import Sequence
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.task import ContentTask
+
+
+class ContentTaskRepository:
+    """Read/write access to the content_tasks table."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def number_counts(self) -> Sequence[tuple[str, int]]:
+        """Return ``(number, task_count)`` for every номер that has tasks."""
+        result = await self._session.execute(
+            select(ContentTask.number, func.count()).group_by(ContentTask.number)
+        )
+        return [(number, count) for number, count in result.all()]
+
+    async def list_for_number(self, number: str) -> Sequence[ContentTask]:
+        """Return a номер's tasks, ordered by грань then подномер."""
+        result = await self._session.execute(
+            select(ContentTask)
+            .where(ContentTask.number == number)
+            .order_by(ContentTask.gran_slug, ContentTask.subnumber)
+        )
+        return result.scalars().all()
+
+    async def upsert(self, task: ContentTask) -> None:
+        """Insert or update one task by its key (idempotent re-import)."""
+        await self._session.merge(task)

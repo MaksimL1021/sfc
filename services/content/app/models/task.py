@@ -1,0 +1,30 @@
+"""ContentTask ORM — одна задача номера, за которой стоит картинка-объект в S3.
+
+Первичный ключ = ключ объекта в бакете (`numbers/<номер>/<грань>/<подномер>.png`).
+Он уже уникален и стабилен, поэтому повторный импорт из выгрузки идемпотентен, а
+многостраничные задачи (несколько картинок на подномер) не конфликтуют. Ответ в
+ключе не хранится намеренно (не должен утечь ученику).
+"""
+
+from datetime import datetime
+
+from sqlalchemy import DateTime, Integer, String, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class ContentTask(Base):
+    """Задача номера: ключ картинки + группировка (номер/грань/подномер)."""
+
+    __tablename__ = "content_tasks"
+
+    # Ключ объекта в бакете — он же id задачи.
+    id: Mapped[str] = mapped_column(String(256), primary_key=True)
+    number: Mapped[str] = mapped_column(String(16), index=True)
+    # Слаг папки-грани из выгрузки (кириллица/регистр нормализованы). Каноническая
+    # грань — в ``face`` (проставляется позже, при канонизации).
+    gran_slug: Mapped[str] = mapped_column(String(96))
+    subnumber: Mapped[int] = mapped_column(Integer)
+    face: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
