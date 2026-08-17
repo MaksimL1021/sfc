@@ -59,7 +59,7 @@ function toFaces(tasks: ContentTask[]): NumberFace[] {
   });
 }
 
-export function useNumberContent(number: string) {
+export function useNumberContent(courseId: string, number: string) {
   const [faces, setFaces] = useState<NumberFace[] | null>(null);
   const [error, setError] = useState(false);
 
@@ -72,7 +72,7 @@ export function useNumberContent(number: string) {
     let active = true;
     setFaces(null);
     setError(false);
-    getNumberContent(number, token)
+    getNumberContent(courseId, number, token)
       .then((detail) => {
         if (active) setFaces(toFaces(detail.tasks));
       })
@@ -82,7 +82,7 @@ export function useNumberContent(number: string) {
     return () => {
       active = false;
     };
-  }, [number]);
+  }, [courseId, number]);
 
   return { faces, ready: faces !== null, error };
 }

@@ -111,7 +111,7 @@ export function NumberScreen({
   initialTask?: number;
 }) {
   const card = getCard(cardId);
-  const { faces, ready } = useNumberContent(cardId);
+  const { faces, ready } = useNumberContent(courseId, cardId);
   const works = useWorksDone(courseId);
   const [open, setOpen] = useState<{ face: Face; blockId: string } | null>(
     initialFace && initialBlock ? { face: initialFace, blockId: initialBlock } : null,

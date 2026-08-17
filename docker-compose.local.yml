@@ -185,6 +185,8 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
       ROOT_PATH: /api
+      # Контент платный — гейт по доступу к курсу через сервис access (compose-сеть).
+      ACCESS_URL: http://access:8000
       # S3_ENDPOINT берётся из .env (браузерный адрес, напр. http://localhost:9000):
       # сервис только ПОДПИСЫВАЕТ ссылки (без коннекта), а открывает их браузер,
       # поэтому хост в подписи должен быть доступен браузеру, не имя compose-сети.
@@ -192,6 +194,8 @@ services:
       postgres:
         condition: service_healthy
       auth:
+        condition: service_started
+      access:
         condition: service_started
       minio:
         condition: service_started

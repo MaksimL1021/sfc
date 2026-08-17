@@ -22,7 +22,7 @@ export interface FaceStat {
 
 export function useNumberStats(courseId: string) {
   const works = useWorksDone(courseId);
-  const { ready, blocksOf } = useCourseSkeleton();
+  const { ready, blocksOf } = useCourseSkeleton(courseId);
 
   const statsFor = (cardId: string): FaceStat[] =>
     FACE_ORDER.map((face) => {

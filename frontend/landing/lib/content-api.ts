@@ -23,11 +23,6 @@ export interface ContentTask {
   answer: string | null;
 }
 
-export interface NumberSummary {
-  id: string;
-  task_count: number;
-}
-
 export interface NumberDetail {
   id: string;
   tasks: ContentTask[];
@@ -43,17 +38,23 @@ export interface NumberSkeleton {
   faces: FaceBlocks[];
 }
 
-/** Номера, у которых есть задачи (в порядке ЕГЭ). */
-export function getNumbers(token: string): Promise<NumberSummary[]> {
-  return apiFetch<NumberSummary[]>('/content/numbers', { token });
-}
+// Контент платный: во все запросы идёт `course`, бэкенд гейтит по доступу к курсу.
 
 /** Лёгкий скелет всех номеров (грани → id блоков) для подсчёта готовности. */
-export function getSkeleton(token: string): Promise<NumberSkeleton[]> {
-  return apiFetch<NumberSkeleton[]>('/content/skeleton', { token });
+export function getSkeleton(course: string, token: string): Promise<NumberSkeleton[]> {
+  return apiFetch<NumberSkeleton[]>(`/content/skeleton?course=${encodeURIComponent(course)}`, {
+    token,
+  });
 }
 
 /** Номер с задачами и подписанными ссылками на картинки. */
-export function getNumberContent(number: string, token: string): Promise<NumberDetail> {
-  return apiFetch<NumberDetail>(`/content/numbers/${encodeURIComponent(number)}`, { token });
+export function getNumberContent(
+  course: string,
+  number: string,
+  token: string,
+): Promise<NumberDetail> {
+  return apiFetch<NumberDetail>(
+    `/content/numbers/${encodeURIComponent(number)}?course=${encodeURIComponent(course)}`,
+    { token },
+  );
 }

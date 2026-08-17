@@ -18,6 +18,11 @@ class Settings(BaseSettings):
 
     root_path: str = ""
 
+    # Access service: content is paid, so requests are gated by the user's course
+    # access grant (checked over HTTP, forwarding the caller's token). Compose net
+    # name in the stack; localhost fallback for native dev.
+    access_url: str = "http://localhost:8004"
+
     # S3-compatible object storage holding course content (task images, later video).
     # In prod only these creds/endpoint change; the code is identical.
     s3_endpoint: str
