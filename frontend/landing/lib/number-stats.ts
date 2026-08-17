@@ -3,14 +3,11 @@
 /**
  * Готовность номеров по граням для сетки «Номера»: по реальному скелету из сервиса
  * `content` (грани → id блоков) и реальным отметкам «пройдено» (namespace `works`,
- * id `<номер>:<слаг-грани>` — те же, что ставит страница номера). Скелет грузится
- * один раз на весь курс; отметки уже держит общий стор прогресса.
+ * id `<номер>:<слаг-грани>` — те же, что ставит страница номера).
  */
 
-import { useEffect, useState } from 'react';
-
-import { getAccessToken } from './auth-api';
-import { getSkeleton, type Face, type NumberSkeleton } from './content-api';
+import { type Face } from './content-api';
+import { useCourseSkeleton } from './course-skeleton';
 import { useWorksDone } from './works-done';
 
 const FACE_ORDER: Face[] = ['kr', 'dz', 'repeat', 'new'];
@@ -25,38 +22,14 @@ export interface FaceStat {
 
 export function useNumberStats(courseId: string) {
   const works = useWorksDone(courseId);
-  const [skeleton, setSkeleton] = useState<NumberSkeleton[] | null>(null);
+  const { ready, blocksOf } = useCourseSkeleton();
 
-  useEffect(() => {
-    const token = getAccessToken();
-    if (!token) {
-      setSkeleton([]);
-      return;
-    }
-    let active = true;
-    getSkeleton(token)
-      .then((s) => {
-        if (active) setSkeleton(s);
-      })
-      .catch(() => {
-        if (active) setSkeleton([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const byNumber = new Map<string, NumberSkeleton>();
-  for (const n of skeleton ?? []) byNumber.set(n.id, n);
-
-  const statsFor = (cardId: string): FaceStat[] => {
-    const faces = byNumber.get(cardId)?.faces ?? [];
-    return FACE_ORDER.map((face) => {
-      const blocks = faces.find((f) => f.face === face)?.blocks ?? [];
+  const statsFor = (cardId: string): FaceStat[] =>
+    FACE_ORDER.map((face) => {
+      const blocks = blocksOf(cardId, face);
       const solved = blocks.filter((b) => works.has(`${cardId}:${b}`)).length;
       return { key: face, short: FACE_SHORT[face], solved, total: blocks.length };
     });
-  };
 
-  return { ready: skeleton !== null && works.ready, statsFor };
+  return { ready: ready && works.ready, statsFor };
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { blockChecked, type RouteBlock } from '@/lib/plan-data';
+import { type RouteBlock } from '@/lib/plan-data';
+import { type useRealPlan } from '@/lib/plan-real';
 import { getCard } from '@/lib/numbers-data';
 
 import styles from './NumbersReadiness.module.css';
@@ -47,21 +48,23 @@ function baselineOf(fontSize: number): number {
 
 export function NumbersReadiness({
   blocks,
-  done,
-  pyDone,
+  real,
+  python,
   ready,
 }: {
   blocks: RouteBlock[];
-  done: Set<string>;
-  pyDone: Set<string>;
+  real: ReturnType<typeof useRealPlan>;
+  python: boolean;
   ready: boolean;
 }) {
   return (
     <ul className={styles.row} aria-busy={!ready}>
       {blocks.map((block) => {
-        const checked = blockChecked(block, done, pyDone);
-        const total = block.kr + block.dz + block.py;
-        const solved = checked.kr + checked.dz + checked.py;
+        // Реальные блоки номера (КР/ДЗ из скелета + Python своей системой).
+        const rec = real.totals([block.id], false, python);
+        const you = real.totals([block.id], true, python);
+        const total = rec.kr + rec.dz + rec.py;
+        const solved = you.kr + you.dz + you.py;
         // Номер без работ проходить нечего: цифра залита целиком, как полоса пустой
         // грани в сетке «Номеров».
         const part = total === 0 ? 1 : solved / total;
