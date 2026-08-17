@@ -8,13 +8,12 @@ import {
   scoreCaption,
   tierCount,
   allBlocks,
-  isBlockDone,
-  itemId,
   planProfile,
   pySubblocks,
   pyCourseId,
   type RouteBlock,
 } from '@/lib/plan-data';
+import { useRealPlan } from '@/lib/plan-real';
 import { infoBlockBySlug, infoHref, type InfoBlock } from '@/lib/info-blocks';
 import { getCard } from '@/lib/numbers-data';
 import { usePythonProgress } from '@/lib/use-python-progress';
@@ -39,10 +38,10 @@ function numberHref(courseId: string, blockId: string): string {
   return `/learn/${courseId}/numbers/${blockId}`;
 }
 
-/** Диплинк на конкретную работу грани. i-я КР/ДЗ маршрута = блок `kr-…`/`dz-…`
- * в numbers-data (makeBlocks: id `${face}-${b+1}`), поэтому 1-based индекс. */
-function workHref(courseId: string, blockId: string, face: 'kr' | 'dz', index: number): string {
-  return `${numberHref(courseId, blockId)}?face=${face}&block=${face}-${index + 1}`;
+/** Диплинк на конкретную работу грани: блок = реальный слаг папки-грани из выгрузки
+ * (страница номера открывает блок по этому id). */
+function workHref(courseId: string, number: string, face: 'kr' | 'dz', slug: string): string {
+  return `${numberHref(courseId, number)}?face=${face}&block=${encodeURIComponent(slug)}`;
 }
 
 type BlockProps = {
@@ -67,7 +66,9 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
   // Маршрут своего курса: состав номеров, Python и шкала баллов у курсов разные.
   const profile = planProfile(courseId);
   const tiers = routeTiers(profile);
-  const doneCount = allBlocks(profile).reduce((a, x) => a + (isBlockDone(x, done) ? 1 : 0), 0);
+  // КР/ДЗ и «номер пройден» — по реальным блокам номера (works), а не по мок-счётчикам.
+  const real = useRealPlan(courseId);
+  const doneCount = allBlocks(profile).reduce((a, x) => a + (real.numberDone(x.id) ? 1 : 0), 0);
   // Python-шаги маршрута читают/пишут namespace `python` напрямую (тот же контекст,
   // без лишнего запроса) — общая галочка со страницей «Python», а не свой неймспейс.
   const { done: pyDone, toggle: pyToggle } = usePythonProgress(courseId);
@@ -153,13 +154,7 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
               });
               return (
                 <Fragment key={block.id}>
-                  <Row
-                    seq={blockSeq}
-                    courseId={courseId}
-                    block={block}
-                    done={done}
-                    onToggle={onToggle}
-                  />
+                  <Row seq={blockSeq} courseId={courseId} block={block} real={real} />
                   {pySteps.map((s) => (
                     <PyStepCard
                       key={s.id}
@@ -202,24 +197,25 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
   );
 }
 
-/** Строка-блок: кружок с порядковым номером + карточка с работами в два столбика. */
+/** Строка-блок: кружок с порядковым номером + карточка с работами в два столбика.
+ *  Работы (КР/ДЗ) — реальные блоки номера из скелета; галочка пишется в `works`. */
 function Row({
   seq,
   courseId,
   block,
-  done,
-  onToggle,
+  real,
 }: {
   seq: number;
   courseId: string;
   block: RouteBlock;
-  done: Set<string>;
-  onToggle: (id: string) => void;
+  real: ReturnType<typeof useRealPlan>;
 }) {
   const card = getCard(block.id);
   const label = card?.label ?? `№${block.id}`;
   const topic = card?.topic ?? '';
-  const blockDone = isBlockDone(block, done);
+  const blockDone = real.numberDone(block.id);
+  const krSlugs = real.blocksOf(block.id, 'kr');
+  const dzSlugs = real.blocksOf(block.id, 'dz');
 
   return (
     <div className={styles.rowWrap}>
@@ -242,36 +238,34 @@ function Row({
         </Link>
         <div className={styles.cols}>
           <div className={styles.col}>
-            {Array.from({ length: block.kr }, (_, i) => (
+            {krSlugs.map((slug, i) => (
               <WorkRow
-                key={`kr-${i}`}
+                key={slug}
                 word="Классная работа"
                 face="kr"
                 courseId={courseId}
-                blockId={block.id}
+                number={block.id}
+                slug={slug}
                 index={i}
-                count={block.kr}
-                name={block.themes[i]}
-                id={itemId(block.id, 'kr', i)}
-                checked={done.has(itemId(block.id, 'kr', i))}
-                onToggle={onToggle}
+                count={krSlugs.length}
+                checked={real.blockDone(block.id, slug)}
+                onToggle={real.works.toggle}
               />
             ))}
           </div>
           <div className={styles.col}>
-            {Array.from({ length: block.dz }, (_, i) => (
+            {dzSlugs.map((slug, i) => (
               <WorkRow
-                key={`dz-${i}`}
+                key={slug}
                 word="Домашняя работа"
                 face="dz"
                 courseId={courseId}
-                blockId={block.id}
+                number={block.id}
+                slug={slug}
                 index={i}
-                count={block.dz}
-                name={block.themes[i]}
-                id={itemId(block.id, 'dz', i)}
-                checked={done.has(itemId(block.id, 'dz', i))}
-                onToggle={onToggle}
+                count={dzSlugs.length}
+                checked={real.blockDone(block.id, slug)}
+                onToggle={real.works.toggle}
               />
             ))}
           </div>
@@ -281,38 +275,36 @@ function Row({
   );
 }
 
-/** Строка одной работы: текст-ссылка слева (на конкретную КР/ДЗ), галочка-тумблер
- * «пройдено» справа. Если у работы есть название темы — дописываем его; иначе для
- * нескольких работ ставится порядковый номер. */
+/** Строка одной работы: текст-ссылка слева (на конкретную КР/ДЗ по реальному блоку),
+ * галочка-тумблер «пройдено» справа (namespace `works`, ключ `<номер>:<слаг>`). Для
+ * нескольких работ грани ставится порядковый номер (названия тем придут из админки). */
 function WorkRow({
   word,
   face,
   courseId,
-  blockId,
+  number,
+  slug,
   index,
   count,
-  id,
   checked,
   onToggle,
-  name,
 }: {
   word: string;
   face: 'kr' | 'dz';
   courseId: string;
-  blockId: string;
+  number: string;
+  slug: string;
   index: number;
   count: number;
-  id: string;
   checked: boolean;
   onToggle: (id: string) => void;
-  name?: string;
 }) {
-  const text = name ? word : count > 1 ? `${word} ${index + 1}` : word;
+  const text = count > 1 ? `${word} ${index + 1}` : word;
+  const id = `${number}:${slug}`;
   return (
     <div className={`${styles.work}${checked ? ` ${styles.workOn}` : ''}`}>
-      <Link href={workHref(courseId, blockId, face, index)} className={styles.workText}>
+      <Link href={workHref(courseId, number, face, slug)} className={styles.workText}>
         <span className={styles.workType}>{text}</span>
-        {name ? <span className={styles.workName}> · {name}</span> : null}
       </Link>
       <label className={styles.toggle}>
         <input

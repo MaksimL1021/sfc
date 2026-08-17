@@ -3,17 +3,15 @@
 import { useEffect, useState } from 'react';
 
 import {
+  blocksUpTo,
   DEFAULT_SCORE,
-  doneTotalsAll,
   planProfile,
   readinessPct,
-  routeTotals,
-  rulerBase,
   SCORES,
   type Score,
 } from '@/lib/plan-data';
 import { usePlanDone } from '@/lib/plan-done';
-import { usePythonProgress } from '@/lib/use-python-progress';
+import { useRealPlan } from '@/lib/plan-real';
 
 import { InfoTip } from '@/components/course/InfoTip';
 
@@ -53,8 +51,10 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   // маршрута — отдельный неймспейс `python`, тот же, что у страницы «Python»
   // (см. RouteVariants); тут нужен только для счёта готовности/объёма.
   const { done, ready: doneReady, toggle } = usePlanDone(courseId);
-  const { done: pyDone } = usePythonProgress(courseId);
-  const ready = scoreReady && doneReady;
+  // Готовность и объём — по РЕАЛЬНЫМ блокам номеров (скелет content + отметки works),
+  // так же, как на странице номера и в гриде. Маршрут/рубежи/балл — авторские.
+  const real = useRealPlan(courseId);
+  const ready = scoreReady && doneReady && real.ready;
 
   useEffect(() => {
     try {
@@ -75,11 +75,13 @@ export function PlanScreen({ courseId }: { courseId: string }) {
     }
   };
 
-  // rec — рекомендованный объём маршрута на выбранный балл (знаменатель по категориям).
-  // you — ВСЁ выполненное по курсу, включая работы вне текущего плана; доля каждой
-  // категории обрезается сотней, поэтому перевыполнение за 100% не уходит.
-  const rec = routeTotals(profile, score);
-  const you = doneTotalsAll(profile, done, pyDone);
+  // rec — рекомендованный объём на целевой балл (номера до рубежа), you — всё
+  // выполненное по маршруту курса. Оба по реальным блокам (см. useRealPlan). Номера,
+  // на которые режется балл, — авторские (plan-data), а их наполнение — реальное.
+  const allNumbers = profile.blocks.map((b) => b.id);
+  const recNumbers = blocksUpTo(profile, score).map((b) => b.id);
+  const rec = real.totals(recNumbers, false, profile.python);
+  const you = real.totals(allNumbers, true, profile.python);
 
   // Готовность: четыре категории (Номера, КР, ДЗ, Python) весят поровну, доля каждой
   // обрезана сотней и усреднена (см. readinessPct). Общий процент не превышает 100.
@@ -98,10 +100,16 @@ export function PlanScreen({ courseId }: { courseId: string }) {
     ...(profile.python ? [{ label: 'Python', you: you.py, rec: rec.py }] : []),
   ];
 
-  // Ширина засечки одна на все строки. База фиксирована (самый длинный ряд полного
-  // маршрута курса), но если работы сделано больше плана — расширяем ось, чтобы
-  // бонусные засечки поместились.
-  const rulerMax = Math.max(rulerBase(profile), ...figures.map((f) => Math.max(f.you, f.rec)));
+  // Ширина засечки одна на все строки: база — самый длинный ряд полного маршрута
+  // курса (реальные блоки), плюс запас, если сделано больше рекомендованного.
+  const full = real.totals(allNumbers, false, profile.python);
+  const rulerMax = Math.max(
+    full.num,
+    full.kr,
+    full.dz,
+    full.py,
+    ...figures.map((f) => Math.max(f.you, f.rec)),
+  );
 
   return (
     <div className={styles.page}>
@@ -122,7 +130,12 @@ export function PlanScreen({ courseId }: { courseId: string }) {
           {profile.numbers !== null ? (
             <div>
               <span className={styles.lbl}>Готовность по номерам</span>
-              <NumbersReadiness blocks={profile.blocks} done={done} pyDone={pyDone} ready={ready} />
+              <NumbersReadiness
+                blocks={profile.blocks}
+                real={real}
+                python={profile.python}
+                ready={ready}
+              />
             </div>
           ) : (
             /* Снизу: слева кольцо готовности, справа линейка объёма */

@@ -272,7 +272,7 @@ export function blockPairs(id: string): number {
 
 /** Блоки маршрута на целевой балл: всё до замыкающего блока этой цели включительно.
  * Курс без шкалы баллов рекомендует свой маршрут целиком. */
-function blocksUpTo(profile: PlanProfile, score: Score): RouteBlock[] {
+export function blocksUpTo(profile: PlanProfile, score: Score): RouteBlock[] {
   if (!profile.targetScore) return profile.blocks;
   const through = blockIndex(profile.blocks, SCORE_THROUGH[score]);
   return through < 0 ? profile.blocks : profile.blocks.slice(0, through + 1);
@@ -282,12 +282,6 @@ function blocksUpTo(profile: PlanProfile, score: Score): RouteBlock[] {
 export function tierCount(profile: PlanProfile, score: MarkScore): number {
   const mark = MARKS.find((m) => m.score === score);
   return mark ? blockIndex(profile.blocks, mark.after) + 1 : 0;
-}
-
-/** Отмечаемая единица внутри блока: конкретная КР или ДЗ, id вида «17:kr:0». */
-export type Face = 'kr' | 'dz';
-export function itemId(blockId: string, face: Face, index: number): string {
-  return `${blockId}:${face}:${index}`;
 }
 
 /** Название → id подблока курса «Python с нуля» (namespace `python`). PY_SUBBLOCKS
@@ -310,89 +304,7 @@ export function pyCourseId(blockId: string, index: number): string {
   return id;
 }
 
-/** Все отмечаемые единицы блока (КР0..КРn, ДЗ0..ДЗm). */
-export function blockItemIds(block: RouteBlock): string[] {
-  const ids: string[] = [];
-  for (let i = 0; i < block.kr; i += 1) ids.push(itemId(block.id, 'kr', i));
-  for (let i = 0; i < block.dz; i += 1) ids.push(itemId(block.id, 'dz', i));
-  return ids;
-}
-
-/** Номер «выполнен» = отмечены ВСЕ его работы: все КР, все ДЗ (и все NEW — их у
- * номеров пока нет, поэтому условие по NEW выполняется само). Совпадает с подсказкой
- * на «Плане»: «Номер считается выполненным, если пройдены все КР, ДЗ и NEW этого
- * номера» — зелёный кружок в маршруте и +1 к «Номерам» дают ровно это. Пустой блок
- * (без работ) выполненным не считается. */
-export function isBlockDone(block: RouteBlock, done: Set<string>): boolean {
-  if (block.kr === 0 && block.dz === 0) return false;
-  for (let i = 0; i < block.kr; i += 1) {
-    if (!done.has(itemId(block.id, 'kr', i))) return false;
-  }
-  for (let i = 0; i < block.dz; i += 1) {
-    if (!done.has(itemId(block.id, 'dz', i))) return false;
-  }
-  return true;
-}
-
-/** Сколько КР/ДЗ/Python блока отмечено. КР/ДЗ — по `done` (namespace `plan`),
- * Python — по `pyDone` (namespace `python`, тот же стор, что и страница «Python»):
- * своя галочка, не зависит от КР и ДЗ. */
-export function blockChecked(
-  block: RouteBlock,
-  done: Set<string>,
-  pyDone: Set<string>,
-): { kr: number; dz: number; py: number } {
-  let kr = 0;
-  let dz = 0;
-  let py = 0;
-  for (let i = 0; i < block.kr; i += 1) if (done.has(itemId(block.id, 'kr', i))) kr += 1;
-  for (let i = 0; i < block.dz; i += 1) if (done.has(itemId(block.id, 'dz', i))) dz += 1;
-  for (let i = 0; i < block.py; i += 1) if (pyDone.has(pyCourseId(block.id, i))) py += 1;
-  return { kr, dz, py };
-}
-
 export type PlanTotals = { num: number; kr: number; dz: number; py: number };
-
-/** Объём набора блоков: сами номера и все их работы. */
-function sumTotals(blocks: RouteBlock[]): PlanTotals {
-  return blocks.reduce<PlanTotals>(
-    (acc, x) => ({ num: acc.num + 1, kr: acc.kr + x.kr, dz: acc.dz + x.dz, py: acc.py + x.py }),
-    { num: 0, kr: 0, dz: 0, py: 0 },
-  );
-}
-
-/** Рекомендованный объём на целевой балл: блоки, КР и ДЗ всех тиров до него. */
-export function routeTotals(profile: PlanProfile, score: Score): PlanTotals {
-  return sumTotals(blocksUpTo(profile, score));
-}
-
-/** «У тебя» по произвольному набору блоков: отмеченные КР, ДЗ и Python (каждая
- * категория по своим галочкам), плюс выполненные номера (все КР+ДЗ, вычисляемо).
- * Python независим — не реагирует на КР/ДЗ и на пройденность номера. */
-function sumDone(blocks: RouteBlock[], done: Set<string>, pyDone: Set<string>): PlanTotals {
-  const acc: PlanTotals = { num: 0, kr: 0, dz: 0, py: 0 };
-  for (const block of blocks) {
-    if (isBlockDone(block, done)) acc.num += 1;
-    const c = blockChecked(block, done, pyDone);
-    acc.kr += c.kr;
-    acc.dz += c.dz;
-    acc.py += c.py; // Python — только по своим галочкам, не через КР/ДЗ/пройденность
-  }
-  return acc;
-}
-
-/** «У тебя» ПО ВСЕМУ курсу: засчитываются все выполненные КР/ДЗ (и Python
- * пройденных номеров), даже вне маршрута на текущий балл. На этом строится
- * готовность — поэтому она может дать больше 100% (сделал больше плана). Считается
- * по маршруту ЭТОГО курса: работа над номерами, которых в курсе нет, его готовность
- * не двигает. */
-export function doneTotalsAll(
-  profile: PlanProfile,
-  done: Set<string>,
-  pyDone: Set<string>,
-): PlanTotals {
-  return sumDone(profile.blocks, done, pyDone);
-}
 
 /**
  * Готовность курса в процентах (0..100). Четыре категории (Номера, КР, ДЗ, Python)
@@ -422,16 +334,6 @@ export function readinessPct(you: PlanTotals, rec: PlanTotals): number {
   if (active.length === 0) return 0;
   const share = active.reduce((acc, [y, r]) => acc + Math.min(y, r) / r, 0) / active.length;
   return Math.round(share * 100);
-}
-
-/**
- * База линейки объёма: самый длинный ряд на полном маршруте курса. Ширина засечки
- * считается от неё, а не от максимума текущего балла, поэтому при переключении балла
- * засечки не меняют размер, меняется только их количество.
- */
-export function rulerBase(profile: PlanProfile): number {
-  const t = sumTotals(profile.blocks);
-  return Math.max(t.num, t.kr, t.dz, t.py);
 }
 
 /** Предварительная дата ЕГЭ (информатика), к которой считает обратный отсчёт хиро. */
