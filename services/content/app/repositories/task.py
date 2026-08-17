@@ -42,3 +42,11 @@ class ContentTaskRepository:
     async def upsert(self, task: ContentTask) -> None:
         """Insert or update one task by its key (idempotent re-import)."""
         await self._session.merge(task)
+
+    async def set_body_text(self, task_id: str, body_text: str) -> bool:
+        """Set the transcribed condition text on one task. False if no such task."""
+        task = await self._session.get(ContentTask, task_id)
+        if task is None:
+            return False
+        task.body_text = body_text
+        return True

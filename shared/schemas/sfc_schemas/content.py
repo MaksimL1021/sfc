@@ -36,6 +36,9 @@ class TaskOut(BaseModel):
     face: Face | None = None
     image_url: str
     answer: str | None = None
+    # Текст условия (markdown), если задача только текстовая. None → показываем картинку
+    # (`image_url`): в задании есть рисунок/схема.
+    body_text: str | None = None
 
 
 class NumberSummary(BaseModel):
