@@ -26,7 +26,7 @@ export interface PlanTotals {
 
 export function useRealPlan(courseId: string) {
   const works = useWorksDone(courseId);
-  const { ready: skReady, blocksOf } = useCourseSkeleton();
+  const { ready: skReady, blocksOf } = useCourseSkeleton(courseId);
   const { done: pyDone, ready: pyReady } = usePythonProgress(courseId);
 
   const workKey = (number: string, slug: string) => `${number}:${slug}`;

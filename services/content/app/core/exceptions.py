@@ -19,3 +19,10 @@ class NotFoundError(HTTPException):
 
     def __init__(self, detail: str = "Not found") -> None:
         super().__init__(status.HTTP_404_NOT_FOUND, detail)
+
+
+class ForbiddenError(HTTPException):
+    """Raised when the caller has no active access to the requested course."""
+
+    def __init__(self, detail: str = "Нет доступа к курсу") -> None:
+        super().__init__(status.HTTP_403_FORBIDDEN, detail)

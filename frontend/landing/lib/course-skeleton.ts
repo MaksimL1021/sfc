@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { getAccessToken } from './auth-api';
 import { getSkeleton, type Face, type NumberSkeleton } from './content-api';
 
-export function useCourseSkeleton() {
+export function useCourseSkeleton(courseId: string) {
   const [skeleton, setSkeleton] = useState<NumberSkeleton[] | null>(null);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export function useCourseSkeleton() {
       return;
     }
     let active = true;
-    getSkeleton(token)
+    getSkeleton(courseId, token)
       .then((s) => {
         if (active) setSkeleton(s);
       })
@@ -32,7 +32,7 @@ export function useCourseSkeleton() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [courseId]);
 
   const byNumber = new Map<string, Map<Face, string[]>>();
   for (const n of skeleton ?? []) {
