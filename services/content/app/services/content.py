@@ -72,4 +72,5 @@ class ContentService:
             face=Face(task.face) if task.face else None,
             image_url=presigned_get_url(task.id, self._settings),
             answer=task.answer,
+            body_text=task.body_text,
         )

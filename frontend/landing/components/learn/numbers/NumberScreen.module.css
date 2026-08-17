@@ -900,6 +900,57 @@
   color: var(--muted-2);
   font-size: 15px;
 }
+/* Текстовое условие (markdown): текст, код, таблицы. Наследует базовый размер/цвет
+   от .qCond; тут — только специфика элементов markdown. */
+.condText > :first-child {
+  margin-top: 0;
+}
+.condText > :last-child {
+  margin-bottom: 0;
+}
+.condText p {
+  margin: 0 0 12px;
+}
+.condText ul,
+.condText ol {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+.condText code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+  background: #f4f6f4;
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+.condText pre {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  background: #f4f6f4;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-x: auto;
+}
+.condText pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.88em;
+  line-height: 1.55;
+}
+.condText table {
+  border-collapse: collapse;
+  margin: 0 0 12px;
+  font-size: 0.95em;
+}
+.condText th,
+.condText td {
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  text-align: left;
+}
+.condText th {
+  background: #f4f6f4;
+}
 .qCond p {
   margin: 0;
 }

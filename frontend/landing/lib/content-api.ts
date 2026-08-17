@@ -21,6 +21,9 @@ export interface ContentTask {
   image_url: string;
   /** Ответ задачи (из имени файла выгрузки); null — пока не известен. */
   answer: string | null;
+  /** Текст условия (markdown), если задача только текстовая. null → рисуем картинку
+   *  (в задании есть рисунок/схема). */
+  body_text: string | null;
 }
 
 export interface NumberDetail {

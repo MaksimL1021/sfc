@@ -8,7 +8,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, func
+from sqlalchemy import DateTime, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -30,4 +30,7 @@ class ContentTask(Base):
     # Ответ задачи (из имени файла выгрузки). NULL — пока не известен (№25/27 КР и т.п.).
     # Это страница разбора: ответ показывается по кнопке, поэтому отдаётся клиенту.
     answer: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # Текст условия (markdown), если задача ТОЛЬКО текстовая — тогда фронт рисует
+    # текст, а не картинку. NULL — в задании есть рисунок/схема → показываем картинку.
+    body_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

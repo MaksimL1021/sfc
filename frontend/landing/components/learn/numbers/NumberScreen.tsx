@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 import { type Face } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
@@ -266,15 +268,21 @@ function BlockDetail({
         </div>
         <div className={styles.qRule} />
         <div className={styles.qCond}>
-          {task ? (
+          {!task ? (
+            <p className={styles.condEmpty}>В этом блоке пока нет заданий.</p>
+          ) : task.body_text ? (
+            // Задача только текстовая — условие как текст (markdown), не картинкой.
+            <div className={styles.condText}>
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{task.body_text}</ReactMarkdown>
+            </div>
+          ) : (
+            // В задании есть рисунок/схема — показываем картинку условия.
             // eslint-disable-next-line @next/next/no-img-element
             <img
               className={styles.condImg}
               src={task.image_url}
               alt={`Условие задачи ${index + 1}`}
             />
-          ) : (
-            <p className={styles.condEmpty}>В этом блоке пока нет заданий.</p>
           )}
         </div>
         <div className={styles.qRule} />
