@@ -31,8 +31,11 @@ class Settings(BaseSettings):
     s3_bucket: str
     s3_region: str = "us-east-1"
     s3_secure: bool = False
-    # How long a presigned content URL stays valid, seconds.
-    s3_url_ttl: int = 900
+    # How long a presigned content URL stays valid, seconds. Все ссылки номера
+    # выдаются разом при открытии, а ученик сидит на номере долго, поэтому берём
+    # запас на учебную сессию (6 ч), иначе поздно открытые задачи «протухают» и
+    # картинка условия не грузится. Гейт по доступу к курсу уже отсекает выдачу.
+    s3_url_ttl: int = 21600
 
 
 @lru_cache
