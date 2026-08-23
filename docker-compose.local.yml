@@ -59,9 +59,13 @@ services:
       - "8025:8025"
 
   # S3-compatible object storage for course content (task images, later video).
+  # Контент по умолчанию берётся из общего бакета Yandex (S3_* в .env), поэтому
+  # локальный MinIO выключен. Поднять только он при необходимости офлайн-работы:
+  #   docker compose -f docker-compose.local.yml --profile local-storage up -d minio
   minio:
     image: minio/minio:latest
     container_name: sfc-local-minio
+    profiles: ["local-storage"]
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
@@ -197,9 +201,8 @@ services:
         condition: service_started
       access:
         condition: service_started
-      minio:
-        condition: service_started
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    # Миграции → сид задач из общего бакета (только если таблица пуста) → сервер.
+    command: sh -c "alembic upgrade head && python -m app.seed_content && uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
   payment:
     build:

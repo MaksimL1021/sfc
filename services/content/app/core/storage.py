@@ -9,6 +9,7 @@ from functools import lru_cache
 
 import boto3
 from botocore.client import BaseClient, Config
+from botocore.exceptions import ClientError
 
 from app.core.config import Settings, get_settings
 
@@ -36,3 +37,18 @@ def presigned_get_url(key: str, settings: Settings) -> str:
         ExpiresIn=settings.s3_url_ttl,
     )
     return str(url)
+
+
+def get_object_bytes(key: str, settings: Settings) -> bytes | None:
+    """Скачать объект целиком; None, если ключа нет (для сид-файлов и т.п.)."""
+    try:
+        obj = _client().get_object(Bucket=settings.s3_bucket, Key=key)
+    except ClientError:
+        return None
+    body: bytes = obj["Body"].read()
+    return body
+
+
+def put_object_bytes(key: str, data: bytes, settings: Settings, content_type: str) -> None:
+    """Залить объект в бакет (для сид-файлов, не картинок задач)."""
+    _client().put_object(Bucket=settings.s3_bucket, Key=key, Body=data, ContentType=content_type)
