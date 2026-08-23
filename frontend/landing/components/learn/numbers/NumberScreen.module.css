@@ -884,7 +884,6 @@
   font-size: 16px;
   line-height: 1.7;
   color: var(--muted-3);
-  max-width: 74ch;
 }
 /* Условие задачи приходит картинкой (выгрузка задания). Тонкая рамка и радиус —
    в тон карточкам, ширина по контейнеру. */
@@ -939,17 +938,19 @@
 }
 .condText table {
   border-collapse: collapse;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   font-size: 0.95em;
 }
 .condText th,
 .condText td {
   border: 1px solid var(--border);
-  padding: 6px 12px;
-  text-align: left;
+  padding: 9px 26px;
+  min-width: 58px;
+  text-align: center;
 }
 .condText th {
   background: #f4f6f4;
+  font-weight: 700;
 }
 .qCond p {
   margin: 0;

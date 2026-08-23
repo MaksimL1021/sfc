@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
 
 import { type Face } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
@@ -256,7 +259,12 @@ function BlockDetail({
           ) : task.body_text ? (
             // Задача только текстовая — условие как текст (markdown), не картинкой.
             <div className={styles.condText}>
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{task.body_text}</ReactMarkdown>
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm, remarkMath]}
+                rehypePlugins={[rehypeKatex]}
+              >
+                {task.body_text}
+              </ReactMarkdown>
             </div>
           ) : (
             // В задании есть рисунок/схема — показываем картинку условия.
