@@ -130,10 +130,8 @@ export function NumberScreen({
     if (block) {
       return (
         <BlockDetail
-          cardId={cardId}
           face={open.face}
           block={block}
-          works={works}
           initialTask={initialTask}
           onBack={() => setOpen(null)}
         />
@@ -215,21 +213,17 @@ export function NumberScreen({
 
 /**
  * Разбор блока: карусель-степпер по задачам, карточка активной задачи (картинка
- * задания = условие, «Показать ответ» раскрывает реальный ответ). Отметка «пройдено»
- * ставится на весь блок.
+ * задания = условие, «Показать ответ» раскрывает реальный ответ). Отметку «пройдено»
+ * ставят на весь блок из списка работ, на самой карточке задачи её нет.
  */
 function BlockDetail({
-  cardId,
   face,
   block,
-  works,
   initialTask,
   onBack,
 }: {
-  cardId: string;
   face: Face;
   block: NumberBlock;
-  works: ReturnType<typeof useWorksDone>;
   initialTask?: number;
   onBack: () => void;
 }) {
@@ -238,8 +232,6 @@ function BlockDetail({
   const [open, setOpen] = useState(false);
   const index = Math.min(Math.max(i, 0), Math.max(count - 1, 0));
   const task = block.tasks[index];
-  const id = workId(cardId, block.id);
-  const checked = works.has(id);
   const select = (n: number) => {
     setI(n);
     setOpen(false);
@@ -256,15 +248,6 @@ function BlockDetail({
           <span className={styles.qBadge}>
             {FACE_META[face].heading} · Задача {index + 1}
           </span>
-          <button
-            type="button"
-            className={`${styles.check} ${checked ? styles.checkOn : ''}`}
-            aria-pressed={checked}
-            aria-label={checked ? 'Снять отметку «пройдено»' : 'Отметить «пройдено»'}
-            onClick={() => works.toggle(id)}
-          >
-            <CheckMark className={styles.checkTick} />
-          </button>
         </div>
         <div className={styles.qRule} />
         <div className={styles.qCond}>
