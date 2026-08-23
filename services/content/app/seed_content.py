@@ -34,9 +34,7 @@ async def dump() -> int:
     sessionmaker = get_sessionmaker()
     async with sessionmaker() as session:
         tasks = (await session.execute(select(ContentTask))).scalars().all()
-    lines = [
-        json.dumps({f: getattr(t, f) for f in FIELDS}, ensure_ascii=False) for t in tasks
-    ]
+    lines = [json.dumps({f: getattr(t, f) for f in FIELDS}, ensure_ascii=False) for t in tasks]
     payload = ("\n".join(lines) + "\n").encode("utf-8")
     put_object_bytes(SEED_KEY, payload, settings, "application/x-ndjson")
     print(f"выгружено задач в {settings.s3_bucket}/{SEED_KEY}: {len(tasks)}")

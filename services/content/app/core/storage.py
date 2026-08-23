@@ -51,6 +51,4 @@ def get_object_bytes(key: str, settings: Settings) -> bytes | None:
 
 def put_object_bytes(key: str, data: bytes, settings: Settings, content_type: str) -> None:
     """Залить объект в бакет (для сид-файлов, не картинок задач)."""
-    _client().put_object(
-        Bucket=settings.s3_bucket, Key=key, Body=data, ContentType=content_type
-    )
+    _client().put_object(Bucket=settings.s3_bucket, Key=key, Body=data, ContentType=content_type)
