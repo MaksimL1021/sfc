@@ -73,4 +73,7 @@ class ContentService:
             image_url=presigned_get_url(task.id, self._settings),
             answer=task.answer,
             body_text=task.body_text,
+            figure_url=(
+                presigned_get_url(task.figure_key, self._settings) if task.figure_key else None
+            ),
         )

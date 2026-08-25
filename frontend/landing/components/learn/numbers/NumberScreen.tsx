@@ -102,6 +102,31 @@ function CheckMark({ className }: { className: string }) {
   );
 }
 
+/** Markdown условия: единый набор плагинов (GFM-таблицы + формулы KaTeX). */
+function CondMarkdown({ children }: { children: string }) {
+  return (
+    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+      {children}
+    </ReactMarkdown>
+  );
+}
+
+/** Разбивает условие на текст ДО таблицы, саму таблицу и текст ПОСЛЕ. Нужно, чтобы у
+ *  «гибридной» задачи таблица и картинка-иллюстрация встали в одну строку, а интро и
+ *  вопрос остались на всю ширину. Таблица — непрерывный блок строк, начинающихся с «|». */
+function splitAtTable(md: string): { before: string; table: string; after: string } {
+  const lines = md.split('\n');
+  const start = lines.findIndex((l) => l.trim().startsWith('|'));
+  if (start === -1) return { before: md, table: '', after: '' };
+  let end = start;
+  while (end + 1 < lines.length && lines[end + 1].trim().startsWith('|')) end++;
+  return {
+    before: lines.slice(0, start).join('\n').trim(),
+    table: lines.slice(start, end + 1).join('\n'),
+    after: lines.slice(end + 1).join('\n').trim(),
+  };
+}
+
 export function NumberScreen({
   courseId,
   cardId,
@@ -256,15 +281,36 @@ function BlockDetail({
         <div className={styles.qCond}>
           {!task ? (
             <p className={styles.condEmpty}>В этом блоке пока нет заданий.</p>
+          ) : task.body_text && task.figure_url ? (
+            // Гибрид: интро и вопрос на всю ширину, а таблица и картинка-иллюстрация
+            // (граф-схема/чертёж) стоят в одной строке — картинка на уровне таблицы,
+            // справа от неё.
+            (() => {
+              const { before, table, after } = splitAtTable(task.body_text);
+              return (
+                <div className={`${styles.condText} ${styles.condHasFig}`}>
+                  {before && <CondMarkdown>{before}</CondMarkdown>}
+                  <div className={styles.tableRow}>
+                    {table && (
+                      <div className={styles.tableWrap}>
+                        <CondMarkdown>{table}</CondMarkdown>
+                      </div>
+                    )}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      className={styles.condFigure}
+                      src={task.figure_url}
+                      alt={`Иллюстрация к задаче ${index + 1}`}
+                    />
+                  </div>
+                  {after && <CondMarkdown>{after}</CondMarkdown>}
+                </div>
+              );
+            })()
           ) : task.body_text ? (
-            // Задача только текстовая — условие как текст (markdown), не картинкой.
+            // Условие только текстом (markdown), без иллюстрации.
             <div className={styles.condText}>
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm, remarkMath]}
-                rehypePlugins={[rehypeKatex]}
-              >
-                {task.body_text}
-              </ReactMarkdown>
+              <CondMarkdown>{task.body_text}</CondMarkdown>
             </div>
           ) : (
             // В задании есть рисунок/схема — показываем картинку условия.
