@@ -59,8 +59,16 @@ function toFaces(tasks: ContentTask[]): NumberFace[] {
   });
 }
 
+// Контент номера статичный, а его запрос платит round-trip (фетч + хоп content→access).
+// Держим уже загруженные номера в памяти на всю сессию: повторное открытие рисуется
+// мгновенно из кэша, а сеть дёргается в фоне только чтобы освежить (stale-while-revalidate).
+const contentCache = new Map<string, NumberFace[]>();
+
 export function useNumberContent(courseId: string, number: string) {
-  const [faces, setFaces] = useState<NumberFace[] | null>(null);
+  const cacheKey = `${courseId}:${number}`;
+  const [faces, setFaces] = useState<NumberFace[] | null>(
+    () => contentCache.get(cacheKey) ?? null,
+  );
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -70,19 +78,23 @@ export function useNumberContent(courseId: string, number: string) {
       return;
     }
     let active = true;
-    setFaces(null);
+    const cached = contentCache.get(cacheKey);
+    // Есть кэш — показываем сразу и не гасим экран спиннером, обновимся молча.
+    setFaces(cached ?? null);
     setError(false);
     getNumberContent(courseId, number, token)
       .then((detail) => {
-        if (active) setFaces(toFaces(detail.tasks));
+        const next = toFaces(detail.tasks);
+        contentCache.set(cacheKey, next);
+        if (active) setFaces(next);
       })
       .catch(() => {
-        if (active) setError(true);
+        if (active && !cached) setError(true);
       });
     return () => {
       active = false;
     };
-  }, [courseId, number]);
+  }, [courseId, number, cacheKey]);
 
   return { faces, ready: faces !== null, error };
 }

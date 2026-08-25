@@ -33,4 +33,8 @@ class ContentTask(Base):
     # Текст условия (markdown), если задача ТОЛЬКО текстовая — тогда фронт рисует
     # текст, а не картинку. NULL — в задании есть рисунок/схема → показываем картинку.
     body_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Ключ картинки-иллюстрации в бакете для «гибридных» задач: условие идёт текстом
+    # (body_text), а непереводимый в текст фрагмент (граф-схема, чертёж) остаётся
+    # рисунком и показывается ПОД текстом. NULL — иллюстрации нет.
+    figure_key: Mapped[str | None] = mapped_column(String(256), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -25,7 +25,7 @@ from app.models.task import ContentTask
 SEED_KEY = "_seed/content_tasks.jsonl"
 
 # Колонки, которые едут в сид (created_at ставит server_default при вставке).
-FIELDS = ("id", "number", "gran_slug", "subnumber", "face", "answer", "body_text")
+FIELDS = ("id", "number", "gran_slug", "subnumber", "face", "answer", "body_text", "figure_key")
 
 
 async def dump() -> int:

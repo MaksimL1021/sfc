@@ -884,7 +884,6 @@
   font-size: 16px;
   line-height: 1.7;
   color: var(--muted-3);
-  max-width: 74ch;
 }
 /* Условие задачи приходит картинкой (выгрузка задания). Тонкая рамка и радиус —
    в тон карточкам, ширина по контейнеру. */
@@ -894,6 +893,34 @@
   height: auto;
   border: 1px solid var(--border);
   border-radius: 12px;
+}
+/* Гибрид: таблица и картинка-иллюстрация в одной строке. Интро и вопрос над/под этой
+   строкой идут на всю ширину (отдельными markdown-блоками). Картинка встаёт по верху
+   строки, то есть на уровне таблицы. wrap — чтобы на узком экране граф падал вниз. */
+.tableRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+.tableWrap {
+  flex: 0 1 auto;
+}
+/* Иллюстрация «гибридной» задачи (граф-схема/чертёж). Не тянем на всю ширину:
+   рисунки небольшие, растяжение их мылит. */
+.condFigure {
+  flex: 0 0 auto;
+  display: block;
+  max-width: min(340px, 40%);
+  height: auto;
+}
+/* Первый столбец таблицы (номера-подписи строк) выделяем как шапку — фон и жир,
+   в тон первой строке. Только для гибридных задач: в чисто текстовых (№2) первый
+   столбец это данные, его подсвечивать не нужно. */
+.condHasFig td:first-child {
+  background: #f4f6f4;
+  font-weight: 700;
 }
 .condEmpty {
   padding: 32px 0;
@@ -939,17 +966,19 @@
 }
 .condText table {
   border-collapse: collapse;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   font-size: 0.95em;
 }
 .condText th,
 .condText td {
   border: 1px solid var(--border);
-  padding: 6px 12px;
-  text-align: left;
+  padding: 9px 26px;
+  min-width: 58px;
+  text-align: center;
 }
 .condText th {
   background: #f4f6f4;
+  font-weight: 700;
 }
 .qCond p {
   margin: 0;
