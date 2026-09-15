@@ -63,7 +63,8 @@ services:
   # локальный MinIO выключен. Поднять только он при необходимости офлайн-работы:
   #   docker compose -f docker-compose.local.yml --profile local-storage up -d minio
   minio:
-    image: minio/minio:latest
+    # Docker Hub's minio/minio is gated; use the quay.io mirror.
+    image: quay.io/minio/minio:latest
     container_name: sfc-local-minio
     profiles: ["local-storage"]
     restart: unless-stopped

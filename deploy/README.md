@@ -1,0 +1,160 @@
+# Deploy — SFC на одном сервере
+
+Весь сайт крутится на одном VPS в контейнерах за nginx-gateway на порту 80:
+
+```
+http://<SERVER_IP>/          -> landing (Next.js)
+http://<SERVER_IP>/api/...   -> микросервисы (auth/user/course/access/payment/progress/content)
+http://<SERVER_IP>:9000/...  -> MinIO: картинки задач (браузер открывает подписанные ссылки)
+```
+
+Стек описан в корневом `docker-compose.prod.yml`. Внутри сервисы остаются
+микросервисами, gateway сшивает их в один origin для браузера (без CORS).
+
+> Без домена и HTTPS: сайт на голом IP по HTTP. Пароли ходят в открытую, поэтому
+> до реальных пользователей подключи домен + Certbot (раздел «Домен + HTTPS»).
+
+---
+
+## 0. Что нужно заранее
+
+- VPS: Ubuntu 24.04 LTS, 2 vCPU / 4 ГБ RAM / 80+ ГБ диск.
+- SSH-доступ (ключ).
+- Общий read-only ключ к Yandex-бакету `sfccontent` (у автора) — для заливки картинок.
+- (Опц.) SMTP-креды для реальной почты (например, Gmail App Password).
+
+## 1. Подготовка сервера (один раз)
+
+Зайти по SSH и поставить Docker + firewall:
+
+```bash
+# Docker Engine + compose plugin
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker "$USER"    # затем перелогиниться, чтобы docker без sudo
+
+# Firewall: SSH + сайт(80) + MinIO(9000). Всё остальное закрыто.
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 9000/tcp
+sudo ufw --force enable
+```
+
+Забрать код:
+
+```bash
+git clone https://github.com/MaksimL1021/sfc.git ~/sfc
+cd ~/sfc
+```
+
+## 2. Настроить `.env`
+
+```bash
+cp .env.prod.example .env
+nano .env
+```
+
+Обязательно заполнить:
+
+- `POSTGRES_PASSWORD` — сильный пароль БД.
+- `SECRET_KEY`, `INTERNAL_TOKEN` — сгенерировать:
+  `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`
+- `S3_ACCESS_KEY` / `S3_SECRET_KEY` — креды MinIO (любые сильные строки; ими же
+  content подписывает ссылки).
+- `S3_ENDPOINT` — `http://<SERVER_IP>:9000` (реальный публичный IP сервера!).
+- `SRC_S3_ACCESS_KEY` / `SRC_S3_SECRET_KEY` — общий read-only ключ Yandex (для
+  заливки картинок; в контейнерах не используется).
+- `MAIL_SMTP_*` — если нужна реальная почта подтверждения (иначе коды не дойдут).
+
+## 3. Поднять стек
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Первый билд идёт несколько минут (8 сервисов + landing). Проверить статус:
+
+```bash
+docker compose -f docker-compose.prod.yml ps
+```
+
+## 4. Залить картинки в MinIO
+
+MinIO поднялся пустым. Синхронизировать контент из общего Yandex-бакета:
+
+```bash
+deploy/sync-content.sh
+```
+
+Скрипт зеркалит бакет (картинки + `_seed/content_tasks.jsonl`) в MinIO сервера.
+content на старте засеивает таблицу задач ТОЛЬКО если она пуста, поэтому после
+первой заливки пересеять вручную:
+
+```bash
+docker compose -f docker-compose.prod.yml exec content python -m app.seed_content
+```
+
+(Повторный запуск `sync-content.sh` в будущем подтянет только изменения.)
+
+## 5. Проверить
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/            # landing -> 200
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/api/docs    # auth API -> 200
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/api/courses # каталог -> 200
+```
+
+Открыть в браузере `http://<SERVER_IP>/`, зарегистрироваться, зайти в курс,
+убедиться, что картинки задач грузятся (значит MinIO + подписанные ссылки ок).
+
+---
+
+## Обновление после изменений в коде
+
+```bash
+cd ~/sfc && git pull
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Миграции применяются автоматически при старте сервисов. Данные (БД, Redis,
+картинки) в именованных volume — переживают пересборку и ребут.
+
+## Полезное
+
+```bash
+# Логи
+docker compose -f docker-compose.prod.yml logs -f auth landing content
+# Стоп / старт
+docker compose -f docker-compose.prod.yml down
+docker compose -f docker-compose.prod.yml up -d
+# Консоль MinIO (через SSH-туннель, порт 9001 наружу закрыт):
+#   ssh -L 9001:127.0.0.1:9001 user@<SERVER_IP>  -> http://localhost:9001
+```
+
+### Бэкапы (важно — данные теперь на сервере)
+
+```bash
+# Дамп БД
+docker compose -f docker-compose.prod.yml exec -T postgres \
+  pg_dump -U sfc sfc | gzip > ~/sfc-db-$(date +%F).sql.gz
+# Картинки лежат в volume miniodata; для бэкапа проще перезалить из Yandex
+# (sync-content.sh) — Yandex остаётся источником истины по контенту.
+```
+
+---
+
+## Домен + HTTPS (позже)
+
+Когда появится домен:
+
+1. Навести A-запись домена на `<SERVER_IP>`.
+2. Открыть 443: `sudo ufw allow 443/tcp`.
+3. Терминировать TLS. Простой путь — поставить Certbot на хост и проксировать
+   на gateway-контейнер (или добавить в стек `caddy`/`nginx-proxy` + companion
+   для Let's Encrypt). Тогда:
+   - фронт открывается по `https://<домен>/`;
+   - `S3_ENDPOINT` в `.env` меняем на `https://media.<домен>` (поддомен на MinIO
+     через тот же реверс-прокси) и пересобираем content, чтобы подписанные
+     ссылки были https.
+
+Точную обвязку HTTPS добавим отдельным шагом — здесь она сознательно не
+захардкожена, чтобы не привязываться к ещё не выбранному домену.
