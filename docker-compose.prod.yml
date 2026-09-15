@@ -1,0 +1,269 @@
+# Production stack for a dedicated server (single origin, one VPS).
+#
+# Everything the site needs, in containers, behind an nginx gateway on :80:
+#   postgres + redis + minio (object storage) + 8 FastAPI services + landing + gateway
+#
+# Run from the repo root on the server:
+#   cp .env.prod.example .env   # fill secrets (see deploy/README.md)
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Detached (-d) + restart: unless-stopped => survives SSH disconnect AND reboot.
+# Each backend container applies its own migrations on start.
+#
+# Images (task PNGs, later video) live in the on-server MinIO. Populate it once
+# from the shared Yandex bucket:  deploy/sync-content.sh   (see deploy/README.md)
+#
+# NO domain / HTTPS yet: the site is served on http://<SERVER_IP>/ . Passwords go
+# over plain HTTP until a domain + Certbot are added (see deploy/README.md).
+name: sfc
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sfc-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sfc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-sfc}
+    # Not published to the host: only the compose network reaches it.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sfc} -d ${POSTGRES_DB:-sfc}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: sfc-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # On-server S3-compatible object storage for course content (task images, later
+  # video). Populate it from the shared Yandex bucket with deploy/sync-content.sh.
+  # Root creds ARE the S3_* creds the content service signs URLs with — set both
+  # from the same values in .env.
+  minio:
+    # Docker Hub's minio/minio is gated; use the quay.io mirror.
+    image: quay.io/minio/minio:latest
+    container_name: sfc-minio
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    ports:
+      # 9000 is PUBLIC: the browser opens signed media URLs directly against it,
+      # so S3_ENDPOINT in .env must be http://<SERVER_IP>:9000 (see deploy/README).
+      - "9000:9000"
+      # Admin console bound to localhost only — reach it via an SSH tunnel.
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - miniodata:/data
+
+  auth:
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    container_name: sfc-auth
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      REDIS_URL: redis://redis:6379/0
+      NOTIFICATION_URL: http://notification:8000
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      notification:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  user:
+    build:
+      context: .
+      dockerfile: services/user/Dockerfile
+    container_name: sfc-user
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      REDIS_URL: redis://redis:6379/0
+      NOTIFICATION_URL: http://notification:8000
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      notification:
+        condition: service_started
+      auth:
+        condition: service_started
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  course:
+    build:
+      context: .
+      dockerfile: services/course/Dockerfile
+    container_name: sfc-course
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  access:
+    build:
+      context: .
+      dockerfile: services/access/Dockerfile
+    container_name: sfc-access
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  progress:
+    build:
+      context: .
+      dockerfile: services/progress/Dockerfile
+    container_name: sfc-progress
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  content:
+    build:
+      context: .
+      dockerfile: services/content/Dockerfile
+    container_name: sfc-content
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      ROOT_PATH: /api
+      ACCESS_URL: http://access:8000
+      # S3_ENDPOINT comes from .env and MUST be the browser-reachable address
+      # (http://<SERVER_IP>:9000): the service only SIGNS URLs, the browser opens
+      # them, so the host in the signature must resolve for the browser.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      access:
+        condition: service_started
+      minio:
+        condition: service_started
+    # Migrations -> seed tasks from the bucket (only if the table is empty) -> serve.
+    command: sh -c "alembic upgrade head && python -m app.seed_content && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  payment:
+    build:
+      context: .
+      dockerfile: services/payment/Dockerfile
+    container_name: sfc-payment
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      ROOT_PATH: /api
+      COURSE_URL: http://course:8000
+      ACCESS_URL: http://access:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      course:
+        condition: service_started
+      access:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  notification:
+    build:
+      context: .
+      dockerfile: services/notification/Dockerfile
+    container_name: sfc-notification
+    restart: unless-stopped
+    env_file: .env
+    # Real transactional mail over SMTP. Fill MAIL_SMTP_* in .env or verification
+    # codes are silently NOT delivered (users can't confirm email / log in).
+    environment:
+      SMTP_HOST: ${MAIL_SMTP_HOST:-localhost}
+      SMTP_PORT: ${MAIL_SMTP_PORT:-587}
+      SMTP_USERNAME: ${MAIL_SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${MAIL_SMTP_PASSWORD:-}
+      SMTP_USE_TLS: ${MAIL_SMTP_USE_TLS:-false}
+      SMTP_START_TLS: ${MAIL_SMTP_START_TLS:-true}
+      SMTP_FROM: ${MAIL_SMTP_FROM:-SFC <no-reply@sfc.local>}
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  landing:
+    build:
+      context: frontend/landing
+      dockerfile: Dockerfile
+    container_name: sfc-landing
+    restart: unless-stopped
+    depends_on:
+      - auth
+
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: sfc-gateway
+    restart: unless-stopped
+    depends_on:
+      - landing
+      - auth
+      - user
+      - course
+      - access
+      - payment
+      - progress
+      - content
+    ports:
+      # Whole site on one origin, port 80 -> http://<SERVER_IP>/
+      - "80:80"
+    volumes:
+      # Same gateway config as the local stack (proxies to service names; the
+      # routing is origin-agnostic, so no prod-specific copy is needed).
+      - ./nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:
