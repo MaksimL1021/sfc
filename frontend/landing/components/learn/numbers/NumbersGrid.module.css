@@ -60,7 +60,10 @@
     box-shadow 0.2s,
     background 0.18s;
 }
-.cell:hover {
+/* Подсветка идёт по data-hovered (реальные pointer-события в NumbersGrid.tsx), а
+   не по :hover: живой хит-тест :hover переживает клиентскую навигацию Next.js и
+   "залипает" на карточке, пересозданной под неподвижным курсором. */
+.cell[data-hovered='true'] {
   border-color: var(--green);
   background: var(--green-tint);
   box-shadow: var(--shadow-soft);
@@ -101,7 +104,7 @@
   font-weight: 700;
   letter-spacing: -0.005em;
 }
-.cell:hover .numInner {
+.cell[data-hovered='true'] .numInner {
   color: var(--green);
 }
 .art {
@@ -117,7 +120,7 @@
   transform: translateZ(0);
   will-change: opacity;
 }
-.cell:hover .art {
+.cell[data-hovered='true'] .art {
   opacity: 1;
 }
 
@@ -159,7 +162,7 @@
 }
 /* На ховере фон карточки зелёный (--green-tint) и почти совпадает с --highlight —
    чтобы полоски не сливались, пустую часть трека делаем белой. */
-.cell:hover .track {
+.cell[data-hovered='true'] .track {
   background: var(--white);
 }
 .trackFill {
