@@ -5,6 +5,8 @@ object storage. Answers are never exposed here (input checking will be a separat
 server-side endpoint once answers are finalised).
 """
 
+from pathlib import Path
+
 from app.core.config import Settings
 from app.core.exceptions import NotFoundError
 from app.core.storage import presigned_get_url
@@ -80,7 +82,8 @@ class ContentService:
                 presigned_get_url(
                     task.file_key,
                     self._settings,
-                    download_name=f"{task.number}-{task.subnumber}.txt",
+                    # Расширение исходного файла (не всегда .txt - бывают и .xlsx/.xls/.ods).
+                    download_name=f"{task.number}-{task.subnumber}{Path(task.file_key).suffix}",
                 )
                 if task.file_key
                 else None
