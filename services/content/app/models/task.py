@@ -41,4 +41,7 @@ class ContentTask(Base):
     # /24/26/27 и т.п., которые нужно решать программой по внешнему файлу).
     # NULL — скачивать нечего.
     file_key: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    # Второй приложенный файл (задачи, где вариантов входных данных два - «А» и «Б»,
+    # например №27). NULL — второго файла нет, кнопка скачивания одна.
+    file_key_b: Mapped[str | None] = mapped_column(String(256), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
