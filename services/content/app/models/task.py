@@ -27,9 +27,11 @@ class ContentTask(Base):
     gran_slug: Mapped[str] = mapped_column(String(96))
     subnumber: Mapped[int] = mapped_column(Integer)
     face: Mapped[str | None] = mapped_column(String(8), nullable=True)
-    # Ответ задачи (из имени файла выгрузки). NULL — пока не известен (№25/27 КР и т.п.).
-    # Это страница разбора: ответ показывается по кнопке, поэтому отдаётся клиенту.
-    answer: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # Ответ задачи (из имени файла выгрузки, либо построчно из документа с ответами
+    # для табличных задач вроде №25/27, где ответ - несколько строк, а не одно число).
+    # NULL — пока не известен. Это страница разбора: ответ показывается по кнопке,
+    # поэтому отдаётся клиенту.
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Текст условия (markdown), если задача ТОЛЬКО текстовая — тогда фронт рисует
     # текст, а не картинку. NULL — в задании есть рисунок/схема → показываем картинку.
     body_text: Mapped[str | None] = mapped_column(Text, nullable=True)
