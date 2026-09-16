@@ -51,6 +51,15 @@ class ContentTaskRepository:
         task.body_text = body_text
         return True
 
+    async def set_figure_key(self, task_id: str, figure_key: str) -> bool:
+        """Set the illustration image's bucket key (hybrid text+picture tasks).
+        False if no such task."""
+        task = await self._session.get(ContentTask, task_id)
+        if task is None:
+            return False
+        task.figure_key = figure_key
+        return True
+
     async def set_file_key(self, task_id: str, file_key: str) -> bool:
         """Set the attached input-data file's bucket key. False if no such task."""
         task = await self._session.get(ContentTask, task_id)

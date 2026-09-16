@@ -141,6 +141,20 @@ function splitAtTable(md: string): { before: string; table: string; after: strin
   };
 }
 
+/** Маркер места крупной картинки-иллюстрации ВНУТРИ текста условия (текст →
+ *  картинка на всю ширину → текст), например №3: большой скриншот базы данных
+ *  между вступлением и вопросом. В отличие от splitAtTable (компактная
+ *  иллюстрация рядом с таблицей), тут картинка встаёт отдельным блоком. */
+const FIGURE_MARKER = '[РИСУНОК]';
+function splitAtFigureMarker(md: string): { before: string; after: string } | null {
+  const idx = md.indexOf(FIGURE_MARKER);
+  if (idx === -1) return null;
+  return {
+    before: md.slice(0, idx).trim(),
+    after: md.slice(idx + FIGURE_MARKER.length).trim(),
+  };
+}
+
 export function NumberScreen({
   courseId,
   cardId,
@@ -295,6 +309,25 @@ function BlockDetail({
         <div className={styles.qCond}>
           {!task ? (
             <p className={styles.condEmpty}>В этом блоке пока нет заданий.</p>
+          ) : task.body_text && task.figure_url && splitAtFigureMarker(task.body_text) ? (
+            // Условие текстом, а посреди него — крупная картинка на всю ширину
+            // (текст → картинка → текст), например №3: скриншот базы данных
+            // между вступлением и вопросом.
+            (() => {
+              const { before, after } = splitAtFigureMarker(task.body_text)!;
+              return (
+                <div className={styles.condText}>
+                  {before && <CondMarkdown>{before}</CondMarkdown>}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    className={styles.condFigureFull}
+                    src={task.figure_url}
+                    alt={`Иллюстрация к задаче ${index + 1}`}
+                  />
+                  {after && <CondMarkdown>{after}</CondMarkdown>}
+                </div>
+              );
+            })()
           ) : task.body_text && task.figure_url ? (
             // Гибрид: интро и вопрос на всю ширину, а таблица и картинка-иллюстрация
             // (граф-схема/чертёж) стоят в одной строке — картинка на уровне таблицы,
