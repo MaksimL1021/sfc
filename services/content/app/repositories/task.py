@@ -66,3 +66,12 @@ class ContentTaskRepository:
             return False
         task.file_key_b = file_key_b
         return True
+
+    async def set_answer(self, task_id: str, answer: str) -> bool:
+        """Set the task's answer (single value or multi-line, e.g. table answers).
+        False if no such task."""
+        task = await self._session.get(ContentTask, task_id)
+        if task is None:
+            return False
+        task.answer = answer
+        return True

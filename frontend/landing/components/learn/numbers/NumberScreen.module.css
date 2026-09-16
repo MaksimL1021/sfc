@@ -1384,4 +1384,7 @@ table.roads td {
   font-weight: 700;
   color: var(--green);
   font-variant-numeric: tabular-nums;
+  /* Табличные ответы (№25/27 и т.п.) - несколько строк "число число"; сохраняем
+     переносы вместо того, чтобы схлопывать их в один пробел. */
+  white-space: pre-line;
 }
