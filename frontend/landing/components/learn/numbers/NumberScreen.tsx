@@ -338,16 +338,39 @@ function BlockDetail({
         </div>
         <div className={styles.qRule} />
         <div className={styles.qActions}>
-          {task?.file_url && (
-            <a
-              href={task.file_url}
-              download
-              className={styles.fileBtn}
-              aria-label="Скачать файл с входными данными"
-            >
-              <IconFileDownload />
-            </a>
-          )}
+          {task?.file_url &&
+            (task.file_url_b ? (
+              // Два варианта входных данных (например №27) — подписанные кнопки «А»/«Б».
+              <>
+                <a
+                  href={task.file_url}
+                  download
+                  className={`${styles.fileBtn} ${styles.fileBtnLabeled}`}
+                  aria-label="Скачать файл с входными данными, вариант А"
+                >
+                  <IconFileDownload />
+                  <span className={styles.fileBtnText}>А</span>
+                </a>
+                <a
+                  href={task.file_url_b}
+                  download
+                  className={`${styles.fileBtn} ${styles.fileBtnLabeled}`}
+                  aria-label="Скачать файл с входными данными, вариант Б"
+                >
+                  <IconFileDownload />
+                  <span className={styles.fileBtnText}>Б</span>
+                </a>
+              </>
+            ) : (
+              <a
+                href={task.file_url}
+                download
+                className={styles.fileBtn}
+                aria-label="Скачать файл с входными данными"
+              >
+                <IconFileDownload />
+              </a>
+            ))}
           <button
             type="button"
             className={`${styles.revealBtn}${open ? ` ${styles.revealOpen}` : ''}`}

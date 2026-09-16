@@ -65,6 +65,17 @@ class ContentService:
             raise NotFoundError(f"номер {number} не найден")
         return NumberDetail(id=number, tasks=[self._to_out(task) for task in tasks])
 
+    def _file_url(self, task: ContentTask, key: str | None, suffix: str = "") -> str | None:
+        """Подписанная ссылка на приложенный файл; расширение из самого ключа
+        (не всегда .txt - бывают и .xlsx/.xls/.ods)."""
+        if not key:
+            return None
+        return presigned_get_url(
+            key,
+            self._settings,
+            download_name=f"{task.number}-{task.subnumber}{suffix}{Path(key).suffix}",
+        )
+
     def _to_out(self, task: ContentTask) -> TaskOut:
         return TaskOut(
             id=task.id,
@@ -78,14 +89,6 @@ class ContentService:
             figure_url=(
                 presigned_get_url(task.figure_key, self._settings) if task.figure_key else None
             ),
-            file_url=(
-                presigned_get_url(
-                    task.file_key,
-                    self._settings,
-                    # Расширение исходного файла (не всегда .txt - бывают и .xlsx/.xls/.ods).
-                    download_name=f"{task.number}-{task.subnumber}{Path(task.file_key).suffix}",
-                )
-                if task.file_key
-                else None
-            ),
+            file_url=self._file_url(task, task.file_key, suffix="-А" if task.file_key_b else ""),
+            file_url_b=self._file_url(task, task.file_key_b, suffix="-Б"),
         )
