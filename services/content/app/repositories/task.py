@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.task import ContentTask
@@ -75,3 +75,16 @@ class ContentTaskRepository:
             return False
         task.answer = answer
         return True
+
+    async def set_face_for_gran(self, number: str, gran_slug: str, face: str) -> int:
+        """Точечно переопределяет канонич. грань для всех задач (номер, слаг-грани) -
+        когда автоопределение по имени слага (``canonical_face``) ошиблось (например
+        слаг содержит "новый", но по факту это обычные КР/ДЗ, а не NEW). Возвращает
+        число обновлённых строк."""
+        result = await self._session.execute(
+            update(ContentTask)
+            .where(ContentTask.number == number, ContentTask.gran_slug == gran_slug)
+            .values(face=face)
+            .returning(ContentTask.id)
+        )
+        return len(result.all())
