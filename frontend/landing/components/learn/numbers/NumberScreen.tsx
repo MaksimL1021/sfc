@@ -71,6 +71,17 @@ function IconRefresh() {
     </svg>
   );
 }
+/** Приложенный файл с входными данными (задачи, которые нужно решать программой). */
+function IconFileDownload() {
+  return (
+    <svg {...svgBase} aria-hidden="true">
+      <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+      <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
+      <path d="M12 17v-6" />
+      <path d="M9.5 14.5l2.5 2.5l2.5 -2.5" />
+    </svg>
+  );
+}
 
 const FACE_META: Record<Face, { icon: ReactNode; heading: string }> = {
   kr: { icon: <IconPencil />, heading: 'Классная работа' },
@@ -123,7 +134,10 @@ function splitAtTable(md: string): { before: string; table: string; after: strin
   return {
     before: lines.slice(0, start).join('\n').trim(),
     table: lines.slice(start, end + 1).join('\n'),
-    after: lines.slice(end + 1).join('\n').trim(),
+    after: lines
+      .slice(end + 1)
+      .join('\n')
+      .trim(),
   };
 }
 
@@ -324,6 +338,16 @@ function BlockDetail({
         </div>
         <div className={styles.qRule} />
         <div className={styles.qActions}>
+          {task?.file_url && (
+            <a
+              href={task.file_url}
+              download
+              className={styles.fileBtn}
+              aria-label="Скачать файл с входными данными"
+            >
+              <IconFileDownload />
+            </a>
+          )}
           <button
             type="button"
             className={`${styles.revealBtn}${open ? ` ${styles.revealOpen}` : ''}`}

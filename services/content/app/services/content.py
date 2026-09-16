@@ -76,4 +76,11 @@ class ContentService:
             figure_url=(
                 presigned_get_url(task.figure_key, self._settings) if task.figure_key else None
             ),
+            file_url=(
+                presigned_get_url(
+                    task.file_key, self._settings, download_name=f"{task.number}-{task.subnumber}.txt"
+                )
+                if task.file_key
+                else None
+            ),
         )

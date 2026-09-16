@@ -50,3 +50,11 @@ class ContentTaskRepository:
             return False
         task.body_text = body_text
         return True
+
+    async def set_file_key(self, task_id: str, file_key: str) -> bool:
+        """Set the attached input-data file's bucket key. False if no such task."""
+        task = await self._session.get(ContentTask, task_id)
+        if task is None:
+            return False
+        task.file_key = file_key
+        return True
