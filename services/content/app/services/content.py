@@ -78,7 +78,9 @@ class ContentService:
             ),
             file_url=(
                 presigned_get_url(
-                    task.file_key, self._settings, download_name=f"{task.number}-{task.subnumber}.txt"
+                    task.file_key,
+                    self._settings,
+                    download_name=f"{task.number}-{task.subnumber}.txt",
                 )
                 if task.file_key
                 else None
