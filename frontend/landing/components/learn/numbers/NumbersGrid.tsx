@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 
 import { courseHasNumber } from '@/lib/course-profile';
@@ -47,6 +47,12 @@ function renderNumber(label: string): ReactNode {
 
 export function NumbersGrid({ courseId }: { courseId: string }) {
   const { statsFor, ready } = useNumberStats(courseId);
+  // Наведение держим в состоянии, а не на CSS :hover: при клиентской навигации
+  // (переход в номер и обратно) роутер пересоздаёт карточку под неподвижным
+  // курсором, и браузер трактует это как реальное наведение (:hover не событие,
+  // а живой хит-тест) — подсветка "залипает" на случайной карточке до движения
+  // мыши. Явные pointer-события применяются только по настоящему enter/leave.
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   // Курс ведёт не обязательно по всему кодификатору: вторая часть это только 24–27
   // (см. lib/course-profile). Порядок остаётся общим, по возрастанию номера.
   const cards = CARDS.filter((card) => courseHasNumber(courseId, card.id));
@@ -69,6 +75,9 @@ export function NumbersGrid({ courseId }: { courseId: string }) {
               key={card.id}
               href={`/learn/${courseId}/numbers/${card.id}`}
               className={styles.cell}
+              data-hovered={hoveredId === card.id}
+              onMouseEnter={() => setHoveredId(card.id)}
+              onMouseLeave={() => setHoveredId((id) => (id === card.id ? null : id))}
               aria-label={`${card.label}: ${card.topic}`}
             >
               <div className={styles.top}>
