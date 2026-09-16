@@ -29,11 +29,19 @@ def _client() -> BaseClient:
     )
 
 
-def presigned_get_url(key: str, settings: Settings) -> str:
-    """Подписанная GET-ссылка на объект бакета (живёт ``s3_url_ttl`` секунд)."""
+def presigned_get_url(key: str, settings: Settings, *, download_name: str | None = None) -> str:
+    """Подписанная GET-ссылка на объект бакета (живёт ``s3_url_ttl`` секунд).
+
+    ``download_name`` проставляет Content-Disposition: attachment — браузер сразу
+    скачивает файл под этим именем вместо открытия вкладки (нужно для приложенных
+    .txt с входными данными задачи).
+    """
+    params: dict[str, str] = {"Bucket": settings.s3_bucket, "Key": key}
+    if download_name:
+        params["ResponseContentDisposition"] = f'attachment; filename="{download_name}"'
     url = _client().generate_presigned_url(
         "get_object",
-        Params={"Bucket": settings.s3_bucket, "Key": key},
+        Params=params,
         ExpiresIn=settings.s3_url_ttl,
     )
     return str(url)

@@ -28,6 +28,9 @@ export interface ContentTask {
    *  текстом (`body_text`), а непереводимый фрагмент (граф-схема, чертёж) рисуется
    *  картинкой ПОД текстом. null → иллюстрации нет. */
   figure_url: string | null;
+  /** Подписанная ссылка на приложенный файл с входными данными (задачи, которые
+   *  нужно решать программой). null → скачивать нечего. */
+  file_url: string | null;
 }
 
 export interface NumberDetail {

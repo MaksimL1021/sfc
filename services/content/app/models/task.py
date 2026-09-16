@@ -37,4 +37,8 @@ class ContentTask(Base):
     # (body_text), а непереводимый в текст фрагмент (граф-схема, чертёж) остаётся
     # рисунком и показывается ПОД текстом. NULL — иллюстрации нет.
     figure_key: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    # Ключ приложенного файла с входными данными в бакете (задачи №3/9/17/18/22/
+    # /24/26/27 и т.п., которые нужно решать программой по внешнему файлу).
+    # NULL — скачивать нечего.
+    file_key: Mapped[str | None] = mapped_column(String(256), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
