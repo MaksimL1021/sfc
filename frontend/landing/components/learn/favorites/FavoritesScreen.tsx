@@ -150,12 +150,21 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
         )}
       </div>
 
-      <div className={`${styles.main}${shown.length === 0 ? ` ${styles.mainEmpty}` : ''}`}>
+      <div
+        className={`${styles.main}${!ready || shown.length === 0 ? ` ${styles.mainEmpty}` : ''}`}
+      >
         {/* Заголовка на экране нет: раздел и так назван в шапке курса. Для скринридера
             и структуры документа он остаётся, скрытый визуально. */}
         <h1 className={styles.srOnly}>Избранное</h1>
 
-        {shown.length === 0 ? (
+        {!ready ? (
+          // Пока не пришёл ни прогресс, ни содержимое отмеченных номеров, НЕ показываем
+          // «Нет избранных задач» — иначе список при каждом заходе на секунду мелькает
+          // пустым, а потом резко наполняется. Лучше нейтральная загрузка.
+          <div className={styles.empty} aria-busy="true">
+            <p className={styles.emptyTitle}>Загрузка…</p>
+          </div>
+        ) : shown.length === 0 ? (
           <div className={styles.empty}>
             <span className={styles.emptyStar} aria-hidden="true">
               <svg viewBox="0 0 24 24">
