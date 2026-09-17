@@ -1,17 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
-import 'katex/dist/katex.min.css';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 
 import { type Face } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
 import { useWorksDone } from '@/lib/works-done';
+import { useFavorites } from '@/lib/favorites';
 
+import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
+import { flyToFavorites } from './flyToFavorites';
 import styles from './NumberScreen.module.css';
 
 /**
@@ -71,18 +69,6 @@ function IconRefresh() {
     </svg>
   );
 }
-/** Приложенный файл с входными данными (задачи, которые нужно решать программой). */
-function IconFileDownload() {
-  return (
-    <svg {...svgBase} aria-hidden="true">
-      <path d="M14 3v4a1 1 0 0 0 1 1h4" />
-      <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
-      <path d="M12 17v-6" />
-      <path d="M9.5 14.5l2.5 2.5l2.5 -2.5" />
-    </svg>
-  );
-}
-
 const FACE_META: Record<Face, { icon: ReactNode; heading: string }> = {
   kr: { icon: <IconPencil />, heading: 'Классная работа' },
   dz: { icon: <IconHome />, heading: 'Домашнее задание' },
@@ -111,48 +97,6 @@ function CheckMark({ className }: { className: string }) {
       />
     </svg>
   );
-}
-
-/** Markdown условия: единый набор плагинов (GFM-таблицы + формулы KaTeX). */
-function CondMarkdown({ children }: { children: string }) {
-  return (
-    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-      {children}
-    </ReactMarkdown>
-  );
-}
-
-/** Разбивает условие на текст ДО таблицы, саму таблицу и текст ПОСЛЕ. Нужно, чтобы у
- *  «гибридной» задачи таблица и картинка-иллюстрация встали в одну строку, а интро и
- *  вопрос остались на всю ширину. Таблица — непрерывный блок строк, начинающихся с «|». */
-function splitAtTable(md: string): { before: string; table: string; after: string } {
-  const lines = md.split('\n');
-  const start = lines.findIndex((l) => l.trim().startsWith('|'));
-  if (start === -1) return { before: md, table: '', after: '' };
-  let end = start;
-  while (end + 1 < lines.length && lines[end + 1].trim().startsWith('|')) end++;
-  return {
-    before: lines.slice(0, start).join('\n').trim(),
-    table: lines.slice(start, end + 1).join('\n'),
-    after: lines
-      .slice(end + 1)
-      .join('\n')
-      .trim(),
-  };
-}
-
-/** Маркер места крупной картинки-иллюстрации ВНУТРИ текста условия (текст →
- *  картинка на всю ширину → текст), например №3: большой скриншот базы данных
- *  между вступлением и вопросом. В отличие от splitAtTable (компактная
- *  иллюстрация рядом с таблицей), тут картинка встаёт отдельным блоком. */
-const FIGURE_MARKER = '[РИСУНОК]';
-function splitAtFigureMarker(md: string): { before: string; after: string } | null {
-  const idx = md.indexOf(FIGURE_MARKER);
-  if (idx === -1) return null;
-  return {
-    before: md.slice(0, idx).trim(),
-    after: md.slice(idx + FIGURE_MARKER.length).trim(),
-  };
 }
 
 export function NumberScreen({
@@ -186,6 +130,7 @@ export function NumberScreen({
     if (block) {
       return (
         <BlockDetail
+          courseId={courseId}
           face={open.face}
           block={block}
           initialTask={initialTask}
@@ -273,11 +218,13 @@ export function NumberScreen({
  * ставят на весь блок из списка работ, на самой карточке задачи её нет.
  */
 function BlockDetail({
+  courseId,
   face,
   block,
   initialTask,
   onBack,
 }: {
+  courseId: string;
   face: Face;
   block: NumberBlock;
   initialTask?: number;
@@ -293,6 +240,15 @@ function BlockDetail({
     setOpen(false);
   };
 
+  const favorites = useFavorites(courseId);
+  const favored = !!task && favorites.has(task.id);
+  const toggleFavorite = (e: MouseEvent<HTMLButtonElement>) => {
+    if (!task) return;
+    const willFavor = !favorites.has(task.id);
+    favorites.toggle(task.id);
+    if (willFavor) flyToFavorites(e.currentTarget);
+  };
+
   return (
     <div className={`container ${styles.detail}`}>
       <button type="button" className={styles.back} onClick={onBack}>
@@ -304,135 +260,23 @@ function BlockDetail({
           <span className={styles.qBadge}>
             {FACE_META[face].heading} · Задача {index + 1}
           </span>
+          <button
+            type="button"
+            className={`${styles.favStar}${favored ? ` ${styles.favStarOn}` : ''}`}
+            aria-pressed={favored}
+            aria-label={favored ? 'Убрать из избранного' : 'Добавить в избранное'}
+            disabled={!task}
+            onClick={toggleFavorite}
+          >
+            <StarIcon />
+          </button>
         </div>
         <div className={styles.qRule} />
         <div className={styles.qCond}>
-          {!task ? (
-            <p className={styles.condEmpty}>В этом блоке пока нет заданий.</p>
-          ) : task.body_text && task.figure_url && splitAtFigureMarker(task.body_text) ? (
-            // Условие текстом, а посреди него — крупная картинка на всю ширину
-            // (текст → картинка → текст), например №3: скриншот базы данных
-            // между вступлением и вопросом.
-            (() => {
-              const { before, after } = splitAtFigureMarker(task.body_text)!;
-              return (
-                <div className={styles.condText}>
-                  {before && <CondMarkdown>{before}</CondMarkdown>}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    className={styles.condFigureFull}
-                    src={task.figure_url}
-                    alt={`Иллюстрация к задаче ${index + 1}`}
-                  />
-                  {after && <CondMarkdown>{after}</CondMarkdown>}
-                </div>
-              );
-            })()
-          ) : task.body_text && task.figure_url ? (
-            // Гибрид: интро и вопрос на всю ширину, а таблица и картинка-иллюстрация
-            // (граф-схема/чертёж) стоят в одной строке — картинка на уровне таблицы,
-            // справа от неё.
-            (() => {
-              const { before, table, after } = splitAtTable(task.body_text);
-              return (
-                <div className={`${styles.condText} ${styles.condHasFig}`}>
-                  {before && <CondMarkdown>{before}</CondMarkdown>}
-                  <div className={styles.tableRow}>
-                    {table && (
-                      <div className={styles.tableWrap}>
-                        <CondMarkdown>{table}</CondMarkdown>
-                      </div>
-                    )}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      className={styles.condFigure}
-                      src={task.figure_url}
-                      alt={`Иллюстрация к задаче ${index + 1}`}
-                    />
-                  </div>
-                  {after && <CondMarkdown>{after}</CondMarkdown>}
-                </div>
-              );
-            })()
-          ) : task.body_text ? (
-            // Условие только текстом (markdown), без иллюстрации.
-            <div className={styles.condText}>
-              <CondMarkdown>{task.body_text}</CondMarkdown>
-            </div>
-          ) : (
-            // В задании есть рисунок/схема — показываем картинку условия.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              className={styles.condImg}
-              src={task.image_url}
-              alt={`Условие задачи ${index + 1}`}
-            />
-          )}
+          <TaskCondition task={task} index={index} />
         </div>
         <div className={styles.qRule} />
-        <div className={styles.qActions}>
-          {task?.file_url &&
-            (task.file_url_b ? (
-              // Два варианта входных данных (например №27) — подписанные кнопки «А»/«Б».
-              <>
-                <a
-                  href={task.file_url}
-                  download
-                  className={`${styles.fileBtn} ${styles.fileBtnLabeled}`}
-                  aria-label="Скачать файл с входными данными, вариант А"
-                >
-                  <IconFileDownload />
-                  <span className={styles.fileBtnText}>А</span>
-                </a>
-                <a
-                  href={task.file_url_b}
-                  download
-                  className={`${styles.fileBtn} ${styles.fileBtnLabeled}`}
-                  aria-label="Скачать файл с входными данными, вариант Б"
-                >
-                  <IconFileDownload />
-                  <span className={styles.fileBtnText}>Б</span>
-                </a>
-              </>
-            ) : (
-              <a
-                href={task.file_url}
-                download
-                className={styles.fileBtn}
-                aria-label="Скачать файл с входными данными"
-              >
-                <IconFileDownload />
-              </a>
-            ))}
-          <button
-            type="button"
-            className={`${styles.revealBtn}${open ? ` ${styles.revealOpen}` : ''}`}
-            aria-expanded={open}
-            disabled={!task}
-            onClick={() => setOpen((o) => !o)}
-          >
-            {open ? 'Скрыть ответ' : 'Показать ответ'}
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2.2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M6 9l6 6 6-6" />
-            </svg>
-          </button>
-        </div>
-        {open && task && (
-          <div className={styles.answer}>
-            <div className={`${styles.ansRow} ${styles.ansRowAnswer}`}>
-              <span className={styles.ansLabel}>Ответ</span>
-              <span className={styles.ansValue}>{task.answer ?? 'ответ пока не добавлен'}</span>
-            </div>
-          </div>
-        )}
+        <TaskActions task={task} index={index} open={open} onToggle={() => setOpen((o) => !o)} />
       </article>
     </div>
   );

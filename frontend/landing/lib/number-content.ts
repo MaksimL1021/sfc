@@ -32,12 +32,15 @@ export interface NumberFace {
   blocks: NumberBlock[];
 }
 
+// toFaces экспортирован отдельно — избранному (lib/favorites.ts) нужна та же
+// группировка задач по грани/блоку для нескольких номеров сразу, не через хук.
+
 /** Натуральное сравнение слагов, чтобы «кр10» шёл после «кр2», а не после «кр1». */
 function compareNatural(a: string, b: string): number {
   return a.localeCompare(b, 'ru', { numeric: true });
 }
 
-function toFaces(tasks: ContentTask[]): NumberFace[] {
+export function toFaces(tasks: ContentTask[]): NumberFace[] {
   const byFaceGran = new Map<Face, Map<string, ContentTask[]>>();
   for (const task of tasks) {
     if (task.face === null) continue;
@@ -66,9 +69,7 @@ const contentCache = new Map<string, NumberFace[]>();
 
 export function useNumberContent(courseId: string, number: string) {
   const cacheKey = `${courseId}:${number}`;
-  const [faces, setFaces] = useState<NumberFace[] | null>(
-    () => contentCache.get(cacheKey) ?? null,
-  );
+  const [faces, setFaces] = useState<NumberFace[] | null>(() => contentCache.get(cacheKey) ?? null);
   const [error, setError] = useState(false);
 
   useEffect(() => {
