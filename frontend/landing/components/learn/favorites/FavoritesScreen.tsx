@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { taskIndexOf, useFavorites } from '@/lib/favorites';
+import { useFavoriteTasks } from '@/lib/favorites';
+import { getCard } from '@/lib/numbers-data';
 
 import { FavoriteTaskCard } from './FavoriteTaskCard';
 import styles from './FavoritesScreen.module.css';
 
 /** «19-21» → 19 для сортировки вкладок по номеру. */
-const numOf = (cardId: string) => parseInt(cardId, 10) || 0;
+const numOf = (number: string) => parseInt(number, 10) || 0;
 
 /** Подпись в капсуле: только ведущее число со значком номера. Капсула узкая, и
  *  «№19–21» в неё не влезает: показываем «№19», а полное название номера уходит в
@@ -29,9 +30,9 @@ const shortLabel = (cardId: string, full: string) => {
  * же убирает карточку; таймкод уводит в исходный блок.
  */
 export function FavoritesScreen({ courseId }: { courseId: string }) {
-  const { items, ready, remove } = useFavorites(courseId);
+  const { items, ready, remove } = useFavoriteTasks(courseId);
   const tabKey = `sfc:fav:${courseId}:tab`;
-  const [tab, setTab] = useState<string>('all'); // 'all' | cardId
+  const [tab, setTab] = useState<string>('all'); // 'all' | number
 
   useEffect(() => {
     try {
@@ -54,7 +55,7 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
   // Номера, где есть отметки — по возрастанию номера.
   const numbers = useMemo(() => {
     const byId = new Map<string, string>();
-    for (const it of items) byId.set(it.cardId, it.cardLabel);
+    for (const it of items) byId.set(it.number, getCard(it.number)?.label ?? `№${it.number}`);
     return [...byId.entries()]
       .map(([id, label]) => ({ id, label }))
       .sort((a, b) => numOf(a.id) - numOf(b.id));
@@ -62,7 +63,7 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
 
   // Вкладка номера опустела (сняли последнюю звезду) → возвращаемся на «Все».
   useEffect(() => {
-    if (ready && tab !== 'all' && !items.some((i) => i.cardId === tab)) {
+    if (ready && tab !== 'all' && !items.some((i) => i.number === tab)) {
       setTab('all');
       try {
         localStorage.setItem(tabKey, 'all');
@@ -72,7 +73,7 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
     }
   }, [ready, items, tab, tabKey]);
 
-  const shown = tab === 'all' ? items : items.filter((i) => i.cardId === tab);
+  const shown = tab === 'all' ? items : items.filter((i) => i.number === tab);
 
   // Номера не влезли в капсулу → внизу показываем стрелку. Считаем по факту, а не по
   // числу номеров: сколько войдёт, зависит от высоты окна.
@@ -171,8 +172,8 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
             {shown.map((it) => (
               <li key={it.id}>
                 <FavoriteTaskCard
-                  item={it}
-                  href={`/learn/${courseId}/numbers/${it.cardId}?face=${it.face}&block=${it.blockId}&task=${taskIndexOf(it)}`}
+                  info={it}
+                  href={`/learn/${courseId}/numbers/${it.number}?face=${it.face}&block=${it.block.id}&task=${it.index + 1}`}
                   onUnstar={() => remove(it.id)}
                 />
               </li>

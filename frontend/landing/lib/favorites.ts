@@ -2,101 +2,141 @@
 
 /**
  * Сквозное «Избранное» курса (Confluence «Под ключ · Раздел „Избранное"»). Звезда
- * на карточке задачи (во всех гранях) кладёт задачу сюда; раздел «Избранное»
- * показывает те же карточки с полным путём в шапке.
+ * на карточке задачи (во всех гранях всех номеров) кладёт задачу сюда; раздел
+ * «Избранное» показывает те же карточки с полным путём в шапке.
  *
  * Хранилище — общий прогресс курса (namespace `favorites`), где лежат только id
- * задач. Карточка детерминированно восстанавливается из статических данных курса
- * (`numbers-data`) по id — денормализованные поля в БД не дублируем.
+ * задач. id задачи — это `ContentTask.id` сервиса content, вида
+ * `numbers/<номер>/<слаг-грани>/<подномер>.png`: он уже несёт номер и грань, поэтому
+ * карточку для «Избранного» просто перезапрашиваем у content по этим id, ничего
+ * своего не денормализуем.
  */
 
-import { useCallback, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
+import { getAccessToken } from './auth-api';
+import { getNumberContent, type ContentTask, type Face } from './content-api';
+import { toFaces, type NumberBlock, type NumberFace } from './number-content';
 import { useCourseProgress } from './course-progress';
-import { getCard, workNameOf, type Face, type TaskKind } from './numbers-data';
 
-/** Отмеченная задача: несёт всё, чтобы «Избранное» собрало карточку и путь к ней. */
-export type FavoriteTask = {
-  /** task.id — уникальный ключ в пределах курса. */
+/** Разобранные части id задачи: номер и слаг-грани нужны, чтобы перезапросить
+ *  содержимое номера и найти задачу в нём. */
+export interface FavoriteRef {
   id: string;
-  cardId: string;
-  cardLabel: string;
-  face: Face;
-  faceLabel: string;
-  blockId: string;
-  blockTitle: string;
-  taskLabel: string;
-  kind: TaskKind;
-  answer: string;
-  jump: string;
-};
-
-/** id отметки — адрес задачи целиком. Номер в нём обязателен: «КР1, задача 7» есть
- *  у каждого номера курса, и без него отметки из разных номеров схлопнулись бы в одну. */
-export function favoriteId(cardId: string, blockId: string, taskNo: number): string {
-  return `${cardId}-${blockId}-t${taskNo}`;
+  number: string;
+  granSlug: string;
 }
 
-/** Порядковый номер задачи внутри работы (1-based). Отдельным полем не хранится:
- *  id отметки и есть адрес задачи, номер идёт в нём хвостом «…-t7». Нужен диплинку
- *  из «Избранного», иначе разбор всегда открывался бы на первой задаче. */
-export function taskIndexOf(fav: FavoriteTask): number {
-  const m = /-t(\d+)$/.exec(fav.id);
-  return m ? Number(m[1]) : 1;
-}
+const ID_RE = /^numbers\/([^/]+)\/([^/]+)\/\d+\.[a-z0-9]+$/i;
 
-/** Адрес задачи в id: `${cardId}-${face}-${blockNum}-t${taskNo}`. cardId сам может
- *  содержать дефис (напр. «19-21»), поэтому разбираем с хвоста. */
-const FAVORITE_ID_RE = /^(.+)-(kr|dz|new|repeat)-(\d+)-t(\d+)$/;
-
-/**
- * Восстановить карточку «Избранного» из одного id. Данные курса детерминированы
- * (seeded-генерация в `numbers-data`), поэтому денормализовать нечего: имя работы
- * считает `workNameOf`, метку номера — `getCard`. Поля, которые список не рендерит
- * (ответ/таймкод берутся из разбора по месту), оставляем пустыми. Возвращает null,
- * если id не парсится или номера уже нет в курсе — такую отметку просто не
- * показываем.
- */
-export function favoriteById(id: string): FavoriteTask | null {
-  const m = FAVORITE_ID_RE.exec(id);
+export function parseFavoriteId(id: string): FavoriteRef | null {
+  const m = ID_RE.exec(id);
   if (!m) return null;
-  const [, cardId, faceRaw, blockNo, taskNo] = m;
-  const card = getCard(cardId);
-  if (!card) return null;
-  const face = faceRaw as Face;
-  const blockId = `${faceRaw}-${blockNo}`;
-  return {
-    id,
-    cardId,
-    cardLabel: card.label,
-    face,
-    faceLabel: '',
-    blockId,
-    blockTitle: workNameOf(cardId, face, blockId) ?? '',
-    taskLabel: `Задача ${taskNo}`,
-    kind: 'kr',
-    answer: '',
-    jump: '',
-  };
+  const [, number, granSlug] = m;
+  return { id, number, granSlug };
 }
 
+/** Отметки текущего пользователя: только id + toggle/remove, без содержимого задач
+ *  (за ним — {@link useFavoriteTasks}). Годится и для одной звезды на карточке
+ *  (нужен только `has`/`toggle`), не тянет лишний фетч контента. */
 export function useFavorites(_courseId: string) {
   const { flags, ready, setFlag } = useCourseProgress();
   const ids = flags.favorites;
 
-  const items = useMemo(
-    () => [...ids].map(favoriteById).filter((f): f is FavoriteTask => f !== null),
+  const has = (id: string) => ids.has(id);
+  const toggle = (id: string) => setFlag('favorites', id, !ids.has(id));
+  const remove = (id: string) => setFlag('favorites', id, false);
+
+  return { ids, ready, has, toggle, remove };
+}
+
+/** Одна отмеченная задача с реальным содержимым — то, что «Избранное» рисует
+ *  карточкой (условие/ответ/скачивание, как в разборе номера). */
+export interface FavoriteTaskInfo {
+  id: string;
+  number: string;
+  face: Face;
+  block: NumberBlock;
+  /** 0-based позиция задачи в блоке — совпадает с степпером разбора (index+1). */
+  index: number;
+  task: ContentTask;
+}
+
+/** Отметки + их реальное содержимое, для экрана «Избранное». Перезапрашивает
+ *  content по каждому номеру, где есть хоть одна отметка (тот же запрос, что и
+ *  страница номера, — контент раз выгружен, дальше рендерится из ответа). Отметка
+ *  на задачу, которой больше нет в номере (или номер ещё не отдал контент),
+ *  молча пропускается — так безопаснее, чем падать на рассинхроне. */
+export function useFavoriteTasks(courseId: string) {
+  const { ids, ready: favReady, remove } = useFavorites(courseId);
+
+  const refs = useMemo(
+    () => [...ids].map(parseFavoriteId).filter((r): r is FavoriteRef => r !== null),
     [ids],
   );
-
-  const has = useCallback((id: string) => ids.has(id), [ids]);
-
-  const toggle = useCallback(
-    (fav: FavoriteTask) => setFlag('favorites', fav.id, !ids.has(fav.id)),
-    [setFlag, ids],
+  const numbers = useMemo(
+    () =>
+      [...new Set(refs.map((r) => r.number))].sort((a, b) =>
+        a.localeCompare(b, 'ru', { numeric: true }),
+      ),
+    [refs],
   );
+  const numbersKey = numbers.join(',');
 
-  const remove = useCallback((id: string) => setFlag('favorites', id, false), [setFlag]);
+  const [byNumber, setByNumber] = useState<Map<string, NumberFace[]>>(new Map());
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
-  return { items, ready, has, toggle, remove };
+  useEffect(() => {
+    if (numbers.length === 0) {
+      setByNumber(new Map());
+      setLoadedKey(numbersKey);
+      return;
+    }
+    const token = getAccessToken();
+    if (!token) return;
+    let active = true;
+    Promise.all(
+      numbers.map((n) =>
+        getNumberContent(courseId, n, token).then((detail) => [n, toFaces(detail.tasks)] as const),
+      ),
+    )
+      .then((pairs) => {
+        if (!active) return;
+        setByNumber(new Map(pairs));
+        setLoadedKey(numbersKey);
+      })
+      .catch(() => {
+        if (active) setLoadedKey(numbersKey); // не блокируем экран вечной загрузкой
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ключ уже содержит все номера
+  }, [numbersKey, courseId]);
+
+  const items = useMemo(() => {
+    const out: FavoriteTaskInfo[] = [];
+    for (const ref of refs) {
+      const faces = byNumber.get(ref.number);
+      if (!faces) continue;
+      for (const fg of faces) {
+        const block = fg.blocks.find((b) => b.id === ref.granSlug);
+        if (!block) continue;
+        const index = block.tasks.findIndex((t) => t.id === ref.id);
+        if (index === -1) continue;
+        out.push({
+          id: ref.id,
+          number: ref.number,
+          face: fg.face,
+          block,
+          index,
+          task: block.tasks[index],
+        });
+        break;
+      }
+    }
+    return out;
+  }, [refs, byNumber]);
+
+  return { items, ready: favReady && loadedKey === numbersKey, remove };
 }

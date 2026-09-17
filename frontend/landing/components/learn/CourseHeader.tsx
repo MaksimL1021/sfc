@@ -27,6 +27,7 @@ export function CourseHeader({ courseId }: { courseId: string }) {
   const { hasUnread } = useAnnouncementsRead(courseId);
 
   const announcementsHref = `${base}/announcements`;
+  const favoritesHref = `${base}/favorites`;
   // Состав разделов зависит от курса: «Python» есть только там, где курс «Python с
   // нуля» вплетён в программу (см. lib/course-profile).
   const { python } = courseProfile(courseId);
@@ -35,7 +36,7 @@ export function CourseHeader({ courseId }: { courseId: string }) {
     { href: `${base}/numbers`, label: 'Номера' },
     ...(python ? [{ href: `${base}/python`, label: 'Python' }] : []),
     { href: `${base}/variants`, label: 'Варианты' },
-    { href: `${base}/favorites`, label: 'Избранное' },
+    { href: favoritesHref, label: 'Избранное' },
     { href: announcementsHref, label: 'Объявления' },
   ];
 
@@ -56,6 +57,7 @@ export function CourseHeader({ courseId }: { courseId: string }) {
               href={s.href}
               className={isActive(s.href) ? styles.active : undefined}
               aria-current={isActive(s.href) ? 'page' : undefined}
+              {...(s.href === favoritesHref ? { 'data-nav-favorites': true } : {})}
             >
               {s.label}
               {s.href === announcementsHref && hasUnread && (
