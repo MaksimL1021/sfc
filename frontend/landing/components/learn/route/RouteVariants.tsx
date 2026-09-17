@@ -234,7 +234,12 @@ function Row({
   const krSlugs = real.blocksOf(block.id, 'kr');
   const dzSlugs = real.blocksOf(block.id, 'dz');
   const isSlugDone = (slug: string) => real.blockDone(block.id, slug);
-  const nextWork = firstOpenWork(krSlugs, dzSlugs, isSlugDone);
+  // Пока скелет курса не загружен, krSlugs/dzSlugs пустые НЕ потому, что у номера
+  // действительно нет блоков, а потому, что ответ ещё не пришёл — если в этот момент
+  // отдать ссылку на таблицу номера, клик успевает уйти по ней до того, как посчитается
+  // настоящий адрес (см. course-skeleton.ts). Поэтому пока !real.ready шапка не ссылка
+  // вовсе, а обычный блок: не вести никуда лучше, чем вести не туда.
+  const nextWork = real.ready ? firstOpenWork(krSlugs, dzSlugs, isSlugDone) : null;
   const headerHref = nextWork
     ? workHref(courseId, block.id, nextWork.face, nextWork.slug)
     : numberHref(courseId, block.id);
@@ -251,14 +256,21 @@ function Row({
       <div className={`${styles.card}${blockDone ? ` ${styles.cardDone}` : ''}`}>
         {/* Шапка блока ведёт сразу в первую не пройденную работу (КР/ДЗ) — на
             таблицу номера попадаем только если у него ещё нет ни одного блока. */}
-        <Link
-          href={headerHref}
-          className={styles.cardTop}
-          aria-label={`Открыть номер ${label}${topic ? `: ${topic}` : ''}`}
-        >
-          <span className={styles.cardN}>{label}</span>
-          {topic ? <span className={styles.topic}>{topic}</span> : null}
-        </Link>
+        {real.ready ? (
+          <Link
+            href={headerHref}
+            className={styles.cardTop}
+            aria-label={`Открыть номер ${label}${topic ? `: ${topic}` : ''}`}
+          >
+            <span className={styles.cardN}>{label}</span>
+            {topic ? <span className={styles.topic}>{topic}</span> : null}
+          </Link>
+        ) : (
+          <div className={styles.cardTop} aria-hidden="true">
+            <span className={styles.cardN}>{label}</span>
+            {topic ? <span className={styles.topic}>{topic}</span> : null}
+          </div>
+        )}
         <div className={styles.cols}>
           <div className={styles.col}>
             {krSlugs.map((slug, i) => (

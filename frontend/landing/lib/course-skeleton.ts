@@ -12,8 +12,17 @@ import { useEffect, useState } from 'react';
 import { getAccessToken } from './auth-api';
 import { getSkeleton, type Face, type NumberSkeleton } from './content-api';
 
+// Скелет статичен в рамках сессии, а от него зависит, куда ведёт клик по шапке
+// номера в «Плане» (см. RouteVariants.tsx) — без кэша каждый заход на страницу
+// заново ждал бы ответ, и клик в это окно норовил уйти не туда. Держим последний
+// ответ на курс в памяти: повторный заход рисует сразу готовое, сеть дёргается в
+// фоне только чтобы освежить (тот же приём, что и в number-content.ts).
+const skeletonCache = new Map<string, NumberSkeleton[]>();
+
 export function useCourseSkeleton(courseId: string) {
-  const [skeleton, setSkeleton] = useState<NumberSkeleton[] | null>(null);
+  const [skeleton, setSkeleton] = useState<NumberSkeleton[] | null>(
+    () => skeletonCache.get(courseId) ?? null,
+  );
 
   useEffect(() => {
     const token = getAccessToken();
@@ -22,12 +31,15 @@ export function useCourseSkeleton(courseId: string) {
       return;
     }
     let active = true;
+    const cached = skeletonCache.get(courseId);
+    if (cached) setSkeleton(cached);
     getSkeleton(courseId, token)
       .then((s) => {
+        skeletonCache.set(courseId, s);
         if (active) setSkeleton(s);
       })
       .catch(() => {
-        if (active) setSkeleton([]);
+        if (active && !cached) setSkeleton([]);
       });
     return () => {
       active = false;
