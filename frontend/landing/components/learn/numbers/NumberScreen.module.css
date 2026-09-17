@@ -920,9 +920,10 @@
    строка на всю ширину, например №3: скриншот базы данных. */
 .condFigureFull {
   display: block;
-  max-width: 100%;
+  max-width: min(420px, 100%);
+  width: 100%;
   height: auto;
-  margin: 16px 0;
+  margin: 16px auto;
   border: 1px solid var(--border);
   border-radius: 12px;
 }
