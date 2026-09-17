@@ -60,3 +60,18 @@ def get_object_bytes(key: str, settings: Settings) -> bytes | None:
 def put_object_bytes(key: str, data: bytes, settings: Settings, content_type: str) -> None:
     """Залить объект в бакет (для сид-файлов, не картинок задач)."""
     _client().put_object(Bucket=settings.s3_bucket, Key=key, Body=data, ContentType=content_type)
+
+
+def copy_object(src_key: str, dst_key: str, settings: Settings) -> None:
+    """Скопировать объект внутри бакета на новый ключ (например, при переносе
+    номера ЕГЭ на другое место — см. app.renumber)."""
+    _client().copy_object(
+        Bucket=settings.s3_bucket,
+        Key=dst_key,
+        CopySource={"Bucket": settings.s3_bucket, "Key": src_key},
+    )
+
+
+def delete_object(key: str, settings: Settings) -> None:
+    """Удалить объект из бакета."""
+    _client().delete_object(Bucket=settings.s3_bucket, Key=key)
