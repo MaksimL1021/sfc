@@ -27,10 +27,12 @@ import styles from './RouteVariants.module.css';
  * столбика (классные/домашние), каждая КР/ДЗ отдельной строкой с галочкой справа.
  * «Номер пройден» вычисляется (все КР и ДЗ отмечены) → кружок заливается зелёным.
  *
- * Навигация: шапка блока ведёт на таблицу номера (выбор грани КР/ДЗ), а текст
- * конкретной КР/ДЗ открывает её работу сразу через диплинк `?face=&block=` на
- * странице номера (см. numbers/[num]/page.tsx). Галочка справа остаётся отдельным
- * тумблером «пройдено» и по ссылкам не переходит.
+ * Навигация: и шапка блока, и текст конкретной КР/ДЗ ведут сразу в работу через
+ * диплинк `?face=&block=` на странице номера (см. numbers/[num]/page.tsx) — шапка
+ * открывает первую не пройденную (КР приоритетнее ДЗ), текст строки — именно ту
+ * работу, что в ней написана. На таблицу номера (выбор грани) шапка ведёт только
+ * если у номера ещё нет ни одного реального блока. Галочка справа остаётся
+ * отдельным тумблером «пройдено» и по ссылкам не переходит.
  */
 
 /** Ссылка на таблицу номера (выбор грани). */
@@ -42,6 +44,21 @@ function numberHref(courseId: string, blockId: string): string {
  * (страница номера открывает блок по этому id). */
 function workHref(courseId: string, number: string, face: 'kr' | 'dz', slug: string): string {
   return `${numberHref(courseId, number)}?face=${face}&block=${encodeURIComponent(slug)}`;
+}
+
+/** Первая не пройденная работа блока (КР приоритетнее ДЗ, порядок как в колонках),
+ *  иначе первая существующая. `null` — у номера ещё нет ни одного реального блока
+ *  (например, пока не наполнен контентом) — тогда шапка ведёт на таблицу номера. */
+function firstOpenWork(
+  krSlugs: string[],
+  dzSlugs: string[],
+  isDone: (slug: string) => boolean,
+): { face: 'kr' | 'dz'; slug: string } | null {
+  for (const slug of krSlugs) if (!isDone(slug)) return { face: 'kr', slug };
+  for (const slug of dzSlugs) if (!isDone(slug)) return { face: 'dz', slug };
+  if (krSlugs[0]) return { face: 'kr', slug: krSlugs[0] };
+  if (dzSlugs[0]) return { face: 'dz', slug: dzSlugs[0] };
+  return null;
 }
 
 type BlockProps = {
@@ -216,6 +233,11 @@ function Row({
   const blockDone = real.numberDone(block.id);
   const krSlugs = real.blocksOf(block.id, 'kr');
   const dzSlugs = real.blocksOf(block.id, 'dz');
+  const isSlugDone = (slug: string) => real.blockDone(block.id, slug);
+  const nextWork = firstOpenWork(krSlugs, dzSlugs, isSlugDone);
+  const headerHref = nextWork
+    ? workHref(courseId, block.id, nextWork.face, nextWork.slug)
+    : numberHref(courseId, block.id);
 
   return (
     <div className={styles.rowWrap}>
@@ -227,9 +249,10 @@ function Row({
         {seq}
       </span>
       <div className={`${styles.card}${blockDone ? ` ${styles.cardDone}` : ''}`}>
-        {/* Шапка блока ведёт на таблицу номера (выбор грани КР/ДЗ). */}
+        {/* Шапка блока ведёт сразу в первую не пройденную работу (КР/ДЗ) — на
+            таблицу номера попадаем только если у него ещё нет ни одного блока. */}
         <Link
-          href={numberHref(courseId, block.id)}
+          href={headerHref}
           className={styles.cardTop}
           aria-label={`Открыть номер ${label}${topic ? `: ${topic}` : ''}`}
         >
