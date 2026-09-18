@@ -1,0 +1,140 @@
+/**
+ * Собирает lib/python-content.ts из markdown-черновиков в scripts/python-content-src/<id>.md
+ * (id — id подблока из lib/python-course.ts, «Питон 2.pdf», 163 стр., перелито построчно).
+ *
+ * Черновик пишет обычным markdown: инлайн-код `бэктиками`, код-примеры — БЕЗ бэктиков,
+ * 4-пробельным отступом (как в этом файле). Экранирование под TS-строку берёт на себя
+ * JSON.stringify, поэтому в самом markdown можно писать что угодно, вплоть до бэктиков
+ * и кавычек, руками ничего не экранировать.
+ *
+ * Формат черновика (фронтматтер до строки "---" необязателен):
+ *   dek: Короткая фраза-подзаголовок
+ *   keyQuestions:
+ *   - Вопрос один?
+ *   - Вопрос два?
+ *   ---
+ *   Тело параграфа обычным markdown, ## заголовки, списки, код 4 пробелами.
+ *
+ * Запуск:  node scripts/build-python-content.mjs && npx prettier --write lib/python-content.ts
+ */
+
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const SRC_DIR = join(ROOT, 'scripts', 'python-content-src');
+const OUT_FILE = join(ROOT, 'lib', 'python-content.ts');
+
+/**
+ * Переводит 4-пробельные код-блоки черновика в тройные бэктики с фейковым языком
+ * `pytxt`. Нужно затем, чтобы на рендере (PyMarkdown в PythonScreen.tsx) блочный
+ * <code> надёжно отличался от инлайн-кода по одному признаку — className (есть язык —
+ * блок, нет — инлайн). На эвристику «есть перенос строки» не полагаемся: однострочные
+ * код-блоки вроде `variable = 5` её ломают.
+ */
+function indentedToFenced(md) {
+  const lines = md.split('\n');
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    if (lines[i].startsWith('    ') && lines[i].trim() !== '') {
+      const block = [];
+      while (i < lines.length && lines[i].startsWith('    ') && lines[i].trim() !== '') {
+        block.push(lines[i].slice(4));
+        i++;
+      }
+      out.push('```pytxt', ...block, '```');
+    } else {
+      out.push(lines[i]);
+      i++;
+    }
+  }
+  return out.join('\n');
+}
+
+function parseFile(raw) {
+  const sepMatch = raw.match(/\n---\n/);
+  let frontmatter = '';
+  let body = raw;
+  if (sepMatch) {
+    frontmatter = raw.slice(0, sepMatch.index);
+    body = raw.slice(sepMatch.index + sepMatch[0].length);
+  }
+  body = body.replace(/\s+$/, '') + '\n'; // единый хвост: один \n
+  body = indentedToFenced(body);
+
+  const entry = { body };
+
+  const dekMatch = frontmatter.match(/^dek:\s*(.+)$/m);
+  if (dekMatch) entry.dek = dekMatch[1].trim();
+
+  const kqIdx = frontmatter.indexOf('keyQuestions:');
+  if (kqIdx !== -1) {
+    const after = frontmatter.slice(kqIdx + 'keyQuestions:'.length);
+    const items = [...after.matchAll(/^- (.+)$/gm)].map((m) => m[1].trim());
+    if (items.length) entry.keyQuestions = items;
+  }
+
+  return entry;
+}
+
+const files = readdirSync(SRC_DIR).filter((f) => f.endsWith('.md'));
+const content = {};
+for (const f of files) {
+  const id = f.replace(/\.md$/, '');
+  const raw = readFileSync(join(SRC_DIR, f), 'utf8');
+  content[id] = parseFile(raw);
+}
+
+// Порядок ключей: числовая сортировка блок.подблок (не лексикографическая — на
+// будущее, если у главы когда-нибудь будет 10+ подблоков).
+const orderedKeys = Object.keys(content).sort((a, b) => {
+  const [a1, a2] = a.split('.').map(Number);
+  const [b1, b2] = b.split('.').map(Number);
+  return a1 - b1 || a2 - b2;
+});
+const ordered = {};
+for (const k of orderedKeys) ordered[k] = content[k];
+
+const header = `/**
+ * Тексты параграфов курса «Python с нуля» для страницы /learn/[courseId]/python.
+ * Перелито из авторской рукописи («Питон 2.pdf», 163 стр.) с минимальной правкой:
+ * убраны артефакты извлечения текста из PDF (гартер с номерами строк перед
+ * код-блоками, слова, разорванные переносом), убраны рабочие пометки автора,
+ * которых в рукописи несколько и которые не являются текстом для ученика (например,
+ * ремарка о черновом порядке параграфов 2.1/2.2 перед самим параграфом 2.1). Само
+ * содержание и пунктуация, включая тире, оставлены как в рукописи: по просьбе автора
+ * здесь no-em-dash правило сайта НЕ применяется.
+ *
+ * Файл СГЕНЕРИРОВАН скриптом scripts/build-python-content.mjs из черновиков
+ * scripts/python-content-src/<id>.md — руками этот файл не редактировать, править
+ * markdown-исходник и пересобирать (см. команду запуска в шапке скрипта).
+ *
+ * Ключ объекта — id подблока из \`python-course.ts\` (совпадает с номером параграфа
+ * в рукописи). Раздел (глава) 3 в рукописи отсутствует целиком, глава 9 обрывается
+ * на 9.1: контента для них тут нет, потому что его нет в источнике.
+ *
+ * body — Markdown (тот же стек, что у условий задач: react-markdown + remark-gfm,
+ * см. \`PyMarkdown\` в PythonScreen.tsx). Инлайн-код через \`бэктики\`, код-примеры —
+ * тройными бэктиками с фейковым языком \`pytxt\` (собраны из 4-пробельных блоков в
+ * markdown-черновиках сборкой, см. scripts/build-python-content.mjs — так код-блок
+ * и инлайн-код на рендере различаются по className, а не по эвристике).
+ */
+
+export type PyArticle = {
+  /** Короткий подзаголовок-«дек» под заголовком темы. Есть не у всех параграфов
+   *  (в рукописи он идёт только у части параграфов главы 7). */
+  dek?: string;
+  /** «Ключевые вопросы параграфа» — в рукописи есть не у всех тем; где есть,
+   *  вынесены отдельным полем (не выдумано, из источника), рендерятся врезкой. */
+  keyQuestions?: string[];
+  /** Markdown тела статьи. */
+  body: string;
+};
+
+export const PYTHON_CONTENT: Record<string, PyArticle> = `;
+
+const out = header + JSON.stringify(ordered, null, 2) + ';\n';
+writeFileSync(OUT_FILE, out, 'utf8');
+console.log(`Wrote ${OUT_FILE} (${orderedKeys.length} sections: ${orderedKeys.join(', ')})`);

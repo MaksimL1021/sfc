@@ -412,14 +412,28 @@
   color: var(--muted-2);
   font-variant-numeric: tabular-nums;
 }
+/* Дек — короткий подзаголовок темы. Есть не у каждого параграфа (из рукописи,
+   не выдумываем для остальных), поэтому не часть .h1 и рендерится опционально. */
+.dek {
+  margin-top: 10px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--muted-3);
+}
 
+/* Тело статьи: markdown-разметка (PyMarkdown) рендерится БЕЗ обёртки — её блоки
+   (p/h2/ul/таблицы/код-карточки) ложатся сюда прямыми детьми наравне с врезкой
+   «Ключевые вопросы». Поэтому вертикальный ритм держим margin-top на каждом типе
+   блока (не flex-gap: он был бы завязан на то, что все дети действительно на
+   одном уровне вложенности, а с markdown-выводом это не гарантировано). */
 .body {
   margin-top: 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+}
+.body > *:first-child {
+  margin-top: 0;
 }
 .p {
+  margin-top: 20px;
   font-size: 17px;
   line-height: 1.65;
   color: var(--graphite);
@@ -434,10 +448,97 @@
   color: var(--green-deep);
 }
 
-/* Врезка «Важно» — акцентная полоса слева, зелёная подложка. */
+/* Подзаголовки внутри параграфа. Три уровня используются по факту рукописи:
+   ## — крупные смысловые разделы темы, ### — именованные подпункты (методы,
+   примеры), #### — самый мелкий уровень, нужен только внутри насыщенных тем
+   вроде «Работы с файлами» (глава 8). */
+.h2 {
+  margin-top: 36px;
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+}
+.h3 {
+  margin-top: 28px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--graphite);
+}
+.h4 {
+  margin-top: 22px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--green-deep);
+}
+/* Списки: буллеты и нумерация. Маркер отдельным цветом, чтобы не спорил с
+   инлайн-кодом внутри пункта. */
+.list,
+.listOrdered {
+  margin-top: 20px;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--graphite);
+}
+.list {
+  list-style: disc;
+}
+.listOrdered {
+  list-style: decimal;
+}
+.list::marker,
+.listOrdered::marker,
+.list li::marker,
+.listOrdered li::marker {
+  color: var(--muted-2);
+}
+/* Вложенный список (грабли главы 8: «Шаг 3.1» и т.п.) — без лишнего верхнего
+   отступа, чтобы не отъезжал от родительского пункта. */
+.list .list,
+.list .listOrdered,
+.listOrdered .list,
+.listOrdered .listOrdered {
+  margin-top: 6px;
+}
+
+/* Таблицы (таблицы истинности в главе 4). Горизонтальный скролл на узких
+   экранах — колонок мало, но подписи операторов не должны переноситься криво. */
+.tableWrap {
+  margin-top: 20px;
+  overflow-x: auto;
+}
+.table {
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--graphite);
+}
+.table th,
+.table td {
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.table th {
+  font-weight: 700;
+  background: var(--highlight);
+}
+
+/* Врезка «Важно» / «Ключевые вопросы параграфа» — акцентная полоса слева,
+   зелёная подложка. Общий контейнер для обоих: текст (p) и нумерованный
+   список вопросов оформлены одинаково. */
 .callout {
   position: relative;
   overflow: hidden;
+  margin-top: 20px;
   padding: 16px 18px 16px 22px;
   border: 1px solid rgba(47, 90, 67, 0.2);
   border-radius: 14px;
@@ -461,15 +562,24 @@
   text-transform: uppercase;
   color: var(--green);
 }
-.callout p {
+.callout p,
+.calloutList {
   font-size: 15px;
   line-height: 1.55;
   color: var(--muted-3);
+}
+.calloutList {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 /* Блок кода: карточка + «Скопировать» (появляется на hover). */
 .codeBlock {
   position: relative;
+  margin-top: 20px;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: #f6f8f7;
