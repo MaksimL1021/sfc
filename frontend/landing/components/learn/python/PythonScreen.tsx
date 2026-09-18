@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 import {
   PYTHON_COURSE,
@@ -9,6 +11,7 @@ import {
   type PyBlock,
   type PySubblock,
 } from '@/lib/python-course';
+import { PYTHON_CONTENT } from '@/lib/python-content';
 import { usePythonProgress } from '@/lib/use-python-progress';
 
 import { PaneIcon } from '../PaneIcon';
@@ -27,8 +30,10 @@ type SubRef = { block: PyBlock; sub: PySubblock };
  * «пройдено» (плюс кнопка «Параграф прочитан» под текстом справа). Счётчик блока
  * «Пройдено X/Y» и его «пройден целиком» считаются автоматически. Хранилище —
  * сервис progress через usePythonProgress/useCourseProgress (namespace `python`),
- * не localStorage. Страниц статей ещё нет, поэтому справа заглушка темы; когда
- * статьи появятся — рендерим их сюда.
+ * не localStorage. Текст параграфов — из `lib/python-content.ts` (переливка
+ * авторской рукописи «Питон 2.pdf», markdown, рендерится через PyMarkdown ниже);
+ * глава 3 и хвост главы 9 в рукописи отсутствуют, поэтому для части id из
+ * python-course.ts контента нет — на этот случай есть запасной текст.
  */
 export function PythonScreen({ courseId }: { courseId: string }) {
   const { ready, done, toggle } = usePythonProgress(courseId);
@@ -65,6 +70,9 @@ export function PythonScreen({ courseId }: { courseId: string }) {
   const next = activeIdx >= 0 && activeIdx < flat.length - 1 ? flat[activeIdx + 1] : null;
 
   const activeDone = activeInfo ? done.has(activeInfo.sub.id) : false;
+  // Текст параграфа. Может отсутствовать: глава 3 и хвост главы 9 не перелиты
+  // из рукописи, потому что их там нет (см. комментарий в python-course.ts).
+  const article = activeInfo ? PYTHON_CONTENT[activeInfo.sub.id] : undefined;
   const go = (t: SubRef) => openSub(t.block.id, t.sub.id);
 
   return (
@@ -119,29 +127,30 @@ export function PythonScreen({ courseId }: { courseId: string }) {
             <h1 className={styles.h1}>
               <span className={styles.h1num}>{activeInfo.sub.num}</span> {activeInfo.sub.title}
             </h1>
+            {article?.dek ? <p className={styles.dek}>{article.dek}</p> : null}
 
-            {/* Тело урока: пока плейсхолдер, но со всеми «фреймами» как на реальной странице. */}
             <div className={styles.body}>
-              <p className={styles.p}>
-                Материалы этой темы скоро появятся. Так выглядит страница урока: теория, врезки,
-                примеры кода и практика. Отмечай тему прочитанной внизу, чтобы видеть прогресс.
-              </p>
-
-              <div className={styles.callout}>
-                <span className={styles.calloutTag}>Важно</span>
-                <p>
-                  Когда закрыты все темы раздела, он засчитывается целиком: кружок в «Содержании»
-                  становится зелёным, а счётчик «Пройдено X/Y» обновляется.
+              {article ? (
+                <>
+                  {/* «Ключевые вопросы параграфа» — из рукописи (не у каждого параграфа),
+                      врезка в стиле уже существующего «Важно». */}
+                  {article.keyQuestions ? (
+                    <div className={styles.callout}>
+                      <span className={styles.calloutTag}>Ключевые вопросы параграфа</span>
+                      <ol className={styles.calloutList}>
+                        {article.keyQuestions.map((q) => (
+                          <li key={q}>{q}</li>
+                        ))}
+                      </ol>
+                    </div>
+                  ) : null}
+                  <PyMarkdown>{article.body}</PyMarkdown>
+                </>
+              ) : (
+                <p className={styles.p}>
+                  Материалы этой темы скоро появятся: в исходной рукописи курса их ещё нет.
                 </p>
-              </div>
-
-              <p className={styles.p}>
-                Ввод-вывод в Python держится на встроенных функциях{' '}
-                <code className={styles.code}>print()</code> и{' '}
-                <code className={styles.code}>input()</code>. Первый пример традиционно такой:
-              </p>
-
-              <CodeBlock code={'print("Привет, мир!")'} />
+              )}
             </div>
 
             {/* Тумблер «прочитан» — как «Параграф не прочитан» у Яндекса, в нашем зелёном. */}
@@ -180,9 +189,6 @@ export function PythonScreen({ courseId }: { courseId: string }) {
   );
 }
 
-/** Пиктограмма боковой панели (как в редакторах кода): рамка с отчёркнутой левой
- * колонкой. В открытом состоянии колонка залита — панель на месте; в свёрнутом
- * пустая. Одна иконка на обе кнопки, поэтому команда читается одинаково. */
 /** Блок кода с кнопкой «Скопировать» (появляется на hover карточки). */
 function CodeBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
@@ -204,6 +210,47 @@ function CodeBlock({ code }: { code: string }) {
         {copied ? 'Скопировано' : 'Скопировать'}
       </button>
     </div>
+  );
+}
+
+/**
+ * Markdown тела параграфа: тот же стек, что у условий задач в «Номерах»
+ * (react-markdown + remark-gfm, см. CondMarkdown в learn/numbers/TaskCondition),
+ * с рендером под дизайн-систему читалки. Код-блоки в источнике — тройные бэктики
+ * с фейковым языком `pytxt` (простановлены сборкой python-content.ts из
+ * 4-пробельных блоков черновика): нужны только затем, чтобы у блочного <code>
+ * появился className и он однозначно отличался от инлайн-кода, где className
+ * нет никогда. На эвристику «есть перенос строки» не полагаемся: однострочные
+ * код-блоки (`variable = 5`) её ломают. `pre` поэтому просто разворачивается —
+ * всю карточку строит CodeBlock.
+ */
+function PyMarkdown({ children }: { children: string }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        p: ({ children }) => <p className={styles.p}>{children}</p>,
+        h2: ({ children }) => <h2 className={styles.h2}>{children}</h2>,
+        h3: ({ children }) => <h3 className={styles.h3}>{children}</h3>,
+        h4: ({ children }) => <h4 className={styles.h4}>{children}</h4>,
+        ul: ({ children }) => <ul className={styles.list}>{children}</ul>,
+        ol: ({ children }) => <ol className={styles.listOrdered}>{children}</ol>,
+        table: ({ children }) => (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>{children}</table>
+          </div>
+        ),
+        pre: ({ children }) => <>{children}</>,
+        code: ({ className, children }) =>
+          className ? (
+            <CodeBlock code={String(children).replace(/\n$/, '')} />
+          ) : (
+            <code className={styles.code}>{children}</code>
+          ),
+      }}
+    >
+      {children}
+    </ReactMarkdown>
   );
 }
 
