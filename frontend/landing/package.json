@@ -6,7 +6,9 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "lint": "next lint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "check:data": "node scripts/check-data-consistency.mjs"
   },
   "dependencies": {
     "katex": "^0.18.4",
