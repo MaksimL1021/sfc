@@ -19,7 +19,7 @@ import styles from './CourseHeader.module.css';
  */
 export function CourseHeader({ courseId }: { courseId: string }) {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const base = `/learn/${courseId}`;
   const profileHref = `${base}/profile`;
   const onProfile = pathname === profileHref || pathname.startsWith(`${profileHref}/`);
@@ -67,13 +67,17 @@ export function CourseHeader({ courseId }: { courseId: string }) {
           ))}
         </nav>
 
-        {user ? (
+        {/* Пока сессия проверяется (/auth/me ещё в пути), раздел уже отрисован —
+            см. LearnGate. Показывать в этот момент гостевой вариант нельзя: он бы
+            сменился на имя с аватаркой, и шапка дёрнулась бы. Поэтому держим ту же
+            разметку, просто имя появляется, когда придёт. */}
+        {user || loading ? (
           <Link
             href={profileHref}
             className={`${styles.profile}${onProfile ? ` ${styles.profileActive}` : ''}`}
             aria-current={onProfile ? 'page' : undefined}
           >
-            <span className={styles.profileName}>{user.full_name}</span>
+            <span className={styles.profileName}>{user?.full_name ?? ''}</span>
             <span className={styles.avatar} aria-hidden="true">
               <svg
                 viewBox="0 0 24 24"

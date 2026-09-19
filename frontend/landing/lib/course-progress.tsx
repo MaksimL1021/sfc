@@ -62,14 +62,20 @@ export function CourseProgressProvider({
   const [flags, setFlags] = useState<Flags>(emptyFlags);
   const [ready, setReady] = useState(false);
 
-  // Load the whole course progress once the session is known. Guests get an empty
-  // store (the gate redirects them anyway); a fetch failure keeps it empty too.
+  // Грузим прогресс сразу, как только в браузере есть токен, НЕ дожидаясь ответа
+  // /auth/me: токен всё равно проверяет сам сервис прогресса, а ожидание валидации
+  // раньше выстраивало запросы в цепочку (сначала /auth/me, и только потом всё
+  // остальное) и добавляло целый круг ожидания к открытию страницы. Если токен
+  // окажется негодным, запрос просто не удастся, а LearnGate уведёт на /login.
   useEffect(() => {
-    if (loading) return;
-    const token = user ? getAccessToken() : null;
+    const token = getAccessToken();
     if (!token) {
-      setFlags(emptyFlags());
-      setReady(true);
+      // Токена нет вовсе — ждать нечего. Пока сессия ещё проверяется, не
+      // объявляем готовность: иначе экраны решат, что данных просто нет.
+      if (!loading) {
+        setFlags(emptyFlags());
+        setReady(true);
+      }
       return;
     }
     let active = true;
@@ -132,18 +138,33 @@ export function useCourseProgress(): CourseProgressValue {
 }
 
 /**
- * Auth gate for the whole /learn area: progress needs a logged-in user, so an
- * anonymous visitor is redirected to /login (same pattern as the profile shell).
- * Renders nothing until the session is known.
+ * Auth gate for the whole /learn area: анонимного посетителя уводим на /login.
+ *
+ * Гейт НЕ ждёт ответа /auth/me: пока сессия проверяется, но токен в браузере есть,
+ * раздел уже рендерится — иначе экран не монтировался до конца проверки, а значит и
+ * загрузка контента номера не начиналась, и запросы выстраивались в цепочку
+ * (/auth/me → /progress и /content). Токен в любом случае проверяют сами сервисы,
+ * так что «оптимистичный» рендер ничего не открывает: если сессия окажется негодной,
+ * запросы не удадутся, а этот же эффект уведёт на /login.
+ *
+ * Первый кадр всё равно пустой: localStorage доступен только на клиенте, и рендерить
+ * на сервере одно, а при гидрации другое — нельзя.
  */
 export function LearnGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, loading } = useAuth();
+  const [hasToken, setHasToken] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    setHasToken(getAccessToken() !== null);
+  }, []);
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login');
   }, [loading, user, router]);
 
-  if (loading || !user) return null;
-  return <>{children}</>;
+  if (user) return <>{children}</>;
+  // Сессия ещё проверяется, но токен есть — показываем раздел, не дожидаясь ответа.
+  if (loading && hasToken) return <>{children}</>;
+  return null;
 }
