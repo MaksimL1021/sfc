@@ -1,0 +1,65 @@
+name: Deploy
+
+# Автодеплой на прод при каждом пуше в main (то есть сразу после слияния PR).
+# /root/sfc на сервере - обычный git clone (see CLAUDE.md/Грабли): сервер сам
+# тянет `git pull` по отдельному read-only deploy key (не имеет доступа никуда,
+# кроме этого репозитория), затем поднимает docker compose с --build. Docker
+# кэширует неизменившиеся слои, так что пересборка сервисов, которые не
+# трогали, почти мгновенная.
+#
+# Секреты (Settings → Secrets → Actions):
+#   DEPLOY_HOST     - IP сервера
+#   DEPLOY_USER     - root
+#   DEPLOY_SSH_KEY  - приватный ключ для входа НА сервер (отдельный от того,
+#                     которым сервер сам тянет репозиторий с GitHub)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: pull + rebuild on prod
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: git pull + docker compose up --build
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" bash -s <<'EOF'
+          set -euo pipefail
+          cd /root/sfc
+          git fetch origin main
+          git reset --hard origin/main
+          docker compose -f docker-compose.prod.yml up -d --build
+          docker compose -f docker-compose.prod.yml ps
+          EOF
+
+      - name: Health check
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" bash -s <<'EOF'
+          set -euo pipefail
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/ || true)
+            if [ "$code" = "200" ]; then
+              echo "OK: site=$code"
+              exit 0
+            fi
+            echo "Attempt $i: site=$code — waiting..."
+            sleep 3
+          done
+          echo "Health check failed (site=$code)." >&2
+          exit 1
+          EOF
