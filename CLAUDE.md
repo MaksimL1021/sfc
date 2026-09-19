@@ -277,4 +277,10 @@ HTML-макеты — папка `SOS/макеты страниц` на маши
   Yandex→MinIO через `mc mirror`). Картинки живут в MinIO сервера (пейволл на подписанных S3-ссылках,
   код `content` не менялся); `S3_ENDPOINT` = `http://<IP>:9000` (браузер открывает подписанные ссылки).
   Пока по голому IP без домена/HTTPS (пароли по HTTP) — домен+Certbot добавляем позже (см. README).
-  CI/CD пока нет: деплой руками (`git pull && up -d --build`).
+- ✅ Автодеплой: `.github/workflows/deploy.yml` при каждом пуше в `main` по ssh сам гонит
+  `git fetch && reset --hard origin/main` + `docker compose up -d --build` на сервере
+  (`/root/sfc` — настоящий git clone, тянет репозиторий отдельным read-only deploy key) и
+  ждёт 200 с `localhost/`. Секреты — `DEPLOY_HOST`/`DEPLOY_USER`/`DEPLOY_SSH_KEY` в Settings →
+  Secrets → Actions (ключ для входа CI на сервер отдельный от личного `sfc_xorek`, можно
+  отозвать независимо). `.env` на сервере не в git (секреты) — прописан руками один раз,
+  автодеплой его не трогает; менять переменные окружения на проде по-прежнему нужно руками.
