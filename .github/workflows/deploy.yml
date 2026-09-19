@@ -43,6 +43,11 @@ jobs:
           git fetch origin main
           git reset --hard origin/main
           docker compose -f docker-compose.prod.yml up -d --build
+          # Gateway (nginx) резолвит IP бэкендов при СВОЁМ старте и кэширует их. Если
+          # его образ/конфиг не менялся, `up --build` его не трогает - а IP пересобранных
+          # сервисов уже другие -> 502. Пересоздаём его принудительно каждый раз (см.
+          # CLAUDE.md «Грабли: Gateway reload after nginx edit»).
+          docker compose -f docker-compose.prod.yml up -d --force-recreate gateway
           docker compose -f docker-compose.prod.yml ps
           EOF
 
