@@ -18,6 +18,10 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
+# sharp нужен next/image в standalone-режиме: без него оптимизация картинок не
+# работает и Next пишет ошибку на каждом старте. В standalone-сборку он сам не
+# попадает, поэтому ставим его прямо в рантайм-слой.
+RUN npm install --no-save sharp
 # standalone server + the assets it needs
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
