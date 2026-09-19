@@ -83,7 +83,13 @@ class ContentService:
             subnumber=task.subnumber,
             gran_slug=task.gran_slug,
             face=Face(task.face) if task.face else None,
-            image_url=presigned_get_url(task.id, self._settings),
+            # Картинку условия подписываем, ТОЛЬКО если её реально покажут: когда у
+            # задачи есть body_text, фронт рисует текст (и figure_url, если он есть),
+            # а сам скриншот не открывает никогда. Таких задач подавляющее
+            # большинство, и подпись каждой ссылки - основная трата времени на этом
+            # эндпоинте; заодно объект скриншота у транскрибированных задач уже
+            # удалён из бакета (app.prune_base_images), то есть ссылка вела в никуда.
+            image_url=(None if task.body_text else presigned_get_url(task.id, self._settings)),
             answer=task.answer,
             body_text=task.body_text,
             figure_url=(

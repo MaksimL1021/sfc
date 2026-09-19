@@ -39,7 +39,7 @@ def read_files(root: Path) -> list[tuple[str, bool, str, bytes]]:
             continue
         number, gran_slug, stem = parts
         m = _VARIANT_SUFFIX.search(stem)
-        is_b = bool(m) and m.group(1) == "b"
+        is_b = m is not None and m.group(1) == "b"
         subnumber = _VARIANT_SUFFIX.sub("", stem) if m else stem
         task_id = f"numbers/{number}/{gran_slug}/{subnumber}.png"
         suffix = "-b" if is_b else ""

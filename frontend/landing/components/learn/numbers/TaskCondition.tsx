@@ -139,7 +139,12 @@ export function TaskCondition({ task, index }: { task: ContentTask | undefined; 
     );
   }
 
-  // В задании есть рисунок/схема — показываем картинку условия.
+  // Текста условия нет — показываем скриншот задания. Ссылки может не быть только
+  // при рассинхроне данных (нет ни текста, ни картинки), и лучше сказать об этом
+  // словами, чем отрисовать битую картинку.
+  if (!task.image_url) {
+    return <p className={styles.condEmpty}>Условие задачи пока не загружено.</p>;
+  }
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img className={styles.condImg} src={task.image_url} alt={`Условие задачи ${index + 1}`} />
