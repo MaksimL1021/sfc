@@ -52,6 +52,12 @@
   width: 100%;
   padding-top: 2px;
 }
+/* Заглушка на время чтения сохранённого балла: занимает ровно ту же высоту, что и
+   ось (.axis padding-top + .axisStops), чтобы хиро не дёргался, когда ось появится. */
+.axisPlaceholder {
+  width: 100%;
+  height: 46px;
+}
 .axisLine {
   position: absolute;
   top: 6px;

@@ -121,7 +121,16 @@ export function PlanScreen({ courseId }: { courseId: string }) {
           {profile.targetScore ? (
             <div>
               <span className={styles.lbl}>Выбери свой балл</span>
-              <ScoreAxis value={score} onPick={pickScore} />
+              {/* До чтения localStorage балл равен дефолтному (95+), и если показать
+                  ось сразу, она отрисуется на 95+, а через кадр уедет на сохранённый
+                  — заливка оси анимирована, поэтому это видно как промотка. Держим
+                  место пустым до scoreReady: ось монтируется уже на нужной точке,
+                  а на первом монтировании transition не срабатывает. */}
+              {scoreReady ? (
+                <ScoreAxis value={score} onPick={pickScore} />
+              ) : (
+                <div className={styles.axisPlaceholder} aria-hidden="true" />
+              )}
             </div>
           ) : null}
 
