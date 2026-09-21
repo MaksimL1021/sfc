@@ -1,9 +1,10 @@
-/** Auth API calls + token storage (localStorage). */
+/** Auth API calls. Хранение самих токенов — в `token-store.ts` (им пользуется и
+ *  API-клиент, когда переподписывает протухший access); здесь оно реэкспортируется,
+ *  потому что для остального кода точка входа в сессию одна. */
 import { apiFetch } from './api';
 import type { TokenPair, User } from './types';
 
-const ACCESS_KEY = 'sfc_access_token';
-const REFRESH_KEY = 'sfc_refresh_token';
+export { clearTokens, getAccessToken, getRefreshToken, storeTokens } from './token-store';
 
 export interface RegisterInput {
   email: string;
@@ -14,26 +15,6 @@ export interface RegisterInput {
 export interface LoginInput {
   email: string;
   password: string;
-}
-
-export function getAccessToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(ACCESS_KEY);
-}
-
-export function getRefreshToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(REFRESH_KEY);
-}
-
-export function storeTokens(tokens: TokenPair): void {
-  window.localStorage.setItem(ACCESS_KEY, tokens.access_token);
-  window.localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
-}
-
-export function clearTokens(): void {
-  window.localStorage.removeItem(ACCESS_KEY);
-  window.localStorage.removeItem(REFRESH_KEY);
 }
 
 export function registerUser(input: RegisterInput): Promise<User> {

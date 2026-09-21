@@ -11,7 +11,7 @@
  * страница номера строится только отсюда.
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { getAccessToken } from './auth-api';
 import { getNumberContent, type ContentTask, type Face } from './content-api';
@@ -71,6 +71,8 @@ export function useNumberContent(courseId: string, number: string) {
   const cacheKey = `${courseId}:${number}`;
   const [faces, setFaces] = useState<NumberFace[] | null>(() => contentCache.get(cacheKey) ?? null);
   const [error, setError] = useState(false);
+  // Счётчик попыток: кнопка «Повторить» на экране ошибки перезапускает эффект.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const token = getAccessToken();
@@ -95,7 +97,9 @@ export function useNumberContent(courseId: string, number: string) {
     return () => {
       active = false;
     };
-  }, [courseId, number, cacheKey]);
+  }, [courseId, number, cacheKey, attempt]);
 
-  return { faces, ready: faces !== null, error };
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+
+  return { faces, ready: faces !== null, error, reload };
 }
