@@ -18,6 +18,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -61,6 +62,10 @@ export function CourseProgressProvider({
   const { user, loading } = useAuth();
   const [flags, setFlags] = useState<Flags>(emptyFlags);
   const [ready, setReady] = useState(false);
+  // Курс + токен, которым прогресс уже загружен. Эффект перезапускается на каждое
+  // изменение сессии (user появился, loading снялся), а запрос нужен один: без этой
+  // отметки на каждое открытие раздела уходило по три одинаковых GET.
+  const loadedKey = useRef<string | null>(null);
 
   // Грузим прогресс сразу, как только в браузере есть токен, НЕ дожидаясь ответа
   // /auth/me: токен всё равно проверяет сам сервис прогресса, а ожидание валидации
@@ -72,30 +77,35 @@ export function CourseProgressProvider({
     if (!token) {
       // Токена нет вовсе — ждать нечего. Пока сессия ещё проверяется, не
       // объявляем готовность: иначе экраны решат, что данных просто нет.
+      loadedKey.current = null;
       if (!loading) {
         setFlags(emptyFlags());
         setReady(true);
       }
       return;
     }
-    let active = true;
+    const key = `${courseId}:${token}`;
+    if (loadedKey.current === key) return; // этим токеном прогресс уже грузили
+    loadedKey.current = key;
     setReady(false);
     getProgress(courseId, token)
       .then((state) => {
-        if (!active) return;
+        // Ответ нужен, только если с тех пор не сменились курс или сессия. Проверяем
+        // это ключом, а НЕ флагом из замыкания эффекта: эффект перезапускается на
+        // каждое изменение сессии, и флаг снимался бы у запроса, который как раз и
+        // держит эту загрузку, — экран оставался бы «загружающимся» навсегда.
+        if (loadedKey.current !== key) return;
         const next = emptyFlags();
         for (const ns of PROGRESS_NAMESPACES) next[ns] = new Set(state.flags[ns] ?? []);
         setFlags(next);
+        setReady(true);
       })
       .catch(() => {
-        /* keep empty — the UI simply shows nothing marked */
-      })
-      .finally(() => {
-        if (active) setReady(true);
+        // Не получилось — снимаем отметку, чтобы следующая попытка (смена сессии,
+        // переход в другой курс) сходила в сеть заново.
+        if (loadedKey.current === key) loadedKey.current = null;
+        setReady(true);
       });
-    return () => {
-      active = false;
-    };
   }, [courseId, user, loading]);
 
   const setFlag = useCallback(

@@ -113,13 +113,27 @@ export function NumberScreen({
   initialTask?: number;
 }) {
   const card = getCard(cardId);
-  const { faces, ready } = useNumberContent(courseId, cardId);
+  const { faces, ready, error, reload } = useNumberContent(courseId, cardId);
   const works = useWorksDone(courseId);
   const [open, setOpen] = useState<{ face: Face; blockId: string } | null>(
     initialFace && initialBlock ? { face: initialFace, blockId: initialBlock } : null,
   );
 
   if (!card) return null; // страница гейтит через notFound()
+
+  // Контент не пришёл (сеть, упавший сервис, протухшая сессия, которую не удалось
+  // переподписать). Говорим об этом словами и даём повторить: иначе колонки
+  // остаются в «Загрузка…» навсегда и страница выглядит вечно грузящейся.
+  if (error) {
+    return (
+      <div className={`container ${styles.loadError}`}>
+        <p className={styles.loadErrorText}>Не удалось загрузить номер. Проверь соединение.</p>
+        <button type="button" className="btn btn-outline btn-sm" onClick={reload}>
+          Повторить
+        </button>
+      </div>
+    );
+  }
 
   const blocksByFace = new Map<Face, NumberBlock[]>();
   for (const group of faces ?? []) blocksByFace.set(group.face, group.blocks);

@@ -3,14 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { ApiError } from './api';
 import { getMyAccess } from './access-api';
 import {
   clearTokens,
   fetchMe,
   getAccessToken,
-  getRefreshToken,
   loginRequest,
-  refreshRequest,
   registerUser,
   storeTokens,
   type LoginInput,
@@ -39,22 +38,17 @@ async function loadCurrentUser(): Promise<User | null> {
   const access = getAccessToken();
   if (access === null) return null;
   try {
+    // Протухший access чинит сам API-клиент: он переподписывается по refresh и
+    // повторяет запрос (см. lib/api.ts). Раньше эта же логика дублировалась здесь,
+    // и на старте страницы уходило два параллельных обмена refresh.
     return await fetchMe(access);
-  } catch {
-    // access expired — try a refresh, then retry once
-    const refresh = getRefreshToken();
-    if (refresh === null) {
-      clearTokens();
-      return null;
-    }
-    try {
-      const tokens = await refreshRequest(refresh);
-      storeTokens(tokens);
-      return await fetchMe(tokens.access_token);
-    } catch {
-      clearTokens();
-      return null;
-    }
+  } catch (err) {
+    // Токены стираем, ТОЛЬКО если сервер сказал «сессии нет» (и переподписаться по
+    // refresh не вышло). Раньше чистка стояла на любой сбой, и оборванный запрос —
+    // например, когда посетитель ушёл со страницы, пока /auth/me был в полёте, —
+    // разлогинивал по-настоящему: на следующей странице токенов уже не было.
+    if (err instanceof ApiError && err.status === 401) clearTokens();
+    return null;
   }
 }
 
@@ -141,4 +135,14 @@ export function useAuth(): AuthContextValue {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return ctx;
+}
+
+/**
+ * Может ли пользователь править контент курса: админ и его помощники (помощник =
+ * роль `teacher`). Тот же набор ролей, что гейтит запись на бэкенде
+ * (`EDITOR_ROLES` в сервисе content), — здесь он решает только, показывать ли
+ * редакторские кнопки.
+ */
+export function isEditor(user: User | null): boolean {
+  return user?.role === 'admin' || user?.role === 'teacher';
 }

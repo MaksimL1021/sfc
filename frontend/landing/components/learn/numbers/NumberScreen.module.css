@@ -243,6 +243,21 @@
   color: var(--muted-2);
 }
 
+/* Номер не загрузился: текст и кнопка «Повторить» по левому краю. Без своей
+   обёртки кнопка растягивалась бы на всю ширину (.detail — flex-колонка). */
+.loadError {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-block: 28px;
+}
+.loadErrorText {
+  margin: 0;
+  font-size: var(--fs-body);
+  color: var(--muted-3);
+}
+
 /* Грань NEW без содержимого: за год новых типов ещё не добавили. Тот же габарит, что
    и карточка-работа (min-height, radius, паддинги), но не карточка: прозрачный фон,
    пунктирная обводка, без заливки и акцент-полосы. */

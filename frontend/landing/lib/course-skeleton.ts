@@ -19,6 +19,27 @@ import { getSkeleton, type Face, type NumberSkeleton } from './content-api';
 // фоне только чтобы освежить (тот же приём, что и в number-content.ts).
 const skeletonCache = new Map<string, NumberSkeleton[]>();
 
+// Запросы скелета, которые уже в полёте. Потребителей у хука на одной странице
+// двое («План» через plan-real и готовность граней через number-stats), они
+// монтируются одновременно и до ответа кэш пуст — без этой карты каждый заход
+// на «План» дёргал /content/skeleton дважды.
+const skeletonInFlight = new Map<string, Promise<NumberSkeleton[]>>();
+
+function loadSkeleton(courseId: string, token: string): Promise<NumberSkeleton[]> {
+  const pending = skeletonInFlight.get(courseId);
+  if (pending) return pending;
+  const request = getSkeleton(courseId, token)
+    .then((skeleton) => {
+      skeletonCache.set(courseId, skeleton);
+      return skeleton;
+    })
+    .finally(() => {
+      skeletonInFlight.delete(courseId);
+    });
+  skeletonInFlight.set(courseId, request);
+  return request;
+}
+
 export function useCourseSkeleton(courseId: string) {
   const [skeleton, setSkeleton] = useState<NumberSkeleton[] | null>(
     () => skeletonCache.get(courseId) ?? null,
@@ -33,9 +54,8 @@ export function useCourseSkeleton(courseId: string) {
     let active = true;
     const cached = skeletonCache.get(courseId);
     if (cached) setSkeleton(cached);
-    getSkeleton(courseId, token)
+    loadSkeleton(courseId, token)
       .then((s) => {
-        skeletonCache.set(courseId, s);
         if (active) setSkeleton(s);
       })
       .catch(() => {
