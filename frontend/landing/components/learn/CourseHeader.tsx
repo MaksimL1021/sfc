@@ -24,7 +24,7 @@ export function CourseHeader({ courseId }: { courseId: string }) {
   const profileHref = `${base}/profile`;
   const onProfile = pathname === profileHref || pathname.startsWith(`${profileHref}/`);
   // Зелёный кружок непрочитанного у «Объявлений» — гаснет, когда прочитано всё.
-  const { hasUnread } = useAnnouncementsRead(courseId);
+  const { hasUnread } = useAnnouncementsRead();
 
   const announcementsHref = `${base}/announcements`;
   const favoritesHref = `${base}/favorites`;

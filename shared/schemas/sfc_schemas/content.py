@@ -1,4 +1,5 @@
-"""Схемы сервиса content — учебный материал курса (задания, позже видео).
+"""Схемы сервиса content — редакторский материал курса (задания, объявления,
+позже видео).
 
 Контент организован по номерам ЕГЭ: номер → грань (КР/ДЗ/повторение/новый) →
 задача. Бинарь (картинки задач, приложения, видео) лежит в S3; здесь ходят только
@@ -9,9 +10,13 @@
 контент и отметки «пройдено» сшиваются по одному ключу.
 """
 
+from datetime import date
 from enum import StrEnum
+from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from sfc_schemas.common import ORMModel
 
 
 class Face(StrEnum):
@@ -81,3 +86,25 @@ class NumberSkeleton(BaseModel):
 
     id: str
     faces: list[FaceBlocks]
+
+
+class AnnouncementIn(BaseModel):
+    """Черновик объявления, который пишет админ или помощник. `date` — дата, под
+    которой объявление стоит в ленте (она же ключ сортировки), а не момент записи:
+    её выставляет автор."""
+
+    date: date
+    title: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=4000)
+
+
+class AnnouncementSchema(ORMModel):
+    """Объявление курса, как его видят и ученик (лента), и редактор (правка).
+    `id` служит и ключом отметки «прочитано» в прогрессе (namespace
+    `announcements`)."""
+
+    id: UUID
+    course_id: str
+    date: date
+    title: str
+    text: str

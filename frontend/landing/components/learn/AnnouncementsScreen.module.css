@@ -62,6 +62,19 @@
   font-size: var(--fs-body);
   line-height: 1.55;
   color: var(--muted-3);
+  /* Текст пишет редактор руками: переносы строк и пустые строки между абзацами
+     сохраняем как набрано. */
+  white-space: pre-wrap;
+}
+
+/* Подвал карточки: слева отметка «прочитано», справа редакторские действия. */
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 18px;
 }
 
 /* Галочка «прочитано» — ручная отметка, единственный способ прочтения. */
@@ -69,7 +82,6 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  margin-top: 18px;
   cursor: pointer;
   user-select: none;
 }
@@ -133,11 +145,168 @@
   color: var(--green);
 }
 
+/* Пустая лента: её видят и ученик (новостей ещё нет), и редактор (подсказка). */
+.empty {
+  padding: 26px 2px;
+  font-size: var(--fs-body);
+  color: var(--muted);
+}
+
+/* ——— Редакторская часть: видна только админу и помощникам ——— */
+
+/* Кнопка «Новое объявление» — карточка-пунктир в размер ленты: место будущей
+   записи видно до того, как её начали писать. */
+.newCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 20px 26px;
+  border: 1px dashed var(--border-soft);
+  border-radius: var(--radius-course);
+  background: var(--white);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+  transition:
+    border-color 0.18s,
+    background 0.18s;
+}
+.newCard:hover {
+  border-color: var(--green);
+  background: var(--green-tint);
+}
+.newPlus {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--white);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* Форма — та же карточка ленты, только поля редактируемые: редактор сразу видит,
+   как объявление ляжет в ленту. */
+.formCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-color: var(--green);
+  box-shadow: var(--shadow-soft);
+}
+.formCard:hover {
+  box-shadow: var(--shadow-soft);
+}
+
+.dateInput,
+.titleInput,
+.textInput {
+  width: 100%;
+  font-family: inherit;
+  color: var(--graphite);
+  background: var(--white);
+  border: 1px solid var(--border-input);
+  border-radius: 12px;
+  padding: 11px 13px;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.dateInput:focus,
+.titleInput:focus,
+.textInput:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-tint);
+}
+/* Дата занимает ровно свою ширину, а не всю карточку (иначе flex-колонка формы
+   растягивает её по ширине текста объявления). */
+.dateInput {
+  width: auto;
+  align-self: flex-start;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--muted-3);
+}
+.titleInput {
+  font-size: clamp(19px, 1.5vw, 24px);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.textInput {
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  resize: vertical;
+  min-height: 140px;
+}
+
+.formActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.formError {
+  font-size: 14px;
+  color: var(--error);
+}
+
+/* Действия над опубликованным объявлением: текстовые кнопки, как в профиле. */
+.editorActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.confirmText {
+  font-size: 14px;
+  color: var(--muted);
+}
+.linkBtn,
+.dangerBtn {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.linkBtn {
+  color: var(--green);
+}
+.dangerBtn {
+  color: var(--error);
+}
+.linkBtn:hover,
+.dangerBtn:hover {
+  text-decoration: underline;
+}
+.linkBtn:disabled,
+.dangerBtn:disabled {
+  color: var(--muted-2);
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
 @media (max-width: 560px) {
   .card {
     padding: 18px 18px;
   }
   .unread {
     right: 16px;
+  }
+  .newCard {
+    padding: 18px;
+  }
+  /* На узком экране отметка и редакторские кнопки встают в столбик. */
+  .cardFoot {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

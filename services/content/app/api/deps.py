@@ -13,15 +13,23 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import ForbiddenError, InvalidTokenError
 from app.core.security import TokenDecodeError, decode_access_token
 from app.db.session import get_session
+from app.repositories.announcement import AnnouncementRepository
 from app.repositories.task import ContentTaskRepository
 from app.services.access_client import HttpAccessClient
+from app.services.announcement import AnnouncementService
 from app.services.content import ContentService
+from sfc_schemas.token import TokenPayload
+from sfc_schemas.user import UserRole
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 BearerDep = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)]
+
+# Кто правит контент: админ и его помощники (помощник = роль teacher). Роль уже
+# едет в access-токене, так что проверка локальная, без похода в auth.
+EDITOR_ROLES = frozenset({UserRole.ADMIN, UserRole.TEACHER})
 
 
 def get_content_service(session: SessionDep, settings: SettingsDep) -> ContentService:
@@ -32,23 +40,56 @@ def get_content_service(session: SessionDep, settings: SettingsDep) -> ContentSe
 ContentServiceDep = Annotated[ContentService, Depends(get_content_service)]
 
 
-def get_current_user_id(credentials: BearerDep, settings: SettingsDep) -> UUID:
-    """Resolve the caller's user id from a Bearer access token issued by auth."""
+def get_announcement_service(session: SessionDep) -> AnnouncementService:
+    """Assemble the announcement service for the current request."""
+    return AnnouncementService(AnnouncementRepository(session))
+
+
+AnnouncementServiceDep = Annotated[AnnouncementService, Depends(get_announcement_service)]
+
+
+def get_current_user(credentials: BearerDep, settings: SettingsDep) -> TokenPayload:
+    """Decode the caller's Bearer access token (issued by auth) into its claims."""
     if credentials is None:
         raise InvalidTokenError("Not authenticated")
     try:
-        payload = decode_access_token(credentials.credentials, settings)
+        return decode_access_token(credentials.credentials, settings)
     except TokenDecodeError as exc:
         raise InvalidTokenError(str(exc)) from exc
-    return payload.sub
+
+
+CurrentUserDep = Annotated[TokenPayload, Depends(get_current_user)]
+
+
+def get_current_user_id(user: CurrentUserDep) -> UUID:
+    """Resolve the caller's user id from a Bearer access token issued by auth."""
+    return user.sub
 
 
 CurrentUserIdDep = Annotated[UUID, Depends(get_current_user_id)]
 
 
-async def require_course_access(course: str, credentials: BearerDep, settings: SettingsDep) -> None:
+def require_editor(user: CurrentUserDep) -> TokenPayload:
+    """Gate: only an admin or an assistant (teacher) may change course content."""
+    if user.role not in EDITOR_ROLES:
+        raise ForbiddenError("Нужны права редактора")
+    return user
+
+
+EditorDep = Annotated[TokenPayload, Depends(require_editor)]
+
+
+async def require_course_access(
+    course: str, user: CurrentUserDep, credentials: BearerDep, settings: SettingsDep
+) -> None:
     """Gate: the caller must hold an ACTIVE access grant for ``course`` (content is
-    paid). The grant is read from the access service by forwarding the token."""
+    paid). The grant is read from the access service by forwarding the token.
+
+    Редакторы проходят без гранта: админ и помощники обязаны видеть то, что правят,
+    не «покупая» собственный курс.
+    """
+    if user.role in EDITOR_ROLES:
+        return
     if credentials is None:
         raise InvalidTokenError("Not authenticated")
     try:
