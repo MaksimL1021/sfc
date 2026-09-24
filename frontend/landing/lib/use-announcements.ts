@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react';
 
-import { ANNOUNCEMENTS } from './announcements-data';
+import { useAnnouncements } from './announcements';
 import { useCourseProgress } from './course-progress';
 
 /**
@@ -11,9 +11,13 @@ import { useCourseProgress } from './course-progress';
  * (green «есть непрочитанные» dot) — which stay in sync automatically because both
  * read the same course-progress context. Read = manual tick only, per spec «Под
  * ключ · Раздел „Объявления"».
+ *
+ * Сами объявления приходят из `AnnouncementsProvider` (сервис content), поэтому
+ * счётчик непрочитанного считается по реальной ленте курса.
  */
-export function useAnnouncementsRead(_courseId: string) {
-  const { flags, ready, setFlag } = useCourseProgress();
+export function useAnnouncementsRead() {
+  const { flags, ready: progressReady, setFlag } = useCourseProgress();
+  const { items, ready: feedReady } = useAnnouncements();
   const read = flags.announcements;
 
   const toggle = useCallback(
@@ -21,7 +25,8 @@ export function useAnnouncementsRead(_courseId: string) {
     [setFlag, read],
   );
 
-  const unread = ANNOUNCEMENTS.reduce((n, a) => (read.has(a.id) ? n : n + 1), 0);
+  const unread = items.reduce((n, a) => (read.has(a.id) ? n : n + 1), 0);
+  const ready = progressReady && feedReady;
 
-  return { read, ready, toggle, unread, hasUnread: unread > 0 };
+  return { read, ready, toggle, unread, hasUnread: ready && unread > 0 };
 }
