@@ -146,3 +146,12 @@ export function useAuth(): AuthContextValue {
 export function isEditor(user: User | null): boolean {
   return user?.role === 'admin' || user?.role === 'teacher';
 }
+
+/**
+ * Может ли пользователь удалять контент. Помощник пишет и правит, но убрать из
+ * ленты то, что ученики уже прочитали, может только админ — тот же расклад, что
+ * и в гарде сервиса content (`require_admin`).
+ */
+export function isAdmin(user: User | null): boolean {
+  return user?.role === 'admin';
+}

@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, status
 
 from app.api.deps import (
+    AdminDep,
     AnnouncementServiceDep,
     ContentServiceDep,
     CourseAccessDep,
@@ -98,7 +99,8 @@ async def update_announcement(
 
 @router.delete("/announcements/{announcement_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_announcement(
-    announcement_id: UUID, editor: EditorDep, service: AnnouncementServiceDep
+    announcement_id: UUID, admin: AdminDep, service: AnnouncementServiceDep
 ) -> None:
-    """Удалить объявление (редактор)."""
+    """Удалить объявление. Только админ: помощник пишет и правит, но не убирает
+    из ленты то, что ученики уже прочитали."""
     await service.delete(announcement_id)

@@ -176,6 +176,9 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
       ROOT_PATH: /api
       ACCESS_URL: http://access:8000
+      # Course catalogue: an announcement is published only into a course that
+      # exists (a typo in the id would otherwise land in nowhere).
+      COURSE_URL: http://course:8000
       # S3_ENDPOINT comes from .env and MUST be the browser-reachable address
       # (http://<SERVER_IP>:9000): the service only SIGNS URLs, the browser opens
       # them, so the host in the signature must resolve for the browser.
@@ -185,6 +188,8 @@ services:
       auth:
         condition: service_started
       access:
+        condition: service_started
+      course:
         condition: service_started
       minio:
         condition: service_started

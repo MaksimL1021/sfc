@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     # name in the stack; localhost fallback for native dev.
     access_url: str = "http://localhost:8004"
 
+    # Course service: каталог курсов. Нужен только на записи объявления — проверить,
+    # что курс существует (опечатка в id иначе кладёт объявление в никуда).
+    course_url: str = "http://localhost:8003"
+
     # S3-compatible object storage holding course content (task images, later video).
     # In prod only these creds/endpoint change; the code is identical.
     s3_endpoint: str

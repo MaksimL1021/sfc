@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '@/lib/api';
 import { formatAnnouncementDate } from '@/lib/announcements-data';
 import { useAnnouncements } from '@/lib/announcements';
-import { isEditor, useAuth } from '@/lib/auth';
+import { isAdmin, isEditor, useAuth } from '@/lib/auth';
 import { useAnnouncementsRead } from '@/lib/use-announcements';
 import type { Announcement, AnnouncementDraft } from '@/lib/announcements-api';
 
@@ -28,6 +28,9 @@ import styles from './AnnouncementsScreen.module.css';
 export function AnnouncementsScreen() {
   const { user } = useAuth();
   const editor = isEditor(user);
+  // Удаление — только у админа: помощник пишет и правит (см. `require_admin`
+  // в сервисе content). Кнопку, которую всё равно отобьёт бэкенд, не рисуем.
+  const canDelete = isAdmin(user);
   const { items, ready: feedReady, create, update, remove } = useAnnouncements();
   const { read, ready, toggle } = useAnnouncementsRead();
   const [composing, setComposing] = useState(false);
@@ -75,6 +78,7 @@ export function AnnouncementsScreen() {
                 isRead={read.has(a.id)}
                 onToggle={() => toggle(a.id)}
                 editor={editor}
+                canDelete={canDelete}
                 onEdit={() => setEditingId(a.id)}
                 onDelete={() => remove(a.id)}
               />
@@ -99,6 +103,7 @@ function Card({
   isRead,
   onToggle,
   editor,
+  canDelete,
   onEdit,
   onDelete,
 }: {
@@ -106,6 +111,7 @@ function Card({
   isRead: boolean;
   onToggle: () => void;
   editor: boolean;
+  canDelete: boolean;
   onEdit: () => void;
   onDelete: () => Promise<void>;
 }) {
@@ -179,13 +185,15 @@ function Card({
                 <button type="button" className={styles.linkBtn} onClick={onEdit}>
                   Изменить
                 </button>
-                <button
-                  type="button"
-                  className={styles.dangerBtn}
-                  onClick={() => setConfirming(true)}
-                >
-                  Удалить
-                </button>
+                {canDelete && (
+                  <button
+                    type="button"
+                    className={styles.dangerBtn}
+                    onClick={() => setConfirming(true)}
+                  >
+                    Удалить
+                  </button>
+                )}
               </>
             )}
           </div>
