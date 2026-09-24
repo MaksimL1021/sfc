@@ -192,6 +192,9 @@ services:
       ROOT_PATH: /api
       # Контент платный — гейт по доступу к курсу через сервис access (compose-сеть).
       ACCESS_URL: http://access:8000
+      # Каталог курсов: проверяем курс при публикации объявления (опечатка в id
+      # иначе кладёт объявление в несуществующий курс).
+      COURSE_URL: http://course:8000
       # S3_ENDPOINT берётся из .env (браузерный адрес, напр. http://localhost:9000):
       # сервис только ПОДПИСЫВАЕТ ссылки (без коннекта), а открывает их браузер,
       # поэтому хост в подписи должен быть доступен браузеру, не имя compose-сети.
@@ -201,6 +204,8 @@ services:
       auth:
         condition: service_started
       access:
+        condition: service_started
+      course:
         condition: service_started
     # Миграции → сид задач из общего бакета (только если таблица пуста) → сервер.
     command: sh -c "alembic upgrade head && python -m app.seed_content && uvicorn app.main:app --host 0.0.0.0 --port 8000"

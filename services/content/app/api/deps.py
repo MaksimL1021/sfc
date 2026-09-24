@@ -18,6 +18,7 @@ from app.repositories.task import ContentTaskRepository
 from app.services.access_client import HttpAccessClient
 from app.services.announcement import AnnouncementService
 from app.services.content import ContentService
+from app.services.course_client import HttpCourseClient
 from sfc_schemas.token import TokenPayload
 from sfc_schemas.user import UserRole
 
@@ -40,9 +41,9 @@ def get_content_service(session: SessionDep, settings: SettingsDep) -> ContentSe
 ContentServiceDep = Annotated[ContentService, Depends(get_content_service)]
 
 
-def get_announcement_service(session: SessionDep) -> AnnouncementService:
+def get_announcement_service(session: SessionDep, settings: SettingsDep) -> AnnouncementService:
     """Assemble the announcement service for the current request."""
-    return AnnouncementService(AnnouncementRepository(session))
+    return AnnouncementService(AnnouncementRepository(session), HttpCourseClient(settings))
 
 
 AnnouncementServiceDep = Annotated[AnnouncementService, Depends(get_announcement_service)]
@@ -77,6 +78,17 @@ def require_editor(user: CurrentUserDep) -> TokenPayload:
 
 
 EditorDep = Annotated[TokenPayload, Depends(require_editor)]
+
+
+def require_admin(user: CurrentUserDep) -> TokenPayload:
+    """Gate: удаление оставлено админу. Помощник (teacher) пишет и правит, но
+    убрать объявление, которое уже прочитали ученики, может только админ."""
+    if user.role is not UserRole.ADMIN:
+        raise ForbiddenError("Удалять может только админ")
+    return user
+
+
+AdminDep = Annotated[TokenPayload, Depends(require_admin)]
 
 
 async def require_course_access(
