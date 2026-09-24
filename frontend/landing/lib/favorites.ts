@@ -62,11 +62,11 @@ export interface FavoriteTaskInfo {
   task: ContentTask;
 }
 
-/** Отметки + их реальное содержимое, для экрана «Избранное». Перезапрашивает
- *  content по каждому номеру, где есть хоть одна отметка (тот же запрос, что и
- *  страница номера, — контент раз выгружен, дальше рендерится из ответа). Отметка
- *  на задачу, которой больше нет в номере (или номер ещё не отдал контент),
- *  молча пропускается — так безопаснее, чем падать на рассинхроне. */
+/** Отметки + их реальное содержимое, для экрана «Избранное». Запрашивает content
+ *  по номерам с отметками (тот же запрос, что и страница номера) и держит уже
+ *  полученное: догружается только номер, которого ещё нет, а снятие звезды сети
+ *  не касается вовсе. Отметка на задачу, которой больше нет в номере, молча
+ *  пропускается — так безопаснее, чем падать на рассинхроне. */
 export function useFavoriteTasks(courseId: string) {
   const { ids, ready: favReady, remove } = useFavorites(courseId);
 
@@ -81,38 +81,44 @@ export function useFavoriteTasks(courseId: string) {
       ),
     [refs],
   );
-  const numbersKey = numbers.join(',');
-
   const [byNumber, setByNumber] = useState<Map<string, NumberFace[]>>(new Map());
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  // Номера, по которым запрос уже завершился — успешно или нет. Экран готов, когда
+  // разобраны все нужные: неудачный номер просто не даст карточек, но не оставит
+  // «Избранное» в вечной загрузке.
+  const [resolved, setResolved] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    if (numbers.length === 0) {
-      setByNumber(new Map());
-      setLoadedKey(numbersKey);
-      return;
-    }
+    // Догружаем ТОЛЬКО новые номера. Раньше любая правка отметок перезапрашивала
+    // содержимое всех номеров разом, и список моргал «Загрузка…» даже когда звезду
+    // просто сняли и грузить было нечего.
+    const missing = numbers.filter((n) => !resolved.has(n));
+    if (missing.length === 0) return;
     const token = getAccessToken();
     if (!token) return;
     let active = true;
     Promise.all(
-      numbers.map((n) =>
-        getNumberContent(courseId, n, token).then((detail) => [n, toFaces(detail.tasks)] as const),
+      missing.map((n) =>
+        getNumberContent(courseId, n, token)
+          .then((detail) => [n, toFaces(detail.tasks)] as const)
+          .catch(() => [n, null] as const),
       ),
-    )
-      .then((pairs) => {
-        if (!active) return;
-        setByNumber(new Map(pairs));
-        setLoadedKey(numbersKey);
-      })
-      .catch(() => {
-        if (active) setLoadedKey(numbersKey); // не блокируем экран вечной загрузкой
+    ).then((pairs) => {
+      if (!active) return;
+      setByNumber((prev) => {
+        const next = new Map(prev);
+        for (const [n, faces] of pairs) if (faces) next.set(n, faces);
+        return next;
       });
+      setResolved((prev) => {
+        const next = new Set(prev);
+        for (const [n] of pairs) next.add(n);
+        return next;
+      });
+    });
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- ключ уже содержит все номера
-  }, [numbersKey, courseId]);
+  }, [numbers, resolved, courseId]);
 
   const items = useMemo(() => {
     const out: FavoriteTaskInfo[] = [];
@@ -138,5 +144,6 @@ export function useFavoriteTasks(courseId: string) {
     return out;
   }, [refs, byNumber]);
 
-  return { items, ready: favReady && loadedKey === numbersKey, remove };
+  // Готовы, когда пришёл прогресс и разобраны все номера с отметками.
+  return { items, ready: favReady && numbers.every((n) => resolved.has(n)), remove };
 }

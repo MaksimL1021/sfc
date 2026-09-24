@@ -32,16 +32,18 @@ const shortLabel = (cardId: string, full: string) => {
 export function FavoritesScreen({ courseId }: { courseId: string }) {
   const { items, ready, remove } = useFavoriteTasks(courseId);
   const tabKey = `sfc:fav:${courseId}:tab`;
-  const [tab, setTab] = useState<string>('all'); // 'all' | number
-
-  useEffect(() => {
+  // Запомненную вкладку читаем сразу при первом рендере, а не эффектом после него:
+  // иначе первый кадр всегда «Все», и при заходе на вкладку номера список успевал
+  // показать все карточки, а потом схлопнуться до одной. Экран клиентский (его
+  // монтирует LearnGate уже в браузере), так что расхождения с сервером нет.
+  const [tab, setTab] = useState<string>(() => {
+    // 'all' | номер
     try {
-      const t = localStorage.getItem(tabKey);
-      if (t) setTab(t);
+      return localStorage.getItem(tabKey) ?? 'all';
     } catch {
-      /* ignore */
+      return 'all';
     }
-  }, [tabKey]);
+  });
 
   const pick = (t: string) => {
     setTab(t);
@@ -61,19 +63,26 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
       .sort((a, b) => numOf(a.id) - numOf(b.id));
   }, [items]);
 
-  // Вкладка номера опустела (сняли последнюю звезду) → возвращаемся на «Все».
-  useEffect(() => {
-    if (ready && tab !== 'all' && !items.some((i) => i.number === tab)) {
-      setTab('all');
-      try {
-        localStorage.setItem(tabKey, 'all');
-      } catch {
-        /* ignore */
-      }
-    }
-  }, [ready, items, tab, tabKey]);
+  // Вкладка номера опустела (сняли последнюю звезду) или осталась в localStorage от
+  // прошлых отметок → показываем «Все». Поправку считаем ВО ВРЕМЯ рендера, а не
+  // эффектом после него: эффект срабатывает уже после отрисовки, и экран успевал
+  // мигнуть «Нет избранных задач», прежде чем переключиться на непустую вкладку.
+  const tabMissing = ready && tab !== 'all' && !items.some((i) => i.number === tab);
+  const activeTab = tabMissing ? 'all' : tab;
 
-  const shown = tab === 'all' ? items : items.filter((i) => i.number === tab);
+  // Сам сброс (и запись в localStorage) остаётся эффектом: на рендере состояние не
+  // меняют. На экран это уже не влияет — он рисуется по activeTab.
+  useEffect(() => {
+    if (!tabMissing) return;
+    setTab('all');
+    try {
+      localStorage.setItem(tabKey, 'all');
+    } catch {
+      /* ignore */
+    }
+  }, [tabMissing, tabKey]);
+
+  const shown = activeTab === 'all' ? items : items.filter((i) => i.number === activeTab);
 
   // Номера не влезли в капсулу → внизу показываем стрелку. Считаем по факту, а не по
   // числу номеров: сколько войдёт, зависит от высоты окна.
@@ -112,8 +121,8 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
           <button
             type="button"
             role="tab"
-            aria-selected={tab === 'all'}
-            className={`${styles.tab}${tab === 'all' ? ` ${styles.tabOn}` : ''}`}
+            aria-selected={activeTab === 'all'}
+            className={`${styles.tab}${activeTab === 'all' ? ` ${styles.tabOn}` : ''}`}
             onClick={() => pick('all')}
           >
             Все
@@ -123,8 +132,8 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
               key={n.id}
               type="button"
               role="tab"
-              aria-selected={tab === n.id}
-              className={`${styles.tab}${tab === n.id ? ` ${styles.tabOn}` : ''}`}
+              aria-selected={activeTab === n.id}
+              className={`${styles.tab}${activeTab === n.id ? ` ${styles.tabOn}` : ''}`}
               aria-label={`Номер ${n.label.replace('№', '')}`}
               title={n.label}
               onClick={() => pick(n.id)}
