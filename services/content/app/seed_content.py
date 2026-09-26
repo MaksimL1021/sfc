@@ -25,7 +25,21 @@ from app.models.task import ContentTask
 SEED_KEY = "_seed/content_tasks.jsonl"
 
 # Колонки, которые едут в сид (created_at ставит server_default при вставке).
-FIELDS = ("id", "number", "gran_slug", "subnumber", "face", "answer", "body_text", "figure_key")
+# file_key/file_key_b тоже обязаны ехать: приложенные файлы с входными данными есть
+# у 335 задач, и без этих колонок свежеподнятое окружение теряло бы кнопки скачивания,
+# хотя сами файлы в бакете лежат.
+FIELDS = (
+    "id",
+    "number",
+    "gran_slug",
+    "subnumber",
+    "face",
+    "answer",
+    "body_text",
+    "figure_key",
+    "file_key",
+    "file_key_b",
+)
 
 
 async def dump() -> int:
