@@ -43,6 +43,21 @@ class ContentTaskRepository:
         )
         return result.scalars().all()
 
+    async def next_subnumber(self, number: str, gran_slug: str) -> int:
+        """Следующий свободный подномер в блоке (нумерация с 1)."""
+        result = await self._session.execute(
+            select(func.max(ContentTask.subnumber)).where(
+                ContentTask.number == number, ContentTask.gran_slug == gran_slug
+            )
+        )
+        return int(result.scalar() or 0) + 1
+
+    async def add(self, task: ContentTask) -> ContentTask:
+        """Добавить задачу в сессию (коммит делает unit of work)."""
+        self._session.add(task)
+        await self._session.flush()
+        return task
+
     async def upsert(self, task: ContentTask) -> None:
         """Insert or update one task by its key (idempotent re-import)."""
         await self._session.merge(task)

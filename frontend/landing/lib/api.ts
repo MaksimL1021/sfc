@@ -105,10 +105,15 @@ async function toResult<T>(response: Response): Promise<T> {
 /** Отправка формы с файлом (multipart). Content-Type проставляет сам браузер —
  *  вместе с boundary, поэтому заголовок тут задавать нельзя. Логика 401 та же,
  *  что и у JSON-запросов: одна переподписка и повтор. */
-export async function apiUpload<T>(path: string, form: FormData, token: string): Promise<T> {
+export async function apiUpload<T>(
+  path: string,
+  form: FormData,
+  token: string,
+  options: { method?: string } = {},
+): Promise<T> {
   const send = (bearer: string): Promise<Response> =>
     fetch(`${API_BASE}${path}`, {
-      method: 'PUT',
+      method: options.method ?? 'PUT',
       headers: { Authorization: `Bearer ${bearer}` },
       body: form,
     });

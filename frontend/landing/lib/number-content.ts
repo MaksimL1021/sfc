@@ -35,6 +35,33 @@ export interface NumberFace {
 // toFaces экспортирован отдельно — избранному (lib/favorites.ts) нужна та же
 // группировка задач по грани/блоку для нескольких номеров сразу, не через хук.
 
+/**
+ * Как в этом номере обычно оформлены задачи. Нужно админке: форма добавления
+ * задачи в NEW должна предлагать то же, что уже есть в номере, — где задачи
+ * скриншотами, там картинку, где расшифрованы в markdown, там текст.
+ */
+export interface NumberTemplate {
+  condition: 'image' | 'text';
+  /** Встречается ли у задач номера картинка-иллюстрация рядом с текстом. */
+  hasFigures: boolean;
+}
+
+export function numberTemplate(faces: NumberFace[] | null): NumberTemplate {
+  let text = 0;
+  let image = 0;
+  let figures = 0;
+  for (const group of faces ?? []) {
+    for (const block of group.blocks) {
+      for (const task of block.tasks) {
+        if (task.body_text) text += 1;
+        else image += 1;
+        if (task.figure_url) figures += 1;
+      }
+    }
+  }
+  return { condition: text > image ? 'text' : 'image', hasFigures: figures > 0 };
+}
+
 /** Натуральное сравнение слагов, чтобы «кр10» шёл после «кр2», а не после «кр1». */
 function compareNatural(a: string, b: string): number {
   return a.localeCompare(b, 'ru', { numeric: true });

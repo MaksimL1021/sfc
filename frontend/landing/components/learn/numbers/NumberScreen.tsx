@@ -4,11 +4,13 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 're
 
 import { type Face } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
-import { useNumberContent, type NumberBlock } from '@/lib/number-content';
+import { numberTemplate, useNumberContent, type NumberBlock } from '@/lib/number-content';
+import { isEditor, useAuth } from '@/lib/auth';
 import { useWorksDone } from '@/lib/works-done';
 import { useFavorites } from '@/lib/favorites';
 
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
+import { NewTaskForm } from './NewTaskForm';
 import { TaskAdminPanel } from './TaskAdminPanel';
 import { flyToFavorites } from './flyToFavorites';
 import styles from './NumberScreen.module.css';
@@ -116,9 +118,13 @@ export function NumberScreen({
   const card = getCard(cardId);
   const { faces, ready, error, reload } = useNumberContent(courseId, cardId);
   const works = useWorksDone(courseId);
+  const { user } = useAuth();
+  const editor = isEditor(user);
   const [open, setOpen] = useState<{ face: Face; blockId: string } | null>(
     initialFace && initialBlock ? { face: initialFace, blockId: initialBlock } : null,
   );
+  // Админка: форма добавления задачи в грань NEW вместо таблицы граней.
+  const [adding, setAdding] = useState(false);
 
   if (!card) return null; // страница гейтит через notFound()
 
@@ -138,6 +144,21 @@ export function NumberScreen({
 
   const blocksByFace = new Map<Face, NumberBlock[]>();
   for (const group of faces ?? []) blocksByFace.set(group.face, group.blocks);
+
+  if (adding) {
+    return (
+      <NewTaskForm
+        number={cardId}
+        template={numberTemplate(faces)}
+        blocks={blocksByFace.get('new') ?? []}
+        onCreated={() => {
+          setAdding(false);
+          reload();
+        }}
+        onCancel={() => setAdding(false)}
+      />
+    );
+  }
 
   // Разбор блока.
   if (open) {
@@ -228,6 +249,17 @@ export function NumberScreen({
                           </div>
                         );
                       })
+                    )}
+                    {/* Добавить задачу можно только в NEW: остальные грани приезжают
+                        из выгрузки с Диска и правятся там. */}
+                    {editor && f === 'new' && (
+                      <button
+                        type="button"
+                        className={styles.addCard}
+                        onClick={() => setAdding(true)}
+                      >
+                        + Задача
+                      </button>
                     )}
                   </div>
                 </div>
