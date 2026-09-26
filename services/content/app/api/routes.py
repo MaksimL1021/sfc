@@ -102,6 +102,12 @@ async def create_new_task(
     return await service.create_new_task(number, draft)
 
 
+@router.get("/tasks/without-answer", response_model=list[TaskOut])
+async def list_tasks_without_answer(editor: EditorDep, service: ContentServiceDep) -> list[TaskOut]:
+    """Задачи без ответа: редактор закрывает их потоком, одну за другой."""
+    return await service.tasks_without_answer()
+
+
 @router.patch("/tasks/answer", response_model=TaskOut)
 async def update_task_answer(
     update: TaskAnswerUpdate, editor: EditorDep, service: ContentServiceDep
