@@ -88,6 +88,14 @@ class NumberSkeleton(BaseModel):
     faces: list[FaceBlocks]
 
 
+class TaskAnswerUpdate(BaseModel):
+    """Правка ответа задачи из админки. Пустая строка стирает ответ («пока не
+    известен»): у части задач ответа действительно нет."""
+
+    task_id: str = Field(min_length=1, max_length=256)
+    answer: str = Field(max_length=4000)
+
+
 class AnnouncementIn(BaseModel):
     """Черновик объявления, который пишет админ или помощник. `date` — дата, под
     которой объявление стоит в ленте (она же ключ сортировки), а не момент записи:

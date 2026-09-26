@@ -30,6 +30,10 @@ class ContentTaskRepository:
         )
         return [(number, face, gran) for number, face, gran in result.all()]
 
+    async def get(self, task_id: str) -> ContentTask | None:
+        """Одна задача по ключу; None, если такой нет."""
+        return await self._session.get(ContentTask, task_id)
+
     async def list_for_number(self, number: str) -> Sequence[ContentTask]:
         """Return a номер's tasks, ordered by грань then подномер."""
         result = await self._session.execute(

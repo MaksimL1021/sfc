@@ -9,6 +9,7 @@ import { useWorksDone } from '@/lib/works-done';
 import { useFavorites } from '@/lib/favorites';
 
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
+import { TaskAdminPanel } from './TaskAdminPanel';
 import { flyToFavorites } from './flyToFavorites';
 import styles from './NumberScreen.module.css';
 
@@ -149,6 +150,7 @@ export function NumberScreen({
           block={block}
           initialTask={initialTask}
           onBack={() => setOpen(null)}
+          onContentChanged={reload}
         />
       );
     }
@@ -249,12 +251,15 @@ function BlockDetail({
   block,
   initialTask,
   onBack,
+  onContentChanged,
 }: {
   courseId: string;
   face: Face;
   block: NumberBlock;
   initialTask?: number;
   onBack: () => void;
+  /** Редактор поправил задачу — перезапрашиваем номер: ссылки на файлы подписанные. */
+  onContentChanged: () => void;
 }) {
   const count = block.tasks.length;
   const [i, setI] = useState(initialTask ? Math.min(initialTask, count) - 1 : 0);
@@ -304,6 +309,7 @@ function BlockDetail({
         <div className={styles.qRule} />
         <TaskActions task={task} index={index} open={open} onToggle={() => setOpen((o) => !o)} />
       </article>
+      <TaskAdminPanel task={task} onSaved={onContentChanged} />
     </div>
   );
 }

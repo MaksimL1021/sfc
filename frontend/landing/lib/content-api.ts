@@ -5,7 +5,7 @@
  * ответе нет (проверка ввода будет серверной).
  */
 
-import { apiFetch } from './api';
+import { apiFetch, apiUpload } from './api';
 
 export type Face = 'kr' | 'dz' | 'new' | 'repeat';
 
@@ -71,4 +71,37 @@ export function getNumberContent(
     `/content/numbers/${encodeURIComponent(number)}?course=${encodeURIComponent(course)}`,
     { token },
   );
+}
+
+// Правка контента из админки. Доступна редакторам (админ и помощники); ученику
+// эндпоинты отвечают 403, поэтому кнопки ему и не показываем.
+
+/** Поправить ответ задачи. Пустая строка стирает ответ («пока не известен»). */
+export function updateTaskAnswer(
+  taskId: string,
+  answer: string,
+  token: string,
+): Promise<ContentTask> {
+  return apiFetch<ContentTask>('/content/tasks/answer', {
+    method: 'PATCH',
+    body: { task_id: taskId, answer },
+    token,
+  });
+}
+
+/** Какой из приложенных файлов задачи меняем: основной или второй вариант. */
+export type FileSlot = 'a' | 'b';
+
+/** Заменить приложенный файл с входными данными. */
+export function replaceTaskFile(
+  taskId: string,
+  slot: FileSlot,
+  file: File,
+  token: string,
+): Promise<ContentTask> {
+  const form = new FormData();
+  form.append('task_id', taskId);
+  form.append('slot', slot);
+  form.append('file', file);
+  return apiUpload<ContentTask>('/content/tasks/file', form, token);
 }
