@@ -76,6 +76,33 @@ export function getNumberContent(
 // Правка контента из админки. Доступна редакторам (админ и помощники); ученику
 // эндпоинты отвечают 403, поэтому кнопки ему и не показываем.
 
+/**
+ * Как устроен номер — считается бэкендом по его собственным задачам. Админка
+ * строит по нему форму, и он же валидирует запись: у номеров разная структура
+ * (у №1 к каждому условию иллюстрация, у №27 скриншоты и по два файла входных
+ * данных, у №5 ни того ни другого).
+ */
+export interface NumberTemplate {
+  number: string;
+  tasks: number;
+  /** Как оформлено большинство задач номера: форма ставит это по умолчанию. */
+  condition: 'text' | 'image';
+  allows_text: boolean;
+  allows_image: boolean;
+  allows_figure: boolean;
+  allows_file: boolean;
+  allows_file_b: boolean;
+  /** Расширения приложенных файлов, которые в номере уже встречаются. */
+  file_suffixes: string[];
+}
+
+/** Шаблон номера (только редактору). */
+export function getNumberTemplate(number: string, token: string): Promise<NumberTemplate> {
+  return apiFetch<NumberTemplate>(`/content/numbers/${encodeURIComponent(number)}/template`, {
+    token,
+  });
+}
+
 /** Задачи без ответа — «дыры» для редактора. Открыт только админу и помощникам. */
 export function getTasksWithoutAnswer(token: string): Promise<ContentTask[]> {
   return apiFetch<ContentTask[]>('/content/tasks/without-answer', { token });

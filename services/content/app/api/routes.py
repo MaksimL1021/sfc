@@ -26,6 +26,7 @@ from sfc_schemas.content import (
     NumberDetail,
     NumberSkeleton,
     NumberSummary,
+    NumberTemplateSchema,
     TaskAnswerUpdate,
     TaskOut,
     VariantIn,
@@ -78,6 +79,15 @@ async def _read_upload(file: UploadFile | None) -> UploadedFile | None:
 # Правка задач из админки. Права те же, что и у объявлений: пишет редактор (админ
 # или помощник). id задачи — это ключ объекта в бакете (со слэшами и кириллицей),
 # поэтому он едет в теле или в форме, а не в пути.
+
+
+@router.get("/numbers/{number}/template", response_model=NumberTemplateSchema)
+async def read_number_template(
+    number: str, editor: EditorDep, service: ContentServiceDep
+) -> NumberTemplateSchema:
+    """Как устроен номер: по этому шаблону админка строит форму, а сервис
+    валидирует запись."""
+    return await service.number_template(number)
 
 
 @router.post("/numbers/{number}/tasks", response_model=TaskOut, status_code=status.HTTP_201_CREATED)

@@ -56,6 +56,27 @@ class ContentTaskRepository:
         )
         return result.scalars().all()
 
+    async def structure(self, number: str) -> tuple[int, int, int, int, int]:
+        """Счётчики номера: (всего, текстом, с иллюстрацией, с файлом, со вторым файлом)."""
+        result = await self._session.execute(
+            select(
+                func.count(),
+                func.count().filter(ContentTask.body_text.is_not(None)),
+                func.count().filter(ContentTask.figure_key.is_not(None)),
+                func.count().filter(ContentTask.file_key.is_not(None)),
+                func.count().filter(ContentTask.file_key_b.is_not(None)),
+            ).where(ContentTask.number == number)
+        )
+        total, text, figures, files, files_b = result.one()
+        return int(total), int(text), int(figures), int(files), int(files_b)
+
+    async def file_keys(self, number: str) -> Sequence[str]:
+        """Ключи приложенных файлов номера — из них форма узнаёт привычные расширения."""
+        result = await self._session.execute(
+            select(ContentTask.file_key, ContentTask.file_key_b).where(ContentTask.number == number)
+        )
+        return [key for row in result.all() for key in row if key]
+
     async def next_subnumber(self, number: str, gran_slug: str) -> int:
         """Следующий свободный подномер в блоке (нумерация с 1)."""
         result = await self._session.execute(

@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 're
 
 import { type Face } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
-import { numberTemplate, useNumberContent, type NumberBlock } from '@/lib/number-content';
+import { useNumberContent, type NumberBlock } from '@/lib/number-content';
+import { getNumberTemplate, type NumberTemplate } from '@/lib/content-api';
+import { getAccessToken } from '@/lib/auth-api';
 import { isEditor, useAuth } from '@/lib/auth';
 import { useWorksDone } from '@/lib/works-done';
 import { useFavorites } from '@/lib/favorites';
@@ -125,6 +127,24 @@ export function NumberScreen({
   );
   // Админка: форма добавления задачи в грань NEW вместо таблицы граней.
   const [adding, setAdding] = useState(false);
+  // Шаблон номера (чем в нём бывают задачи) тянем один раз на весь экран: по нему
+  // строится форма добавления и решается, показывать ли кнопки файлов у задачи.
+  const [template, setTemplate] = useState<NumberTemplate | null>(null);
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!editor || !token) return;
+    let active = true;
+    getNumberTemplate(cardId, token)
+      .then((t) => {
+        if (active) setTemplate(t);
+      })
+      .catch(() => {
+        /* без шаблона просто не показываем редакторские поля */
+      });
+    return () => {
+      active = false;
+    };
+  }, [editor, cardId]);
 
   if (!card) return null; // страница гейтит через notFound()
 
@@ -145,11 +165,11 @@ export function NumberScreen({
   const blocksByFace = new Map<Face, NumberBlock[]>();
   for (const group of faces ?? []) blocksByFace.set(group.face, group.blocks);
 
-  if (adding) {
+  if (adding && template) {
     return (
       <NewTaskForm
         number={cardId}
-        template={numberTemplate(faces)}
+        template={template}
         blocks={blocksByFace.get('new') ?? []}
         onCreated={() => {
           setAdding(false);
@@ -172,6 +192,7 @@ export function NumberScreen({
           initialTask={initialTask}
           onBack={() => setOpen(null)}
           onContentChanged={reload}
+          template={template}
         />
       );
     }
@@ -252,7 +273,7 @@ export function NumberScreen({
                     )}
                     {/* Добавить задачу можно только в NEW: остальные грани приезжают
                         из выгрузки с Диска и правятся там. */}
-                    {editor && f === 'new' && (
+                    {editor && f === 'new' && template && (
                       <button
                         type="button"
                         className={styles.addCard}
@@ -284,6 +305,7 @@ function BlockDetail({
   initialTask,
   onBack,
   onContentChanged,
+  template,
 }: {
   courseId: string;
   face: Face;
@@ -292,6 +314,8 @@ function BlockDetail({
   onBack: () => void;
   /** Редактор поправил задачу — перезапрашиваем номер: ссылки на файлы подписанные. */
   onContentChanged: () => void;
+  /** Шаблон номера: null, если запрашивать его некому (не редактор). */
+  template: NumberTemplate | null;
 }) {
   const count = block.tasks.length;
   const [i, setI] = useState(initialTask ? Math.min(initialTask, count) - 1 : 0);
@@ -341,7 +365,7 @@ function BlockDetail({
         <div className={styles.qRule} />
         <TaskActions task={task} index={index} open={open} onToggle={() => setOpen((o) => !o)} />
       </article>
-      <TaskAdminPanel task={task} onSaved={onContentChanged} />
+      <TaskAdminPanel task={task} template={template} onSaved={onContentChanged} />
     </div>
   );
 }

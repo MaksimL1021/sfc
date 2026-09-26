@@ -10,6 +10,7 @@ import {
   updateTaskAnswer,
   type ContentTask,
   type FileSlot,
+  type NumberTemplate,
 } from '@/lib/content-api';
 
 import styles from './TaskAdminPanel.module.css';
@@ -27,9 +28,12 @@ import styles from './TaskAdminPanel.module.css';
  */
 export function TaskAdminPanel({
   task,
+  template,
   onSaved,
 }: {
   task: ContentTask | undefined;
+  /** Шаблон номера: файлы показываем только там, где они в номере бывают. */
+  template: NumberTemplate | null;
   onSaved: () => void;
 }) {
   const { user } = useAuth();
@@ -100,6 +104,13 @@ export function TaskAdminPanel({
 
   const answerChanged = answer.trim() !== (task.answer ?? '');
   const hasFileA = Boolean(task.file_url);
+  // Файлы есть не в каждом номере. Кнопку показываем там, где номер их допускает
+  // (или где файл у задачи уже есть — такой можно заменить всегда).
+  const canFile = hasFileA || (template?.allows_file ?? false);
+  const canFileB = Boolean(task.file_url_b) || (template?.allows_file_b ?? false);
+  const accept = template?.file_suffixes.length
+    ? template.file_suffixes.join(',')
+    : '.txt,.csv,.xls,.xlsx,.ods';
 
   return (
     <div className={styles.panel}>
@@ -129,32 +140,35 @@ export function TaskAdminPanel({
         </button>
       </div>
 
-      <div className={styles.files}>
-        <span className={styles.label}>{hasFileA ? 'Заменить файл' : 'Приложить файл'}</span>
-        <label className={styles.action}>
-          {hasFileA ? 'Файл А' : 'Выбрать'}
-          <input
-            ref={fileA}
-            type="file"
-            accept=".txt,.csv,.xls,.xlsx,.ods"
-            onChange={() => upload('a', fileA.current)}
-            disabled={busy}
-          />
-        </label>
-        {/* «Б» есть только там, где уже есть «А»: это второй вариант входных данных. */}
-        {hasFileA && (
+      {canFile && (
+        <div className={styles.files}>
+          <span className={styles.label}>{hasFileA ? 'Заменить файл' : 'Приложить файл'}</span>
           <label className={styles.action}>
-            {task.file_url_b ? 'Файл Б' : 'Добавить Б'}
+            {hasFileA ? 'Файл А' : 'Выбрать'}
             <input
-              ref={fileB}
+              ref={fileA}
               type="file"
-              accept=".txt,.csv,.xls,.xlsx,.ods"
-              onChange={() => upload('b', fileB.current)}
+              accept={accept}
+              onChange={() => upload('a', fileA.current)}
               disabled={busy}
             />
           </label>
-        )}
-      </div>
+          {/* «Б» есть только там, где уже есть «А» и где номер такое допускает:
+              это второй вариант входных данных, как у №27. */}
+          {hasFileA && canFileB && (
+            <label className={styles.action}>
+              {task.file_url_b ? 'Файл Б' : 'Добавить Б'}
+              <input
+                ref={fileB}
+                type="file"
+                accept={accept}
+                onChange={() => upload('b', fileB.current)}
+                disabled={busy}
+              />
+            </label>
+          )}
+        </div>
+      )}
 
       {error && <p className={styles.error}>{error}</p>}
       {notice && !error && <p className={styles.notice}>{notice}</p>}

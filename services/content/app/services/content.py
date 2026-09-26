@@ -20,6 +20,7 @@ from sfc_schemas.content import (
     NumberDetail,
     NumberSkeleton,
     NumberSummary,
+    NumberTemplateSchema,
     TaskOut,
 )
 
@@ -93,6 +94,33 @@ class ContentService:
             skeletons.append(NumberSkeleton(id=number, faces=faces))
         return skeletons
 
+    async def number_template(self, number: str) -> NumberTemplateSchema:
+        """Шаблон номера по его собственным задачам.
+
+        Номера устроены по-разному: у №1 к каждому условию идёт иллюстрация, у №27
+        условия скриншотами и к каждой задаче два файла входных данных, а у №5 нет
+        ни файлов, ни картинок вовсе. Форма добавления строится по этому шаблону, и
+        по нему же валидируется запись — иначе в номер приезжает то, чего в нём
+        отродясь не было.
+
+        Пустой номер ничего не ограничивает: структуры ещё нет, задавать её будет
+        первая же добавленная задача.
+        """
+        total, text, figures, files, files_b = await self._repo.structure(number)
+        empty = total == 0
+        suffixes = sorted({Path(key).suffix.lower() for key in await self._repo.file_keys(number)})
+        return NumberTemplateSchema(
+            number=number,
+            tasks=total,
+            condition="text" if text * 2 >= total else "image",
+            allows_text=empty or text > 0,
+            allows_image=empty or text < total,
+            allows_figure=empty or figures > 0,
+            allows_file=empty or files > 0,
+            allows_file_b=empty or files_b > 0,
+            file_suffixes=suffixes,
+        )
+
     async def tasks_without_answer(self) -> list[TaskOut]:
         """Задачи без ответа — «дыры», которые редактору надо закрыть.
 
@@ -121,6 +149,15 @@ class ContentService:
         body_text = draft.body_text.strip()
         if not body_text and draft.image is None:
             raise ValidationError("нужна либо картинка условия, либо текст условия")
+
+        # Номер задаёт форму задачи: добавлять в него то, чего в нём не бывает, нельзя.
+        template = await self.number_template(number)
+        if body_text and not template.allows_text:
+            raise ValidationError(f"в номере {number} условия идут картинками, не текстом")
+        if draft.image is not None and not template.allows_image:
+            raise ValidationError(f"в номере {number} условия идут текстом, не картинками")
+        if draft.figure is not None and not template.allows_figure:
+            raise ValidationError(f"в номере {number} у задач не бывает иллюстраций")
 
         subnumber = await self._repo.next_subnumber(number, gran_slug)
         task_id = f"numbers/{number}/{gran_slug}/{subnumber}.png"
@@ -186,6 +223,17 @@ class ContentService:
             raise NotFoundError(f"задача {task_id} не найдена")
         if slot == "b" and not task.file_key:
             raise ValidationError("сначала нужен файл «А»")
+
+        # Файлы бывают не у всех номеров. Разрешаем там, где они уже есть по номеру
+        # или у самой задачи: вторая проверка нужна, чтобы починить единственный файл
+        # в номере, где его больше ни у кого нет.
+        template = await self.number_template(task.number)
+        slot_filled = task.file_key_b if slot == "b" else task.file_key
+        if not slot_filled:
+            if not template.allows_file:
+                raise ValidationError(f"к задачам номера {task.number} файлы не прикладывают")
+            if slot == "b" and not template.allows_file_b:
+                raise ValidationError(f"в номере {task.number} второго файла не бывает")
 
         suffix = Path(upload.filename).suffix.lower()
         if suffix not in ALLOWED_FILE_SUFFIXES:
