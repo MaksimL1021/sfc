@@ -76,6 +76,11 @@ export function getNumberContent(
 // Правка контента из админки. Доступна редакторам (админ и помощники); ученику
 // эндпоинты отвечают 403, поэтому кнопки ему и не показываем.
 
+/** Задачи без ответа — «дыры» для редактора. Открыт только админу и помощникам. */
+export function getTasksWithoutAnswer(token: string): Promise<ContentTask[]> {
+  return apiFetch<ContentTask[]>('/content/tasks/without-answer', { token });
+}
+
 /** Поправить ответ задачи. Пустая строка стирает ответ («пока не известен»). */
 export function updateTaskAnswer(
   taskId: string,

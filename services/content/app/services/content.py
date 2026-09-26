@@ -93,6 +93,18 @@ class ContentService:
             skeletons.append(NumberSkeleton(id=number, faces=faces))
         return skeletons
 
+    async def tasks_without_answer(self) -> list[TaskOut]:
+        """Задачи без ответа — «дыры», которые редактору надо закрыть.
+
+        Порядок номеров тот же, что в сетке (ЕГЭ-порядок, «19-21» после 19), чтобы
+        заполнять их подряд и не перескакивать.
+        """
+        tasks = await self._repo.list_without_answer()
+        ordered = sorted(
+            tasks, key=lambda t: (_number_sort_key(t.number), t.gran_slug, t.subnumber)
+        )
+        return [self._to_out(task) for task in ordered]
+
     async def create_new_task(self, number: str, draft: NewTaskDraft) -> TaskOut:
         """Добавить задачу в грань NEW номера (админка).
 

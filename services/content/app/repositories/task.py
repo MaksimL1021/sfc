@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.task import ContentTask
@@ -29,6 +29,19 @@ class ContentTaskRepository:
             .group_by(ContentTask.number, ContentTask.face, ContentTask.gran_slug)
         )
         return [(number, face, gran) for number, face, gran in result.all()]
+
+    async def list_without_answer(self) -> Sequence[ContentTask]:
+        """Задачи, у которых ответа нет, в порядке номер → блок → подномер.
+
+        Номер сортируем в базе как текст: правильный порядок ЕГЭ («2» перед «10»)
+        всё равно наводит сервис, он единственный знает про «19-21».
+        """
+        result = await self._session.execute(
+            select(ContentTask)
+            .where(or_(ContentTask.answer.is_(None), ContentTask.answer == ""))
+            .order_by(ContentTask.number, ContentTask.gran_slug, ContentTask.subnumber)
+        )
+        return result.scalars().all()
 
     async def get(self, task_id: str) -> ContentTask | None:
         """Одна задача по ключу; None, если такой нет."""
