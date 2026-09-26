@@ -17,7 +17,8 @@ from app.api.deps import (
     CurrentUserIdDep,
     EditorDep,
 )
-from app.services.content import FileSlot, UploadedFile
+from app.core.exceptions import ValidationError
+from app.services.content import FileSlot, NewTaskDraft, UploadedFile
 from sfc_schemas.content import (
     AnnouncementIn,
     AnnouncementSchema,
@@ -58,9 +59,43 @@ async def get_number(
     return await service.get_number(number)
 
 
+async def _read_upload(file: UploadFile | None) -> UploadedFile | None:
+    """Прочитать загруженный файл формы; пустое поле формы считаем отсутствием файла
+    (браузер присылает пустую часть, если input остался пустым)."""
+    if file is None or not file.filename:
+        return None
+    return UploadedFile(
+        filename=file.filename,
+        content_type=file.content_type or "application/octet-stream",
+        data=await file.read(),
+    )
+
+
 # Правка задач из админки. Права те же, что и у объявлений: пишет редактор (админ
 # или помощник). id задачи — это ключ объекта в бакете (со слэшами и кириллицей),
 # поэтому он едет в теле или в форме, а не в пути.
+
+
+@router.post("/numbers/{number}/tasks", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
+async def create_new_task(
+    number: str,
+    editor: EditorDep,
+    service: ContentServiceDep,
+    gran_slug: Annotated[str, Form()],
+    answer: Annotated[str, Form()] = "",
+    body_text: Annotated[str, Form()] = "",
+    image: Annotated[UploadFile | None, File()] = None,
+    figure: Annotated[UploadFile | None, File()] = None,
+) -> TaskOut:
+    """Добавить задачу в грань NEW номера: условие картинкой или текстом."""
+    draft = NewTaskDraft(
+        gran_slug=gran_slug,
+        answer=answer,
+        body_text=body_text,
+        image=await _read_upload(image),
+        figure=await _read_upload(figure),
+    )
+    return await service.create_new_task(number, draft)
 
 
 @router.patch("/tasks/answer", response_model=TaskOut)
@@ -80,11 +115,9 @@ async def replace_task_file(
     file: Annotated[UploadFile, File()],
 ) -> TaskOut:
     """Заменить приложенный файл с входными данными («А» или «Б»)."""
-    upload = UploadedFile(
-        filename=file.filename or "",
-        content_type=file.content_type or "application/octet-stream",
-        data=await file.read(),
-    )
+    upload = await _read_upload(file)
+    if upload is None:
+        raise ValidationError("файл не выбран")
     return await service.replace_file(task_id, slot, upload)
 
 

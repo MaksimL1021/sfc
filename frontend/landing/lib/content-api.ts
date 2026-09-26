@@ -89,6 +89,39 @@ export function updateTaskAnswer(
   });
 }
 
+/** Черновик новой задачи грани NEW. Условие приходит либо картинкой, либо
+ *  текстом: что именно, подсказывает сам номер (см. `numberTemplate`). */
+export interface NewTaskDraft {
+  /** Блок грани: существующий слаг или новый, который заведём этой задачей. */
+  granSlug: string;
+  answer?: string;
+  bodyText?: string;
+  image?: File | null;
+  figure?: File | null;
+}
+
+/** Добавить задачу в грань NEW номера. Подномер бэкенд выбирает сам. */
+export function createNewTask(
+  number: string,
+  draft: NewTaskDraft,
+  token: string,
+): Promise<ContentTask> {
+  const form = new FormData();
+  form.append('gran_slug', draft.granSlug);
+  form.append('answer', draft.answer ?? '');
+  form.append('body_text', draft.bodyText ?? '');
+  if (draft.image) form.append('image', draft.image);
+  if (draft.figure) form.append('figure', draft.figure);
+  return apiUpload<ContentTask>(
+    `/content/numbers/${encodeURIComponent(number)}/tasks`,
+    form,
+    token,
+    {
+      method: 'POST',
+    },
+  );
+}
+
 /** Какой из приложенных файлов задачи меняем: основной или второй вариант. */
 export type FileSlot = 'a' | 'b';
 

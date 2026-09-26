@@ -32,6 +32,10 @@ FileSlot = Literal["a", "b"]
 
 # Что можно приложить к задаче: входные данные к задачам, которые решают программой.
 ALLOWED_FILE_SUFFIXES = frozenset({".txt", ".csv", ".xls", ".xlsx", ".ods"})
+# Картинка условия и иллюстрация. Ключ объекта всегда с .png (это ключ картинки
+# условия, см. `create_new_task`), а реальный тип уходит в Content-Type объекта —
+# по нему браузер и рисует, так что jpeg под .png-ключом отображается верно.
+ALLOWED_IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp"})
 MAX_FILE_BYTES = 15 * 1024 * 1024
 
 
@@ -42,6 +46,18 @@ class UploadedFile:
     filename: str
     content_type: str
     data: bytes
+
+
+@dataclass(frozen=True)
+class NewTaskDraft:
+    """Черновик задачи для грани NEW: блок, условие (картинкой или текстом),
+    необязательные ответ и иллюстрация."""
+
+    gran_slug: str
+    answer: str
+    body_text: str
+    image: UploadedFile | None
+    figure: UploadedFile | None
 
 
 def _number_sort_key(number: str) -> tuple[int, int]:
@@ -76,6 +92,62 @@ class ContentService:
             ]
             skeletons.append(NumberSkeleton(id=number, faces=faces))
         return skeletons
+
+    async def create_new_task(self, number: str, draft: NewTaskDraft) -> TaskOut:
+        """Добавить задачу в грань NEW номера (админка).
+
+        Блок — это папка-грань из выгрузки (`gran_slug`): редактор либо кладёт
+        задачу в существующий блок NEW, либо заводит новый. Подномер берётся
+        следующий свободный, а id задачи строится по тому же правилу, что и при
+        импорте с Диска: ``numbers/<номер>/<слаг>/<подномер>.png``. Ключ всегда с
+        .png — это ключ картинки условия, даже когда условие пришло текстом и
+        картинки в бакете нет вовсе (так же устроены транскрибированные задачи).
+        """
+        gran_slug = draft.gran_slug.strip()
+        if not gran_slug or "/" in gran_slug or len(gran_slug) > 96:
+            raise ValidationError("название блока пустое, слишком длинное или со слэшем")
+        body_text = draft.body_text.strip()
+        if not body_text and draft.image is None:
+            raise ValidationError("нужна либо картинка условия, либо текст условия")
+
+        subnumber = await self._repo.next_subnumber(number, gran_slug)
+        task_id = f"numbers/{number}/{gran_slug}/{subnumber}.png"
+
+        if draft.image is not None:
+            self._check_image(draft.image)
+            put_object_bytes(task_id, draft.image.data, self._settings, draft.image.content_type)
+
+        figure_key: str | None = None
+        if draft.figure is not None:
+            self._check_image(draft.figure)
+            suffix = Path(draft.figure.filename).suffix.lower()
+            figure_key = f"numbers/{number}/{gran_slug}/{subnumber}__fig{suffix}"
+            put_object_bytes(
+                figure_key, draft.figure.data, self._settings, draft.figure.content_type
+            )
+
+        task = await self._repo.add(
+            ContentTask(
+                id=task_id,
+                number=number,
+                gran_slug=gran_slug,
+                subnumber=subnumber,
+                face=Face.new.value,
+                answer=draft.answer.strip() or None,
+                body_text=body_text or None,
+                figure_key=figure_key,
+            )
+        )
+        return self._to_out(task)
+
+    def _check_image(self, upload: UploadedFile) -> None:
+        """Картинка условия или иллюстрация: тип и размер."""
+        suffix = Path(upload.filename).suffix.lower()
+        if suffix not in ALLOWED_IMAGE_SUFFIXES:
+            allowed = ", ".join(sorted(ALLOWED_IMAGE_SUFFIXES))
+            raise ValidationError(f"картинка должна быть одного из форматов: {allowed}")
+        if len(upload.data) > MAX_FILE_BYTES:
+            raise ValidationError(f"картинка больше {MAX_FILE_BYTES // (1024 * 1024)} МБ")
 
     async def set_answer(self, task_id: str, answer: str) -> TaskOut:
         """Поправить ответ задачи (админка). Пустая строка стирает ответ.
