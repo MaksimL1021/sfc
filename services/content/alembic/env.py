@@ -10,7 +10,7 @@ from logging.config import fileConfig
 from alembic import context
 from app.core.config import get_settings
 from app.db.base import Base
-from app.models import ContentTask  # noqa: F401  (registers the table on Base.metadata)
+from app.models import Announcement, ContentTask, ContentVariant  # noqa: F401  (registers tables)
 from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 from sqlalchemy.pool import NullPool

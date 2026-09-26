@@ -194,7 +194,7 @@ services:
       minio:
         condition: service_started
     # Migrations -> seed tasks from the bucket (only if the table is empty) -> serve.
-    command: sh -c "alembic upgrade head && python -m app.seed_content && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    command: sh -c "alembic upgrade head && python -m app.seed_content && python -m app.seed_variants && uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
   payment:
     build:

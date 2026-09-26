@@ -16,6 +16,7 @@ from app.api.deps import (
     CourseAccessDep,
     CurrentUserIdDep,
     EditorDep,
+    VariantServiceDep,
 )
 from app.core.exceptions import ValidationError
 from app.services.content import FileSlot, NewTaskDraft, UploadedFile
@@ -27,6 +28,9 @@ from sfc_schemas.content import (
     NumberSummary,
     TaskAnswerUpdate,
     TaskOut,
+    VariantIn,
+    VariantSchema,
+    VariantUpdate,
 )
 
 router = APIRouter(prefix="/content", tags=["content"])
@@ -171,3 +175,39 @@ async def delete_announcement(
     """Удалить объявление. Только админ: помощник пишет и правит, но не убирает
     из ленты то, что ученики уже прочитали."""
     await service.delete(announcement_id)
+
+
+# Витрина «Варианты»: год → раздел → вариант. Сам вариант решается на источнике,
+# у нас витрина и таймкоды разбора. Чтение — по доступу к курсу, запись —
+# редактору, удаление — админу (как и у объявлений).
+
+
+@router.get("/variants", response_model=list[VariantSchema])
+async def list_variants(
+    user_id: CurrentUserIdDep, _access: CourseAccessDep, service: VariantServiceDep
+) -> list[VariantSchema]:
+    """Вся витрина вариантов: свежий год сверху."""
+    variants = await service.list_all()
+    return [VariantSchema.model_validate(v) for v in variants]
+
+
+@router.post("/variants", response_model=VariantSchema, status_code=status.HTTP_201_CREATED)
+async def create_variant(
+    draft: VariantIn, editor: EditorDep, service: VariantServiceDep
+) -> VariantSchema:
+    """Добавить вариант в витрину (редактор)."""
+    return VariantSchema.model_validate(await service.create(draft))
+
+
+@router.patch("/variants/{variant_id}", response_model=VariantSchema)
+async def update_variant(
+    variant_id: str, draft: VariantUpdate, editor: EditorDep, service: VariantServiceDep
+) -> VariantSchema:
+    """Переписать вариант (редактор). id сохраняется: по нему стоят отметки «решено»."""
+    return VariantSchema.model_validate(await service.update(variant_id, draft))
+
+
+@router.delete("/variants/{variant_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_variant(variant_id: str, admin: AdminDep, service: VariantServiceDep) -> None:
+    """Убрать вариант из витрины. Только админ: у учеников на нём стоят отметки."""
+    await service.delete(variant_id)

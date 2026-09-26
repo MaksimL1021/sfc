@@ -2,16 +2,22 @@
 
 import Link from 'next/link';
 
-import { useSolvedVariants } from '@/lib/use-solved-variants';
-import { VARIANT_YEARS, type Variant } from '@/lib/variants-data';
+import { useState } from 'react';
 
+import { isAdmin, isEditor, useAuth } from '@/lib/auth';
+import { useSolvedVariants } from '@/lib/use-solved-variants';
+import { useVariants } from '@/lib/variants';
+import type { VariantRow } from '@/lib/variants-api';
+
+import { VariantForm } from './VariantForm';
 import styles from './VariantsScreen.module.css';
 
 /**
  * Раздел курса «Варианты» — витрина по учебным годам. Год открывается зелёной
  * плитой с его подписью, дальше идут разделы (категория либо автор), а в них
- * плитки вариантов. Всё берётся из `VARIANT_YEARS`: экран ничего не знает ни
- * про категории, ни про авторов, ни про число лет.
+ * плитки вариантов. Всё берётся из витрины сервиса `content` (её правит
+ * админка): экран ничего не знает ни про категории, ни про авторов, ни про
+ * число лет.
  *
  * У каждой плитки справа галочка «решено»: ученик сам отмечает, что вариант уже
  * прорешал (localStorage по курсу, см. use-solved-variants). Галочка — отдельная
@@ -23,12 +29,40 @@ import styles from './VariantsScreen.module.css';
  */
 export function VariantsScreen({ courseId }: { courseId: string }) {
   const { solved, toggle } = useSolvedVariants(courseId);
+  const { years, ready, create, update, remove } = useVariants();
+  const { user } = useAuth();
+  const editor = isEditor(user);
+  const canDelete = isAdmin(user);
+  // Админка: 'new' — форма добавления, иначе правка варианта с этим id.
+  const [editing, setEditing] = useState<VariantRow | 'new' | null>(null);
+
+  if (editing !== null) {
+    const known = years.flatMap((y) => y.sections.map((s) => ({ year: y.year, section: s.title })));
+    return (
+      <VariantForm
+        variant={editing === 'new' ? null : editing}
+        known={known}
+        onSubmit={async (draft) => {
+          if (editing === 'new') await create(draft);
+          else await update(editing.id, draft);
+          setEditing(null);
+        }}
+        onCancel={() => setEditing(null)}
+      />
+    );
+  }
 
   return (
     <div className={styles.page}>
       <div className="container">
         <h1 className="sr-only">Варианты</h1>
-        {VARIANT_YEARS.map((y) => (
+        {editor && (
+          <button type="button" className={styles.addVariant} onClick={() => setEditing('new')}>
+            + Вариант
+          </button>
+        )}
+        {ready && years.length === 0 && <p className={styles.empty}>Вариантов пока нет.</p>}
+        {years.map((y) => (
           <section key={y.year} className={styles.yearBlock}>
             <header className={styles.hero}>
               <h2 className={styles.title}>
@@ -52,6 +86,10 @@ export function VariantsScreen({ courseId }: { courseId: string }) {
                         variant={v}
                         done={solved.has(v.id)}
                         onToggle={toggle}
+                        editor={editor}
+                        canDelete={canDelete}
+                        onEdit={() => setEditing(v)}
+                        onDelete={() => remove(v.id)}
                       />
                     </li>
                   ))}
@@ -70,11 +108,19 @@ function VariantCard({
   variant,
   done,
   onToggle,
+  editor,
+  canDelete,
+  onEdit,
+  onDelete,
 }: {
   courseId: string;
-  variant: Variant;
+  variant: VariantRow;
   done: boolean;
   onToggle: (id: string) => void;
+  editor: boolean;
+  canDelete: boolean;
+  onEdit: () => void;
+  onDelete: () => Promise<void>;
 }) {
   const cls = [styles.card, done ? styles.done : ''].filter(Boolean).join(' ');
   return (
@@ -106,6 +152,24 @@ function VariantCard({
       <Link className={styles.face} href={`/learn/${courseId}/variants/${variant.id}`}>
         <span className={styles.name}>{variant.name}</span>
       </Link>
+      {/* Редакторские действия лежат под плиткой, чтобы не спорить с галочкой
+          «решено» и не мешать ученической раскладке. */}
+      {editor && (
+        <div className={styles.editorRow}>
+          <button type="button" className={styles.editorBtn} onClick={onEdit}>
+            Изменить
+          </button>
+          {canDelete && (
+            <button
+              type="button"
+              className={`${styles.editorBtn} ${styles.editorDanger}`}
+              onClick={onDelete}
+            >
+              Удалить
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
