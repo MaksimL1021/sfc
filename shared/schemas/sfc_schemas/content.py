@@ -12,6 +12,7 @@
 
 from datetime import date
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -86,6 +87,28 @@ class NumberSkeleton(BaseModel):
 
     id: str
     faces: list[FaceBlocks]
+
+
+class NumberTemplateSchema(BaseModel):
+    """Как устроен номер — по его собственным задачам. Админка строит по нему форму,
+    а сервис этим же шаблоном валидирует запись: у номеров разная структура, и
+    приложить файл к номеру, где файлов не бывает, значит сломать единообразие.
+
+    Пустой номер (задач ещё нет) не ограничивает ничего: структуры пока нет.
+    """
+
+    number: str
+    tasks: int
+    # Условие: как оформлено большинство задач номера. Форма ставит это по умолчанию.
+    condition: Literal["text", "image"]
+    # Что вообще допустимо в этом номере.
+    allows_text: bool
+    allows_image: bool
+    allows_figure: bool
+    allows_file: bool
+    allows_file_b: bool
+    # Какие расширения приложенных файлов в номере уже встречаются — подсказка форме.
+    file_suffixes: list[str] = Field(default_factory=list)
 
 
 class Timecode(BaseModel):

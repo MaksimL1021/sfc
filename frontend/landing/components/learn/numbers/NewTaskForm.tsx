@@ -4,8 +4,8 @@ import { useState, type FormEvent } from 'react';
 
 import { ApiError } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth-api';
-import { createNewTask } from '@/lib/content-api';
-import type { NumberBlock, NumberTemplate } from '@/lib/number-content';
+import { createNewTask, type NumberTemplate } from '@/lib/content-api';
+import type { NumberBlock } from '@/lib/number-content';
 
 import { CondMarkdown } from './TaskCondition';
 // Превью условия берёт ТОТ ЖЕ класс-обёртку, что и карточка задачи у ученика
@@ -20,9 +20,12 @@ const DEFAULT_SLUG = 'новый';
 /**
  * Форма добавления задачи в грань NEW номера (админка).
  *
- * Шаблон берём из самого номера: где задачи лежат скриншотами, форма по
- * умолчанию просит картинку условия, где расшифрованы в markdown — текст (см.
- * `numberTemplate`). Переключить можно вручную: номера смешанные встречаются.
+ * Шаблон считает бэкенд по самому номеру (`/numbers/<номер>/template`) и им же
+ * валидирует запись. Поэтому форма показывает ровно то, что в номере бывает: где
+ * условия скриншотами — просит картинку, где расшифрованы в markdown — текст, а
+ * поле иллюстрации появляется только у номеров, где иллюстрации есть (например
+ * №1 и №3). Переключатель условия рисуется, только когда номер допускает оба
+ * вида: иначе выбирать не из чего.
  *
  * Блок грани («папка» из выгрузки) выбирается из уже существующих в NEW или
  * заводится новый: подномер задачи бэкенд выберет сам, следующий свободный.
@@ -44,6 +47,9 @@ export function NewTaskForm({
   const [newBlock, setNewBlock] = useState(blocks.length === 0);
   const [newBlockName, setNewBlockName] = useState(DEFAULT_SLUG);
   const [kind, setKind] = useState<'image' | 'text'>(template.condition);
+  // Оба вида условия бывают редко (№24: 129 текстом и 2 картинкой). Если номер
+  // допускает один, выбор не показываем вовсе.
+  const bothKinds = template.allows_text && template.allows_image;
   const [bodyText, setBodyText] = useState('');
   const [image, setImage] = useState<File | null>(null);
   const [figure, setFigure] = useState<File | null>(null);
@@ -51,8 +57,10 @@ export function NewTaskForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Номер допускает один вид условия — форма и работает только с ним.
+  const effectiveKind = bothKinds ? kind : template.allows_text ? 'text' : 'image';
   const granSlug = (newBlock ? newBlockName : blockId).trim();
-  const conditionReady = kind === 'image' ? image !== null : bodyText.trim() !== '';
+  const conditionReady = effectiveKind === 'image' ? image !== null : bodyText.trim() !== '';
   const ready = granSlug !== '' && conditionReady;
 
   async function submit(event: FormEvent) {
@@ -71,8 +79,8 @@ export function NewTaskForm({
         {
           granSlug,
           answer,
-          bodyText: kind === 'text' ? bodyText : '',
-          image: kind === 'image' ? image : null,
+          bodyText: effectiveKind === 'text' ? bodyText : '',
+          image: effectiveKind === 'image' ? image : null,
           figure,
         },
         token,
@@ -133,24 +141,27 @@ export function NewTaskForm({
         <span className={styles.label}>Условие</span>
         <div className={styles.control}>
           <div className={styles.kinds}>
-            {(['image', 'text'] as const).map((k) => (
-              <label key={k} className={styles.kind}>
-                <input
-                  type="radio"
-                  name="kind"
-                  checked={kind === k}
-                  onChange={() => setKind(k)}
-                  disabled={busy}
-                />
-                <span>{k === 'image' ? 'Картинкой' : 'Текстом'}</span>
-              </label>
-            ))}
+            {bothKinds &&
+              (['image', 'text'] as const).map((k) => (
+                <label key={k} className={styles.kind}>
+                  <input
+                    type="radio"
+                    name="kind"
+                    checked={kind === k}
+                    onChange={() => setKind(k)}
+                    disabled={busy}
+                  />
+                  <span>{k === 'image' ? 'Картинкой' : 'Текстом'}</span>
+                </label>
+              ))}
             <span className={styles.hint}>
-              в этом номере задачи {template.condition === 'image' ? 'скриншотами' : 'текстом'}
+              {template.tasks === 0
+                ? 'номер пустой: структуру задаст первая задача'
+                : `в этом номере задачи ${template.condition === 'image' ? 'скриншотами' : 'текстом'}`}
             </span>
           </div>
 
-          {kind === 'image' ? (
+          {effectiveKind === 'image' ? (
             <label className={styles.file}>
               <input
                 type="file"
@@ -184,9 +195,9 @@ export function NewTaskForm({
         </div>
       </div>
 
-      {/* Иллюстрация: рисунок под текстом условия. Предлагаем, когда условие
-          текстом или когда в номере такие картинки уже встречаются. */}
-      {(kind === 'text' || template.hasFigures) && (
+      {/* Иллюстрация: рисунок под текстом условия. Поле есть только там, где
+          иллюстрации в номере бывают (№1, №3), — бэкенд остальные и не примет. */}
+      {template.allows_figure && (
         <div className={styles.row}>
           <span className={styles.label}>Иллюстрация</span>
           <div className={styles.control}>
