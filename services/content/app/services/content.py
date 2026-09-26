@@ -5,11 +5,13 @@ object storage. Answers are never exposed here (input checking will be a separat
 server-side endpoint once answers are finalised).
 """
 
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from app.core.config import Settings
-from app.core.exceptions import NotFoundError
-from app.core.storage import presigned_get_url
+from app.core.exceptions import NotFoundError, ValidationError
+from app.core.storage import delete_object, presigned_get_url, put_object_bytes
 from app.models.task import ContentTask
 from app.repositories.task import ContentTaskRepository
 from sfc_schemas.content import (
@@ -23,6 +25,23 @@ from sfc_schemas.content import (
 
 # Порядок граней, в котором их показывают грид и «План».
 FACE_ORDER: tuple[Face, ...] = (Face.kr, Face.dz, Face.repeat, Face.new)
+
+# Какой из двух приложенных файлов задачи меняем: «А» (основной) или «Б» (второй
+# вариант входных данных, например у №27).
+FileSlot = Literal["a", "b"]
+
+# Что можно приложить к задаче: входные данные к задачам, которые решают программой.
+ALLOWED_FILE_SUFFIXES = frozenset({".txt", ".csv", ".xls", ".xlsx", ".ods"})
+MAX_FILE_BYTES = 15 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class UploadedFile:
+    """Загруженный из админки файл: имя нужно ради расширения, тип уходит в бакет."""
+
+    filename: str
+    content_type: str
+    data: bytes
 
 
 def _number_sort_key(number: str) -> tuple[int, int]:
@@ -57,6 +76,52 @@ class ContentService:
             ]
             skeletons.append(NumberSkeleton(id=number, faces=faces))
         return skeletons
+
+    async def set_answer(self, task_id: str, answer: str) -> TaskOut:
+        """Поправить ответ задачи (админка). Пустая строка стирает ответ.
+
+        404, если задачи нет: id задачи — это ключ объекта в бакете, и опечатка
+        в нём иначе прошла бы молча.
+        """
+        task = await self._repo.get(task_id)
+        if task is None:
+            raise NotFoundError(f"задача {task_id} не найдена")
+        task.answer = answer.strip() or None
+        return self._to_out(task)
+
+    async def replace_file(self, task_id: str, slot: FileSlot, upload: UploadedFile) -> TaskOut:
+        """Заменить приложенный файл с входными данными (админка).
+
+        Ключ объекта строится из самой задачи (номер/грань/подномер), как это
+        делает разовый импорт (``app.import_files``), поэтому файл ложится туда
+        же, куда лёг бы при обычной выгрузке. Если расширение изменилось, старый
+        объект удаляем: он больше ни на что не ссылается.
+        """
+        task = await self._repo.get(task_id)
+        if task is None:
+            raise NotFoundError(f"задача {task_id} не найдена")
+        if slot == "b" and not task.file_key:
+            raise ValidationError("сначала нужен файл «А»")
+
+        suffix = Path(upload.filename).suffix.lower()
+        if suffix not in ALLOWED_FILE_SUFFIXES:
+            allowed = ", ".join(sorted(ALLOWED_FILE_SUFFIXES))
+            raise ValidationError(f"такой файл приложить нельзя, допустимы: {allowed}")
+        if len(upload.data) > MAX_FILE_BYTES:
+            raise ValidationError(f"файл больше {MAX_FILE_BYTES // (1024 * 1024)} МБ")
+
+        key = f"numbers/{task.number}/{task.gran_slug}/{task.subnumber}"
+        key += f"-b{suffix}" if slot == "b" else suffix
+        put_object_bytes(key, upload.data, self._settings, upload.content_type)
+
+        previous = task.file_key_b if slot == "b" else task.file_key
+        if slot == "b":
+            task.file_key_b = key
+        else:
+            task.file_key = key
+        if previous and previous != key:
+            delete_object(previous, self._settings)
+        return self._to_out(task)
 
     async def get_number(self, number: str) -> NumberDetail:
         """Return one номер with its tasks (signed image URLs). 404 if it has none."""

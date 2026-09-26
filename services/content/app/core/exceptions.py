@@ -21,6 +21,14 @@ class NotFoundError(HTTPException):
         super().__init__(status.HTTP_404_NOT_FOUND, detail)
 
 
+class ValidationError(HTTPException):
+    """Raised when an admin payload is well-formed but not acceptable (wrong file
+    type, too large, wrong order of fields)."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(status.HTTP_422_UNPROCESSABLE_ENTITY, detail)
+
+
 class ForbiddenError(HTTPException):
     """Raised when the caller has no active access to the requested course."""
 

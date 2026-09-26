@@ -4,9 +4,10 @@ Gated by a valid access token: course content is paid material. Per-course
 entitlement checks (via the access service) come on top of auth later.
 """
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, File, Form, UploadFile, status
 
 from app.api.deps import (
     AdminDep,
@@ -16,12 +17,15 @@ from app.api.deps import (
     CurrentUserIdDep,
     EditorDep,
 )
+from app.services.content import FileSlot, UploadedFile
 from sfc_schemas.content import (
     AnnouncementIn,
     AnnouncementSchema,
     NumberDetail,
     NumberSkeleton,
     NumberSummary,
+    TaskAnswerUpdate,
+    TaskOut,
 )
 
 router = APIRouter(prefix="/content", tags=["content"])
@@ -52,6 +56,36 @@ async def get_number(
 ) -> NumberDetail:
     """Return one номер with its tasks (signed image URLs)."""
     return await service.get_number(number)
+
+
+# Правка задач из админки. Права те же, что и у объявлений: пишет редактор (админ
+# или помощник). id задачи — это ключ объекта в бакете (со слэшами и кириллицей),
+# поэтому он едет в теле или в форме, а не в пути.
+
+
+@router.patch("/tasks/answer", response_model=TaskOut)
+async def update_task_answer(
+    update: TaskAnswerUpdate, editor: EditorDep, service: ContentServiceDep
+) -> TaskOut:
+    """Поправить ответ задачи. Пустая строка стирает ответ."""
+    return await service.set_answer(update.task_id, update.answer)
+
+
+@router.put("/tasks/file", response_model=TaskOut)
+async def replace_task_file(
+    editor: EditorDep,
+    service: ContentServiceDep,
+    task_id: Annotated[str, Form()],
+    slot: Annotated[FileSlot, Form()],
+    file: Annotated[UploadFile, File()],
+) -> TaskOut:
+    """Заменить приложенный файл с входными данными («А» или «Б»)."""
+    upload = UploadedFile(
+        filename=file.filename or "",
+        content_type=file.content_type or "application/octet-stream",
+        data=await file.read(),
+    )
+    return await service.replace_file(task_id, slot, upload)
 
 
 # Объявления курса. Чтение — как и остальной контент, по активному доступу к курсу;

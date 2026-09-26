@@ -102,6 +102,25 @@ async function toResult<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** Отправка формы с файлом (multipart). Content-Type проставляет сам браузер —
+ *  вместе с boundary, поэтому заголовок тут задавать нельзя. Логика 401 та же,
+ *  что и у JSON-запросов: одна переподписка и повтор. */
+export async function apiUpload<T>(path: string, form: FormData, token: string): Promise<T> {
+  const send = (bearer: string): Promise<Response> =>
+    fetch(`${API_BASE}${path}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${bearer}` },
+      body: form,
+    });
+
+  const response = await send(token);
+  if (response.status === 401) {
+    const fresh = await refreshAccessToken();
+    if (fresh !== null) return toResult<T>(await send(fresh));
+  }
+  return toResult<T>(response);
+}
+
 /** Typed JSON fetch against the API; throws ApiError on non-2xx. */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await send(path, options, options.token ?? null);
