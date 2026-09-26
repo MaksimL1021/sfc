@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 
 import { useSolvedVariants } from '@/lib/use-solved-variants';
-import { variantPage, type VariantPage } from '@/lib/variants-data';
+import { sourceLabel, useVariants } from '@/lib/variants';
+import type { VariantRow } from '@/lib/variants-api';
 
 import { KompegeBar } from './KompegeBar';
 import { VariantCover } from './VariantCover';
@@ -33,13 +34,28 @@ const DONE_LABEL = 'Вариант пройден';
  * отметка с двух сторон.
  *
  * Спека: Confluence «Под ключ · Раздел „Варианты"» → «Страница варианта».
- * Ничего не рендерит для неизвестного id; маршрут гейтит через notFound().
+ *
+ * Витрина приезжает из сервиса `content` (её правит админка), поэтому вариант
+ * ищем в общем контексте, а не в статике: пока список не пришёл, показываем
+ * загрузку, а на неизвестный id говорим об этом словами. Раньше неизвестный id
+ * отбивал серверный `notFound()`, но серверу теперь неоткуда знать список: он
+ * платный и требует токен ученика.
  */
 export function VariantScreen({ courseId, variantId }: { courseId: string; variantId: string }) {
   const { solved, toggle } = useSolvedVariants(courseId);
+  const { items, ready } = useVariants();
 
-  const v = variantPage(variantId);
-  if (!v) return null;
+  const v = items.find((x) => x.id === variantId);
+  if (!v) {
+    return (
+      <div className={`container ${numberStyles.detail}`} aria-busy={!ready}>
+        <Link href={`/learn/${courseId}/variants`} className={numberStyles.back}>
+          ← К вариантам
+        </Link>
+        <p className={numberStyles.empty}>{ready ? 'Такого варианта нет' : 'Загрузка…'}</p>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>
@@ -52,14 +68,14 @@ export function VariantScreen({ courseId, variantId }: { courseId: string; varia
             для скринридеров. */}
         <h1 className="sr-only">{v.name}</h1>
 
-        {v.kind === 'razbor' ? (
+        {v.timecodes.length > 0 ? (
           <Razbor variant={v} isDone={solved.has(v.id)} onToggleDone={() => toggle(v.id)} />
         ) : (
           <NoRazbor isDone={solved.has(v.id)} onToggleDone={() => toggle(v.id)} />
         )}
 
         {/* Сам вариант решается на источнике: одна длинная плашка под видео. */}
-        <KompegeBar href={v.sourceUrl} text={v.sourceLabel} />
+        <KompegeBar href={v.source_url} text={sourceLabel(v.source_url)} />
       </div>
     </div>
   );
@@ -71,7 +87,7 @@ function Razbor({
   isDone,
   onToggleDone,
 }: {
-  variant: Extract<VariantPage, { kind: 'razbor' }>;
+  variant: VariantRow;
   isDone: boolean;
   onToggleDone: () => void;
 }) {

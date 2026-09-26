@@ -209,3 +209,56 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ——— Админка витрины: видна только редактору ——— */
+
+/* «+ Вариант» над витриной: пунктирная кнопка в ширину контента. */
+.addVariant {
+  display: block;
+  margin-bottom: 20px;
+  padding: 12px 20px;
+  border: 1px dashed var(--border-soft);
+  border-radius: var(--radius-course);
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+  transition:
+    border-color 0.18s,
+    background 0.18s;
+}
+.addVariant:hover {
+  border-color: var(--green);
+  background: var(--green-tint);
+}
+
+/* Действия под плиткой варианта: текстовые кнопки, как в объявлениях. */
+.editorRow {
+  display: flex;
+  gap: 14px;
+  padding: 8px 14px 2px;
+}
+.editorBtn {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+}
+.editorBtn:hover {
+  text-decoration: underline;
+}
+.editorDanger {
+  color: var(--error);
+}
+
+.empty {
+  padding: 20px 2px;
+  font-size: var(--fs-body);
+  color: var(--muted);
+}

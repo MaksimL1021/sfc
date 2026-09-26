@@ -14,7 +14,7 @@ from datetime import date
 from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from sfc_schemas.common import ORMModel
 
@@ -86,6 +86,54 @@ class NumberSkeleton(BaseModel):
 
     id: str
     faces: list[FaceBlocks]
+
+
+class Timecode(BaseModel):
+    """Метка нашего видео-разбора: время и о чём этот кусок."""
+
+    time: str = Field(min_length=1, max_length=16)
+    label: str = Field(min_length=1, max_length=200)
+
+
+class VariantIn(BaseModel):
+    """Черновик варианта из админки. Пустые таймкоды означают «разбора нет»:
+    страница варианта покажет пунктирную рамку вместо плеера."""
+
+    id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9-]*$")
+    year: str = Field(min_length=1, max_length=16)
+    section: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=200)
+    source_url: str = Field(min_length=1, max_length=500)
+    timecodes: list[Timecode] = Field(default_factory=list, max_length=100)
+
+
+class VariantUpdate(BaseModel):
+    """Правка варианта. `id` не меняется: по нему стоят отметки «решено»."""
+
+    year: str = Field(min_length=1, max_length=16)
+    section: str = Field(min_length=1, max_length=200)
+    name: str = Field(min_length=1, max_length=200)
+    source_url: str = Field(min_length=1, max_length=500)
+    timecodes: list[Timecode] = Field(default_factory=list, max_length=100)
+
+
+class VariantSchema(ORMModel):
+    """Вариант витрины. `timecodes` пустой — разбора нет."""
+
+    id: str
+    year: str
+    section: str
+    name: str
+    source_url: str
+    timecodes: list[Timecode] = Field(default_factory=list)
+    position: int
+
+    @field_validator("timecodes", mode="before")
+    @classmethod
+    def _no_razbor_is_empty(cls, value: object) -> object:
+        """«Разбора нет» лежит в базе как NULL, а клиенту удобнее пустой список:
+        иначе каждый потребитель проверял бы и null, и пустоту."""
+        return value or []
 
 
 class TaskAnswerUpdate(BaseModel):
