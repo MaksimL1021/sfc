@@ -11,7 +11,7 @@
 # Each backend container applies its own migrations on start.
 #
 # Images (task PNGs, later video) live in the on-server MinIO. Populate it once
-# from the shared Yandex bucket:  deploy/sync-content.sh   (see deploy/README.md)
+# MinIO on the server is the single source of truth for content (see deploy/README.md).
 #
 # NO domain / HTTPS yet: the site is served on http://<SERVER_IP>/ . Passwords go
 # over plain HTTP until a domain + Certbot are added (see deploy/README.md).
@@ -49,7 +49,7 @@ services:
       retries: 5
 
   # On-server S3-compatible object storage for course content (task images, later
-  # video). Populate it from the shared Yandex bucket with deploy/sync-content.sh.
+  # video). This volume is the only copy: back it up, there is nowhere to re-pull from.
   # Root creds ARE the S3_* creds the content service signs URLs with — set both
   # from the same values in .env.
   minio:

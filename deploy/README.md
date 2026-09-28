@@ -20,7 +20,6 @@ http://<SERVER_IP>:9000/...  -> MinIO: картинки задач (браузе
 
 - VPS: Ubuntu 24.04 LTS, 2 vCPU / 4 ГБ RAM / 80+ ГБ диск.
 - SSH-доступ (ключ).
-- Общий read-only ключ к Yandex-бакету `sfccontent` (у автора) — для заливки картинок.
 - (Опц.) SMTP-креды для реальной почты (например, Gmail App Password).
 
 ## 1. Подготовка сервера (один раз)
@@ -61,8 +60,6 @@ nano .env
 - `S3_ACCESS_KEY` / `S3_SECRET_KEY` — креды MinIO (любые сильные строки; ими же
   content подписывает ссылки).
 - `S3_ENDPOINT` — `http://<SERVER_IP>:9000` (реальный публичный IP сервера!).
-- `SRC_S3_ACCESS_KEY` / `SRC_S3_SECRET_KEY` — общий read-only ключ Yandex (для
-  заливки картинок; в контейнерах не используется).
 - `MAIL_SMTP_*` — если нужна реальная почта подтверждения (иначе коды не дойдут).
 
 ## 3. Поднять стек
@@ -77,23 +74,26 @@ docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml ps
 ```
 
-## 4. Залить картинки в MinIO
+## 4. Контент в MinIO
 
-MinIO поднялся пустым. Синхронизировать контент из общего Yandex-бакета:
+MinIO сервера — **единственный источник истины по контенту**: картинки задач,
+приложенные файлы и сид `_seed/content_tasks.jsonl`. Разработчики наливают себе
+копию с него (`python -m app.pull_content` в локальном стеке), обратного направления нет.
 
-```bash
-deploy/sync-content.sh
-```
-
-Скрипт зеркалит бакет (картинки + `_seed/content_tasks.jsonl`) в MinIO сервера.
-content на старте засеивает таблицу задач ТОЛЬКО если она пуста, поэтому после
-первой заливки пересеять вручную:
+На чистом сервере MinIO поднимается пустым. Залить контент можно только из живой
+копии: с другого сервера или из локального MinIO разработчика, тем же `mc mirror`.
+После заливки пересеять таблицу задач (сид применяется только к пустой таблице):
 
 ```bash
 docker compose -f docker-compose.prod.yml exec content python -m app.seed_content
 ```
 
-(Повторный запуск `sync-content.sh` в будущем подтянет только изменения.)
+Обратная операция — обновить сид из текущей таблицы, чтобы разработчики получили
+свежие задачи:
+
+```bash
+docker compose -f docker-compose.prod.yml exec content python -m app.seed_content --dump
+```
 
 ## 5. Проверить
 
@@ -136,8 +136,10 @@ docker compose -f docker-compose.prod.yml up -d
 # Дамп БД
 docker compose -f docker-compose.prod.yml exec -T postgres \
   pg_dump -U sfc sfc | gzip > ~/sfc-db-$(date +%F).sql.gz
-# Картинки лежат в volume miniodata; для бэкапа проще перезалить из Yandex
-# (sync-content.sh) — Yandex остаётся источником истины по контенту.
+# Картинки и файлы лежат в volume miniodata — это ЕДИНСТВЕННАЯ их копия, перезалить
+# их неоткуда, поэтому volume надо бэкапить:
+docker run --rm -v sfc_miniodata:/data -v ~/:/backup alpine \
+  tar czf /backup/sfc-minio-$(date +%F).tar.gz -C /data .
 ```
 
 ---
