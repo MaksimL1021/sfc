@@ -16,11 +16,13 @@ from app.db.session import get_session
 from app.repositories.announcement import AnnouncementRepository
 from app.repositories.task import ContentTaskRepository
 from app.repositories.variant import VariantRepository
+from app.repositories.video import VideoRepository
 from app.services.access_client import HttpAccessClient
 from app.services.announcement import AnnouncementService
 from app.services.content import ContentService
 from app.services.course_client import HttpCourseClient
 from app.services.variant import VariantService
+from app.services.video import VideoService
 from sfc_schemas.token import TokenPayload
 from sfc_schemas.user import UserRole
 
@@ -57,6 +59,14 @@ def get_variant_service(session: SessionDep) -> VariantService:
 
 
 VariantServiceDep = Annotated[VariantService, Depends(get_variant_service)]
+
+
+def get_video_service(session: SessionDep) -> VideoService:
+    """Assemble the video service for the current request."""
+    return VideoService(VideoRepository(session), ContentTaskRepository(session))
+
+
+VideoServiceDep = Annotated[VideoService, Depends(get_video_service)]
 
 
 def get_current_user(credentials: BearerDep, settings: SettingsDep) -> TokenPayload:

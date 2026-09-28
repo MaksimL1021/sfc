@@ -17,6 +17,7 @@ from app.api.deps import (
     CurrentUserIdDep,
     EditorDep,
     VariantServiceDep,
+    VideoServiceDep,
 )
 from app.core.exceptions import ValidationError
 from app.services.content import FileSlot, NewTaskDraft, UploadedFile
@@ -32,6 +33,8 @@ from sfc_schemas.content import (
     VariantIn,
     VariantSchema,
     VariantUpdate,
+    VideoIn,
+    VideoSchema,
 )
 
 router = APIRouter(prefix="/content", tags=["content"])
@@ -139,6 +142,34 @@ async def replace_task_file(
     if upload is None:
         raise ValidationError("файл не выбран")
     return await service.replace_file(task_id, slot, upload)
+
+
+# Видео-разборы работ номера. Чтение — по доступу к курсу (как и сам контент),
+# запись — редактору, удаление — админу.
+
+
+@router.get("/numbers/{number}/videos", response_model=list[VideoSchema])
+async def list_number_videos(
+    number: str,
+    user_id: CurrentUserIdDep,
+    _access: CourseAccessDep,
+    service: VideoServiceDep,
+) -> list[VideoSchema]:
+    """Разборы всех работ номера: по одному на блок грани."""
+    videos = await service.list_for_number(number)
+    return [VideoSchema.model_validate(v) for v in videos]
+
+
+@router.put("/videos", response_model=VideoSchema)
+async def upsert_video(draft: VideoIn, editor: EditorDep, service: VideoServiceDep) -> VideoSchema:
+    """Завести или переписать разбор работы (редактор)."""
+    return VideoSchema.model_validate(await service.upsert(draft))
+
+
+@router.delete("/videos", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_video(number: str, block: str, admin: AdminDep, service: VideoServiceDep) -> None:
+    """Убрать разбор работы. Только админ: у учеников на работе стоят отметки."""
+    await service.delete(number, block)
 
 
 # Объявления курса. Чтение — как и остальной контент, по активному доступу к курсу;
