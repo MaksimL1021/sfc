@@ -59,14 +59,14 @@ services:
       - "8025:8025"
 
   # S3-compatible object storage for course content (task images, later video).
-  # Контент по умолчанию берётся из общего бакета Yandex (S3_* в .env), поэтому
-  # локальный MinIO выключен. Поднять только он при необходимости офлайн-работы:
-  #   docker compose -f docker-compose.local.yml --profile local-storage up -d minio
+  # Это ЛОКАЛЬНАЯ копия контента: картинки, приложенные файлы и сид задач. Наливается
+  # с сервера один раз: `exec content python -m app.pull_content` — боевой MinIO единственный
+  # источник истины по контенту. Пустой MinIO не ломает стек: сервис поднимется,
+  # просто задач не будет, пока контент не налит.
   minio:
     # Docker Hub's minio/minio is gated; use the quay.io mirror.
     image: quay.io/minio/minio:latest
     container_name: sfc-local-minio
-    profiles: ["local-storage"]
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
