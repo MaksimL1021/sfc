@@ -1,11 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 
 import { type Face } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
-import { getNumberTemplate, type NumberTemplate } from '@/lib/content-api';
+import {
+  getNumberTemplate,
+  getNumberVideos,
+  type NumberTemplate,
+  type WorkVideo,
+} from '@/lib/content-api';
 import { getAccessToken } from '@/lib/auth-api';
 import { isEditor, useAuth } from '@/lib/auth';
 import { useWorksDone } from '@/lib/works-done';
@@ -13,6 +18,9 @@ import { useFavorites } from '@/lib/favorites';
 
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
 import { NewTaskForm } from './NewTaskForm';
+import { VideoEmbed, toSeconds } from './VideoEmbed';
+import { WorkMedia } from './WorkMedia';
+import { WorkVideoAdmin } from './WorkVideoAdmin';
 import { TaskAdminPanel } from './TaskAdminPanel';
 import { flyToFavorites } from './flyToFavorites';
 import styles from './NumberScreen.module.css';
@@ -127,6 +135,20 @@ export function NumberScreen({
   );
   // Админка: форма добавления задачи в грань NEW вместо таблицы граней.
   const [adding, setAdding] = useState(false);
+  // Разборы работ номера: одно видео на блок грани. Грузим вместе с номером, чтобы
+  // страница работы открывалась уже с плеером, а не дорисовывала его.
+  const [videos, setVideos] = useState<WorkVideo[]>([]);
+  const reloadVideos = useCallback(() => {
+    const token = getAccessToken();
+    if (!token) return;
+    getNumberVideos(courseId, cardId, token)
+      .then(setVideos)
+      .catch(() => {
+        /* без разборов страница работает, просто с пустым плеером */
+      });
+  }, [courseId, cardId]);
+  useEffect(reloadVideos, [reloadVideos]);
+
   // Шаблон номера (чем в нём бывают задачи) тянем один раз на весь экран: по нему
   // строится форма добавления и решается, показывать ли кнопки файлов у задачи.
   const [template, setTemplate] = useState<NumberTemplate | null>(null);
@@ -193,6 +215,9 @@ export function NumberScreen({
           onBack={() => setOpen(null)}
           onContentChanged={reload}
           template={template}
+          cardId={cardId}
+          video={videos.find((v) => v.gran_slug === block.id) ?? null}
+          onVideoChanged={reloadVideos}
         />
       );
     }
@@ -306,6 +331,9 @@ function BlockDetail({
   onBack,
   onContentChanged,
   template,
+  cardId,
+  video,
+  onVideoChanged,
 }: {
   courseId: string;
   face: Face;
@@ -316,6 +344,10 @@ function BlockDetail({
   onContentChanged: () => void;
   /** Шаблон номера: null, если запрашивать его некому (не редактор). */
   template: NumberTemplate | null;
+  cardId: string;
+  /** Разбор этой работы; null — разбора пока нет. */
+  video: WorkVideo | null;
+  onVideoChanged: () => void;
 }) {
   const count = block.tasks.length;
   const [i, setI] = useState(initialTask ? Math.min(initialTask, count) - 1 : 0);
@@ -327,6 +359,11 @@ function BlockDetail({
     setOpen(false);
   };
 
+  // Позиция плеера: клик по таймкоду перематывает видео, карточку задачи под ним
+  // не трогает (так же устроена страница варианта).
+  const [at, setAt] = useState(0);
+  const works = useWorksDone(courseId);
+  const workKey = workId(cardId, block.id);
   const favorites = useFavorites(courseId);
   const favored = !!task && favorites.has(task.id);
   const toggleFavorite = (e: MouseEvent<HTMLButtonElement>) => {
@@ -341,6 +378,42 @@ function BlockDetail({
       <button type="button" className={styles.back} onClick={onBack}>
         ← К номеру
       </button>
+
+      {/* Разбор работы: плеер слева, таймкоды справа, под ними отметка «пройдено».
+          Тот же блок, что на странице варианта и информационного блока маршрута. */}
+      {video ? (
+        <WorkMedia
+          cover={
+            <VideoEmbed
+              url={video.url}
+              startSeconds={toSeconds(video.timecodes[at]?.time ?? '0')}
+            />
+          }
+          videoLabel={`Видео-разбор работы, позиция ${video.timecodes[at]?.time ?? '00:00'}`}
+          timecodes={video.timecodes.map((t) => ({ tc: t.time, label: t.label }))}
+          at={at}
+          onSeek={setAt}
+          doneLabel="Работа пройдена"
+          isDone={works.has(workKey)}
+          onToggleDone={() => works.toggle(workKey)}
+        />
+      ) : (
+        <WorkMedia
+          blank={{ videoNote: 'Видео-разбора этой работы пока нет' }}
+          doneLabel="Работа пройдена"
+          isDone={works.has(workKey)}
+          onToggleDone={() => works.toggle(workKey)}
+        />
+      )}
+
+      <WorkVideoAdmin
+        number={cardId}
+        block={block.id}
+        video={video}
+        taskCount={count}
+        onSaved={onVideoChanged}
+      />
+
       {count > 0 && <Stepper count={count} index={index} onSelect={select} />}
       <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
         <div className={styles.qTop}>

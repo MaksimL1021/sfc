@@ -56,6 +56,13 @@ class ContentTaskRepository:
         )
         return result.scalars().all()
 
+    async def blocks_of(self, number: str) -> set[str]:
+        """Слаги блоков номера — по ним проверяется, к чему цепляют разбор."""
+        result = await self._session.execute(
+            select(ContentTask.gran_slug).where(ContentTask.number == number).distinct()
+        )
+        return {slug for (slug,) in result.all()}
+
     async def structure(self, number: str) -> tuple[int, int, int, int, int]:
         """Счётчики номера: (всего, текстом, с иллюстрацией, с файлом, со вторым файлом)."""
         result = await self._session.execute(

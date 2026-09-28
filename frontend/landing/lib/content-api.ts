@@ -76,6 +76,48 @@ export function getNumberContent(
 // Правка контента из админки. Доступна редакторам (админ и помощники); ученику
 // эндпоинты отвечают 403, поэтому кнопки ему и не показываем.
 
+export interface Timecode {
+  time: string;
+  label: string;
+}
+
+/** Видео-разбор одной работы (блока грани) номера. */
+export interface WorkVideo {
+  id: string;
+  number: string;
+  gran_slug: string;
+  url: string;
+  timecodes: Timecode[];
+}
+
+/** Разборы всех работ номера: по одному на блок. */
+export function getNumberVideos(
+  course: string,
+  number: string,
+  token: string,
+): Promise<WorkVideo[]> {
+  return apiFetch<WorkVideo[]>(
+    `/content/numbers/${encodeURIComponent(number)}/videos?course=${encodeURIComponent(course)}`,
+    { token },
+  );
+}
+
+/** Завести или переписать разбор работы (редактор). */
+export function saveWorkVideo(
+  draft: { number: string; gran_slug: string; url: string; timecodes: Timecode[] },
+  token: string,
+): Promise<WorkVideo> {
+  return apiFetch<WorkVideo>('/content/videos', { method: 'PUT', body: draft, token });
+}
+
+/** Убрать разбор работы (админ). */
+export function deleteWorkVideo(number: string, block: string, token: string): Promise<void> {
+  return apiFetch<void>(
+    `/content/videos?number=${encodeURIComponent(number)}&block=${encodeURIComponent(block)}`,
+    { method: 'DELETE', token },
+  );
+}
+
 /**
  * Как устроен номер — считается бэкендом по его собственным задачам. Админка
  * строит по нему форму, и он же валидирует запись: у номеров разная структура
