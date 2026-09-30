@@ -198,6 +198,49 @@ class ContentService:
         if len(upload.data) > MAX_FILE_BYTES:
             raise ValidationError(f"картинка больше {MAX_FILE_BYTES // (1024 * 1024)} МБ")
 
+    async def set_body(self, task_id: str, body_text: str) -> TaskOut:
+        """Переписать условие задачи; пустая строка возвращает её к картинке.
+
+        Шаблоном номера тут НЕ ограничиваем, в отличие от добавления задачи:
+        расшифровка скриншота в текст — это и есть способ, которым номер
+        переезжает с картинок на markdown, и запрещать её значило бы запретить
+        саму работу над контентом.
+
+        Скриншот при расшифровке не трогаем: он ещё нужен, пока текст не
+        вычитали, а чистит его отдельный проход (`app.prune_base_images`).
+        """
+        task = await self._repo.get(task_id)
+        if task is None:
+            raise NotFoundError(f"задача {task_id} не найдена")
+        task.body_text = body_text.strip() or None
+        return self._to_out(task)
+
+    async def detach_file(self, task_id: str, slot: FileSlot) -> TaskOut:
+        """Снять ошибочно приложенный файл и удалить сам объект.
+
+        Замена файла у админки была, а снятия нет, хотя приложить не тот файл
+        легко: ключ объекта задаётся задачей, и чужая таблица так и висит кнопкой
+        скачивания у ученика.
+
+        Файл «А» не снимаем, пока есть «Б»: второй вариант входных данных без
+        первого не имеет смысла, и такую пару надо разбирать осознанно.
+        """
+        task = await self._repo.get(task_id)
+        if task is None:
+            raise NotFoundError(f"задача {task_id} не найдена")
+        key = task.file_key_b if slot == "b" else task.file_key
+        if not key:
+            raise ValidationError("у задачи нет такого файла")
+        if slot == "a" and task.file_key_b:
+            raise ValidationError("сначала сними файл «Б»: без «А» он не имеет смысла")
+
+        if slot == "b":
+            task.file_key_b = None
+        else:
+            task.file_key = None
+        delete_object(key, self._settings)
+        return self._to_out(task)
+
     async def set_answer(self, task_id: str, answer: str) -> TaskOut:
         """Поправить ответ задачи (админка). Пустая строка стирает ответ.
 

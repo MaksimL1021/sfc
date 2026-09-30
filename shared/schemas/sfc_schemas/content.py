@@ -195,6 +195,17 @@ class TaskAnswerUpdate(BaseModel):
     answer: str = Field(max_length=4000)
 
 
+class TaskBodyUpdate(BaseModel):
+    """Правка условия задачи (расшифровка скриншота в markdown).
+
+    Пустая строка возвращает задачу к картинке: условие снова берётся из
+    скриншота, как было до расшифровки.
+    """
+
+    task_id: str = Field(min_length=1, max_length=256)
+    body_text: str = Field(max_length=20000)
+
+
 class AnnouncementIn(BaseModel):
     """Черновик объявления, который пишет админ или помощник. `date` — дата, под
     которой объявление стоит в ленте (она же ключ сортировки), а не момент записи:

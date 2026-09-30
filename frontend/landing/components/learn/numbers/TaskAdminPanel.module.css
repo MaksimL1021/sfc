@@ -118,3 +118,30 @@
     width: 100%;
   }
 }
+
+/* Раздел «Условие»: сворачиваемый редактор markdown с превью. */
+.bodyRow {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.bodyEditor {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bodyEditor .input {
+  line-height: 1.55;
+  resize: vertical;
+}
+.preview {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--white);
+  font-size: var(--fs-body);
+  overflow-x: auto;
+}

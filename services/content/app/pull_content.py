@@ -87,7 +87,11 @@ def _sizes(client: BaseClient, bucket: str) -> dict[str, int]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Скопировать контент с боевого MinIO в локальный")
-    parser.add_argument("--target", default=DEFAULT_TARGET, help="адрес локального MinIO")
+    parser.add_argument(
+        "--target",
+        default="",
+        help="адрес локального MinIO (по умолчанию S3_INTERNAL_ENDPOINT из настроек)",
+    )
     parser.add_argument(
         "--force", action="store_true", help="перезалить всё, а не только отличающееся по размеру"
     )
@@ -102,7 +106,8 @@ def main() -> None:
     source_bucket = os.environ.get("PROD_S3_BUCKET") or settings.s3_bucket
 
     source = _client(source_endpoint, source_key, source_secret)
-    target = _client(args.target, settings.s3_access_key, settings.s3_secret_key)
+    target_endpoint = args.target or settings.s3_internal_endpoint or DEFAULT_TARGET
+    target = _client(target_endpoint, settings.s3_access_key, settings.s3_secret_key)
     # Бакет может уже быть — это норма, ошибку создания глотаем.
     with contextlib.suppress(Exception):
         target.create_bucket(Bucket=settings.s3_bucket)

@@ -3,6 +3,11 @@
 Сервис НЕ проксирует байты: клиенту отдаётся коротко-живущая подписанная ссылка,
 а сам объект (картинка задания, позже видео) тянется прямо из хранилища. Ключи и
 ответы остаются на сервере. В проде меняются только креды/endpoint в настройках.
+
+Адресов у хранилища два, и путать их нельзя. `s3_endpoint` — браузерный: по нему
+подписываются ссылки, которые открывает ученик, поэтому там стоит localhost или
+публичный IP. `s3_internal_endpoint` — адрес для самого сервиса: из контейнера
+localhost ведёт в сам контейнер, а класть и удалять объекты сервис должен сам.
 """
 
 from functools import lru_cache
@@ -14,19 +19,31 @@ from botocore.exceptions import ClientError
 from app.core.config import Settings, get_settings
 
 
-@lru_cache
-def _client() -> BaseClient:
-    """Один boto3-клиент на процесс (потокобезопасен)."""
+def _make_client(endpoint: str) -> BaseClient:
+    """boto3-клиент на конкретный адрес хранилища."""
     s = get_settings()
     return boto3.client(
         "s3",
-        endpoint_url=s.s3_endpoint,
+        endpoint_url=endpoint,
         aws_access_key_id=s.s3_access_key,
         aws_secret_access_key=s.s3_secret_key,
         region_name=s.s3_region,
         use_ssl=s.s3_secure,
         config=Config(signature_version="s3v4"),
     )
+
+
+@lru_cache
+def _client() -> BaseClient:
+    """Клиент для подписи ссылок: адрес такой, каким его откроет браузер."""
+    return _make_client(get_settings().s3_endpoint)
+
+
+@lru_cache
+def _internal_client() -> BaseClient:
+    """Клиент для собственных операций сервиса (положить, забрать, удалить)."""
+    s = get_settings()
+    return _make_client(s.s3_internal_endpoint or s.s3_endpoint)
 
 
 def presigned_get_url(key: str, settings: Settings, *, download_name: str | None = None) -> str:
@@ -50,7 +67,7 @@ def presigned_get_url(key: str, settings: Settings, *, download_name: str | None
 def get_object_bytes(key: str, settings: Settings) -> bytes | None:
     """Скачать объект целиком; None, если ключа нет (для сид-файлов и т.п.)."""
     try:
-        obj = _client().get_object(Bucket=settings.s3_bucket, Key=key)
+        obj = _internal_client().get_object(Bucket=settings.s3_bucket, Key=key)
     except ClientError:
         return None
     body: bytes = obj["Body"].read()
@@ -59,13 +76,15 @@ def get_object_bytes(key: str, settings: Settings) -> bytes | None:
 
 def put_object_bytes(key: str, data: bytes, settings: Settings, content_type: str) -> None:
     """Залить объект в бакет (для сид-файлов, не картинок задач)."""
-    _client().put_object(Bucket=settings.s3_bucket, Key=key, Body=data, ContentType=content_type)
+    _internal_client().put_object(
+        Bucket=settings.s3_bucket, Key=key, Body=data, ContentType=content_type
+    )
 
 
 def copy_object(src_key: str, dst_key: str, settings: Settings) -> None:
     """Скопировать объект внутри бакета на новый ключ (например, при переносе
     номера ЕГЭ на другое место — см. app.renumber)."""
-    _client().copy_object(
+    _internal_client().copy_object(
         Bucket=settings.s3_bucket,
         Key=dst_key,
         CopySource={"Bucket": settings.s3_bucket, "Key": src_key},
@@ -74,4 +93,4 @@ def copy_object(src_key: str, dst_key: str, settings: Settings) -> None:
 
 def delete_object(key: str, settings: Settings) -> None:
     """Удалить объект из бакета."""
-    _client().delete_object(Bucket=settings.s3_bucket, Key=key)
+    _internal_client().delete_object(Bucket=settings.s3_bucket, Key=key)

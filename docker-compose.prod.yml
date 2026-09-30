@@ -179,6 +179,9 @@ services:
       # Course catalogue: an announcement is published only into a course that
       # exists (a typo in the id would otherwise land in nowhere).
       COURSE_URL: http://course:8000
+      # Internal storage address: S3_ENDPOINT is the browser-facing one (used to
+      # sign links), while the service itself must reach MinIO inside the network.
+      S3_INTERNAL_ENDPOINT: http://minio:9000
       # S3_ENDPOINT comes from .env and MUST be the browser-reachable address
       # (http://<SERVER_IP>:9000): the service only SIGNS URLs, the browser opens
       # them, so the host in the signature must resolve for the browser.
