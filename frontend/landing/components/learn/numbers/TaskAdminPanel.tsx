@@ -4,15 +4,19 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '@/lib/api';
 import { getAccessToken } from '@/lib/auth-api';
-import { isEditor, useAuth } from '@/lib/auth';
+import { isAdmin, isEditor, useAuth } from '@/lib/auth';
 import {
+  detachTaskFile,
   replaceTaskFile,
   updateTaskAnswer,
+  updateTaskBody,
   type ContentTask,
   type FileSlot,
   type NumberTemplate,
 } from '@/lib/content-api';
 
+import { CondMarkdown } from './TaskCondition';
+import numberStyles from './NumberScreen.module.css';
 import styles from './TaskAdminPanel.module.css';
 
 /**
@@ -38,7 +42,15 @@ export function TaskAdminPanel({
 }) {
   const { user } = useAuth();
   const editor = isEditor(user);
+  // Снятие файла — удаление объекта, поэтому оно за админом, как и остальные
+  // удаления в админке.
+  const canDetach = isAdmin(user);
+  const [confirmDetach, setConfirmDetach] = useState<FileSlot | null>(null);
   const [answer, setAnswer] = useState(task?.answer ?? '');
+  // Условие правим отдельным разделом: он разворачивается, потому что markdown
+  // длинный и постоянно держать его открытым мешало бы самой задаче.
+  const [bodyOpen, setBodyOpen] = useState(false);
+  const [body, setBody] = useState(task?.body_text ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -52,6 +64,8 @@ export function TaskAdminPanel({
   const taskId = task?.id;
   useEffect(() => {
     setAnswer(task?.answer ?? '');
+    setBody(task?.body_text ?? '');
+    setBodyOpen(false);
     setError(null);
     setNotice(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- следим только за сменой задачи
@@ -81,6 +95,39 @@ export function TaskAdminPanel({
       report(err, 'Не удалось сохранить ответ.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function saveBody() {
+    if (!task) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await updateTaskBody(task.id, body, token());
+      setNotice(body.trim() ? 'Условие сохранено' : 'Условие снова берётся с картинки');
+      onSaved();
+    } catch (err) {
+      report(err, 'Не удалось сохранить условие.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function detach(slot: FileSlot) {
+    if (!task) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await detachTaskFile(task.id, slot, token());
+      setNotice(slot === 'b' ? 'Файл «Б» снят' : 'Файл снят');
+      onSaved();
+    } catch (err) {
+      report(err, 'Не удалось снять файл.');
+    } finally {
+      setBusy(false);
+      setConfirmDetach(null);
     }
   }
 
@@ -155,6 +202,40 @@ export function TaskAdminPanel({
           </label>
           {/* «Б» есть только там, где уже есть «А» и где номер такое допускает:
               это второй вариант входных данных, как у №27. */}
+          {/* Снять ошибочно приложенный файл: спрашиваем вторым кликом, потому
+              что объект удаляется из хранилища насовсем. */}
+          {hasFileA &&
+            canDetach &&
+            (confirmDetach === 'a' ? (
+              <>
+                <span className={styles.label}>Снять файл?</span>
+                <button
+                  type="button"
+                  className={styles.action}
+                  onClick={() => detach('a')}
+                  disabled={busy}
+                >
+                  Да, снять
+                </button>
+                <button
+                  type="button"
+                  className={styles.action}
+                  onClick={() => setConfirmDetach(null)}
+                  disabled={busy}
+                >
+                  Отмена
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className={styles.action}
+                onClick={() => setConfirmDetach('a')}
+                disabled={busy}
+              >
+                Снять
+              </button>
+            ))}
           {hasFileA && canFileB && (
             <label className={styles.action}>
               {task.file_url_b ? 'Файл Б' : 'Добавить Б'}
@@ -169,6 +250,47 @@ export function TaskAdminPanel({
           )}
         </div>
       )}
+
+      {/* Условие: расшифровка скриншота в markdown с тем же превью, что видит
+          ученик. Пустое поле возвращает условие к картинке. */}
+      <div className={styles.bodyRow}>
+        <button type="button" className={styles.action} onClick={() => setBodyOpen((o) => !o)}>
+          {bodyOpen
+            ? 'Свернуть условие'
+            : task.body_text
+              ? 'Править условие'
+              : 'Расшифровать в текст'}
+        </button>
+        {bodyOpen && (
+          <div className={styles.bodyEditor}>
+            <textarea
+              className={styles.input}
+              value={body}
+              rows={8}
+              maxLength={20000}
+              placeholder="Условие в markdown: таблицы, формулы через $…$, код тройными бэктиками."
+              onChange={(e) => setBody(e.target.value)}
+              disabled={busy}
+            />
+            {body.trim() !== '' && (
+              <div className={styles.preview}>
+                <span className={styles.label}>Так увидит ученик</span>
+                <div className={numberStyles.condText}>
+                  <CondMarkdown>{body}</CondMarkdown>
+                </div>
+              </div>
+            )}
+            <button
+              type="button"
+              className={styles.action}
+              onClick={saveBody}
+              disabled={busy || body === (task.body_text ?? '')}
+            >
+              Сохранить условие
+            </button>
+          </div>
+        )}
+      </div>
 
       {error && <p className={styles.error}>{error}</p>}
       {notice && !error && <p className={styles.notice}>{notice}</p>}

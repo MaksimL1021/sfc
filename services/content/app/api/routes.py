@@ -29,6 +29,7 @@ from sfc_schemas.content import (
     NumberSummary,
     NumberTemplateSchema,
     TaskAnswerUpdate,
+    TaskBodyUpdate,
     TaskOut,
     VariantIn,
     VariantSchema,
@@ -121,12 +122,30 @@ async def list_tasks_without_answer(editor: EditorDep, service: ContentServiceDe
     return await service.tasks_without_answer()
 
 
+@router.patch("/tasks/body", response_model=TaskOut)
+async def update_task_body(
+    update: TaskBodyUpdate, editor: EditorDep, service: ContentServiceDep
+) -> TaskOut:
+    """Переписать условие задачи (расшифровка скриншота). Пустая строка
+    возвращает условие к картинке."""
+    return await service.set_body(update.task_id, update.body_text)
+
+
 @router.patch("/tasks/answer", response_model=TaskOut)
 async def update_task_answer(
     update: TaskAnswerUpdate, editor: EditorDep, service: ContentServiceDep
 ) -> TaskOut:
     """Поправить ответ задачи. Пустая строка стирает ответ."""
     return await service.set_answer(update.task_id, update.answer)
+
+
+@router.delete("/tasks/file", response_model=TaskOut)
+async def detach_task_file(
+    task_id: str, slot: FileSlot, admin: AdminDep, service: ContentServiceDep
+) -> TaskOut:
+    """Снять приложенный файл. Только админ: у ученика пропадёт кнопка скачивания,
+    а сам объект удаляется из хранилища."""
+    return await service.detach_file(task_id, slot)
 
 
 @router.put("/tasks/file", response_model=TaskOut)

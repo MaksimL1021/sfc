@@ -199,6 +199,32 @@ export function createNewTask(
 /** Какой из приложенных файлов задачи меняем: основной или второй вариант. */
 export type FileSlot = 'a' | 'b';
 
+/** Переписать условие задачи (расшифровка скриншота в markdown). Пустая строка
+ *  возвращает условие к картинке. */
+export function updateTaskBody(
+  taskId: string,
+  bodyText: string,
+  token: string,
+): Promise<ContentTask> {
+  return apiFetch<ContentTask>('/content/tasks/body', {
+    method: 'PATCH',
+    body: { task_id: taskId, body_text: bodyText },
+    token,
+  });
+}
+
+/** Снять приложенный файл (админ): объект удаляется из хранилища. */
+export function detachTaskFile(
+  taskId: string,
+  slot: FileSlot,
+  token: string,
+): Promise<ContentTask> {
+  return apiFetch<ContentTask>(
+    `/content/tasks/file?task_id=${encodeURIComponent(taskId)}&slot=${slot}`,
+    { method: 'DELETE', token },
+  );
+}
+
 /** Заменить приложенный файл с входными данными. */
 export function replaceTaskFile(
   taskId: string,
