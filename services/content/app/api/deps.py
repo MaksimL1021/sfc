@@ -61,9 +61,9 @@ def get_variant_service(session: SessionDep) -> VariantService:
 VariantServiceDep = Annotated[VariantService, Depends(get_variant_service)]
 
 
-def get_video_service(session: SessionDep) -> VideoService:
+def get_video_service(session: SessionDep, settings: SettingsDep) -> VideoService:
     """Assemble the video service for the current request."""
-    return VideoService(VideoRepository(session), ContentTaskRepository(session))
+    return VideoService(VideoRepository(session), ContentTaskRepository(session), settings)
 
 
 VideoServiceDep = Annotated[VideoService, Depends(get_video_service)]

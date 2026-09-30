@@ -11,6 +11,7 @@ localhost ведёт в сам контейнер, а класть и удаля
 """
 
 from functools import lru_cache
+from typing import BinaryIO
 
 import boto3
 from botocore.client import BaseClient, Config
@@ -78,6 +79,21 @@ def put_object_bytes(key: str, data: bytes, settings: Settings, content_type: st
     """Залить объект в бакет (для сид-файлов, не картинок задач)."""
     _internal_client().put_object(
         Bucket=settings.s3_bucket, Key=key, Body=data, ContentType=content_type
+    )
+
+
+def put_object_stream(key: str, stream: BinaryIO, settings: Settings, content_type: str) -> None:
+    """Залить объект потоком, не поднимая его целиком в память.
+
+    Нужно для видео-разборов: файл разбора идёт на сотни мегабайт, и читать его
+    в память целиком (как картинки) нельзя. boto3 сам режет поток на части и
+    докачивает их по отдельности.
+    """
+    _internal_client().upload_fileobj(
+        stream,
+        settings.s3_bucket,
+        key,
+        ExtraArgs={"ContentType": content_type},
     )
 
 

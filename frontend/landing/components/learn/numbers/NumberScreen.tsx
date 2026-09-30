@@ -18,7 +18,7 @@ import { useFavorites } from '@/lib/favorites';
 
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
 import { NewTaskForm } from './NewTaskForm';
-import { VideoEmbed, toSeconds } from './VideoEmbed';
+import { WorkPlayer, toSeconds } from './WorkPlayer';
 import { WorkMedia } from './WorkMedia';
 import { WorkVideoAdmin } from './WorkVideoAdmin';
 import { TaskAdminPanel } from './TaskAdminPanel';
@@ -384,9 +384,9 @@ function BlockDetail({
       {video ? (
         <WorkMedia
           cover={
-            <VideoEmbed
-              url={video.url}
-              startSeconds={toSeconds(video.timecodes[at]?.time ?? '0')}
+            <WorkPlayer
+              src={video.video_url}
+              seekTo={toSeconds(video.timecodes[at]?.time ?? '0')}
             />
           }
           videoLabel={`Видео-разбор работы, позиция ${video.timecodes[at]?.time ?? '00:00'}`}

@@ -4,6 +4,7 @@ Gated by a valid access token: course content is paid material. Per-course
 entitlement checks (via the access service) come on top of auth later.
 """
 
+import json
 from typing import Annotated
 from uuid import UUID
 
@@ -31,10 +32,10 @@ from sfc_schemas.content import (
     TaskAnswerUpdate,
     TaskBodyUpdate,
     TaskOut,
+    Timecode,
     VariantIn,
     VariantSchema,
     VariantUpdate,
-    VideoIn,
     VideoSchema,
 )
 
@@ -180,9 +181,34 @@ async def list_number_videos(
 
 
 @router.put("/videos", response_model=VideoSchema)
-async def upsert_video(draft: VideoIn, editor: EditorDep, service: VideoServiceDep) -> VideoSchema:
-    """Завести или переписать разбор работы (редактор)."""
-    return VideoSchema.model_validate(await service.upsert(draft))
+async def upsert_video(
+    editor: EditorDep,
+    service: VideoServiceDep,
+    number: Annotated[str, Form()],
+    gran_slug: Annotated[str, Form()],
+    timecodes: Annotated[str, Form()] = "[]",
+    file: Annotated[UploadFile | None, File()] = None,
+) -> VideoSchema:
+    """Завести или переписать разбор работы (редактор).
+
+    Файл едет multipart и уходит в хранилище потоком: разборы тяжёлые, целиком в
+    память их поднимать нельзя. При правке файл можно не присылать — тогда
+    меняются только таймкоды.
+    """
+    try:
+        marks = [Timecode(**item) for item in json.loads(timecodes)]
+    except (ValueError, TypeError) as exc:
+        raise ValidationError("таймкоды пришли в непонятном виде") from exc
+
+    upload = file if file is not None and file.filename else None
+    return await service.upsert(
+        number=number,
+        gran_slug=gran_slug,
+        timecodes=marks,
+        filename=upload.filename if upload else None,
+        stream=upload.file if upload else None,
+        content_type=(upload.content_type if upload else None) or "video/mp4",
+    )
 
 
 @router.delete("/videos", status_code=status.HTTP_204_NO_CONTENT)
