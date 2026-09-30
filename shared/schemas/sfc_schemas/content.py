@@ -118,25 +118,17 @@ class Timecode(BaseModel):
     label: str = Field(min_length=1, max_length=200)
 
 
-class VideoIn(BaseModel):
-    """Видео-разбор работы из админки: ссылка на плеер и таймкоды.
+class VideoSchema(BaseModel):
+    """Видео-разбор работы, как его отдаёт бэкенд.
 
-    Пустые таймкоды допустимы: видео есть, а разметки по задачам пока нет.
+    Файл лежит в нашем хранилище, наружу идёт коротко живущая подписанная ссылка —
+    тот же приём, что у картинок задач.
     """
-
-    number: str = Field(min_length=1, max_length=16)
-    gran_slug: str = Field(min_length=1, max_length=96)
-    url: str = Field(min_length=1, max_length=500)
-    timecodes: list[Timecode] = Field(default_factory=list, max_length=200)
-
-
-class VideoSchema(ORMModel):
-    """Видео-разбор работы, как его отдаёт бэкенд."""
 
     id: UUID
     number: str
     gran_slug: str
-    url: str
+    video_url: str
     timecodes: list[Timecode] = Field(default_factory=list)
 
     @field_validator("timecodes", mode="before")

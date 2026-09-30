@@ -5,7 +5,7 @@
  * ответе нет (проверка ввода будет серверной).
  */
 
-import { apiFetch, apiUpload } from './api';
+import { API_BASE, ApiError, apiFetch, apiUpload } from './api';
 
 export type Face = 'kr' | 'dz' | 'new' | 'repeat';
 
@@ -81,12 +81,13 @@ export interface Timecode {
   label: string;
 }
 
-/** Видео-разбор одной работы (блока грани) номера. */
+/** Видео-разбор одной работы (блока грани) номера. Файл лежит в нашем хранилище,
+ *  сюда приходит коротко живущая подписанная ссылка. */
 export interface WorkVideo {
   id: string;
   number: string;
   gran_slug: string;
-  url: string;
+  video_url: string;
   timecodes: Timecode[];
 }
 
@@ -102,12 +103,50 @@ export function getNumberVideos(
   );
 }
 
-/** Завести или переписать разбор работы (редактор). */
+/**
+ * Завести или переписать разбор работы (редактор). Файл необязателен: без него
+ * меняются только таймкоды, и сотни мегабайт заново не едут.
+ *
+ * Загрузка идёт XHR, а не fetch, ради `onProgress`: у fetch событий отдачи нет,
+ * а разбор заливается минутами, и полоса прогресса тут не украшение.
+ */
 export function saveWorkVideo(
-  draft: { number: string; gran_slug: string; url: string; timecodes: Timecode[] },
+  draft: { number: string; gran_slug: string; timecodes: Timecode[]; file?: File | null },
   token: string,
+  onProgress?: (percent: number) => void,
 ): Promise<WorkVideo> {
-  return apiFetch<WorkVideo>('/content/videos', { method: 'PUT', body: draft, token });
+  const form = new FormData();
+  form.append('number', draft.number);
+  form.append('gran_slug', draft.gran_slug);
+  form.append('timecodes', JSON.stringify(draft.timecodes));
+  if (draft.file) form.append('file', draft.file);
+
+  return new Promise<WorkVideo>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', `${API_BASE}/content/videos`);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = (e) => {
+      if (onProgress && e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      let detail = xhr.statusText;
+      try {
+        const data: unknown = JSON.parse(xhr.responseText);
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(data as WorkVideo);
+          return;
+        }
+        if (data && typeof data === 'object' && 'detail' in data) {
+          detail = String((data as { detail: unknown }).detail);
+        }
+      } catch {
+        /* не JSON — оставляем statusText */
+      }
+      reject(new ApiError(xhr.status, detail));
+    };
+    xhr.onerror = () => reject(new ApiError(0, 'Сеть оборвалась во время загрузки.'));
+    xhr.send(form);
+  });
 }
 
 /** Убрать разбор работы (админ). */

@@ -34,6 +34,10 @@ function parse(text: string): { time: string; label: string }[] {
  * Стоит под самим плеером, чтобы правка была видна там же, где результат. Видна
  * только редактору; удалять разбор может админ, как и везде в админке.
  *
+ * Файл разбора заливается к нам в хранилище, а не берётся ссылкой на чужой
+ * плеер, поэтому у кнопки есть проценты: разбор весит сотни мегабайт и едет
+ * минутами.
+ *
  * Подсказка про число задач не случайна: таймкоды обычно размечают по задачам
  * работы, и знать, сколько их, полезно прямо при наборе.
  */
@@ -54,20 +58,27 @@ export function WorkVideoAdmin({
   const editor = isEditor(user);
   const canDelete = isAdmin(user);
   const [open, setOpen] = useState(false);
-  const [url, setUrl] = useState(video?.url ?? '');
+  const [file, setFile] = useState<File | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
   const [timecodes, setTimecodes] = useState(toText(video));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Перешли на другую работу — поля показывают её разбор.
+  // Перешли на ДРУГУЮ работу — поля показывают её разбор. На сам объект разбора
+  // не завязываемся: после сохранения экран перезапрашивает видео, объект
+  // приезжает новый, и сообщение «Разбор загружен» гасло бы в тот же кадр, не
+  // успев прочитаться. Таймкоды при этом всё равно верные: их только что
+  // отправили из этой же формы.
   useEffect(() => {
-    setUrl(video?.url ?? '');
+    setFile(null);
+    setProgress(null);
     setTimecodes(toText(video));
     setError(null);
     setNotice(null);
     setOpen(false);
-  }, [video, block]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- следим за сменой работы
+  }, [block]);
 
   if (!editor) return null;
 
@@ -83,15 +94,18 @@ export function WorkVideoAdmin({
     setNotice(null);
     try {
       await saveWorkVideo(
-        { number, gran_slug: block, url: url.trim(), timecodes: parse(timecodes) },
+        { number, gran_slug: block, timecodes: parse(timecodes), file },
         token(),
+        setProgress,
       );
-      setNotice('Разбор сохранён');
+      setFile(null);
+      setNotice(file ? 'Разбор загружен' : 'Таймкоды сохранены');
       onSaved();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось сохранить разбор.');
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   }
 
@@ -127,19 +141,18 @@ export function WorkVideoAdmin({
       <span className={styles.badge}>Разбор</span>
 
       <div className={styles.field}>
-        <label className={styles.label} htmlFor={`video-url-${block}`}>
-          Ссылка
+        <span className={styles.label}>Файл</span>
+        <label className={styles.action}>
+          {file ? file.name : video ? 'Заменить файл разбора' : 'Выбрать файл разбора'}
+          <input
+            type="file"
+            accept=".mp4,.webm,.mov,.m4v"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            disabled={busy}
+          />
         </label>
-        <input
-          id={`video-url-${block}`}
-          type="url"
-          className={styles.input}
-          value={url}
-          maxLength={500}
-          placeholder="https://youtu.be/… , rutube.ru/video/… , kinescope.io/…"
-          onChange={(e) => setUrl(e.target.value)}
-          disabled={busy}
-        />
+        {file && <span className={styles.label}>{(file.size / 1024 / 1024).toFixed(0)} МБ</span>}
+        {video && !file && <span className={styles.label}>разбор уже загружен</span>}
       </div>
 
       <div className={styles.field}>
@@ -163,9 +176,9 @@ export function WorkVideoAdmin({
         type="button"
         className={styles.action}
         onClick={save}
-        disabled={busy || url.trim() === ''}
+        disabled={busy || (!file && !video)}
       >
-        Сохранить
+        {progress !== null && progress < 100 ? `Загрузка ${progress}%` : 'Сохранить'}
       </button>
       {video && canDelete && (
         <button type="button" className={styles.action} onClick={remove} disabled={busy}>
