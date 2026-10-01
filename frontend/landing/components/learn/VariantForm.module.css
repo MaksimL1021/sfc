@@ -55,7 +55,8 @@
   min-width: 0;
 }
 
-.input {
+.input,
+.textarea {
   width: 100%;
   font-family: inherit;
   font-size: 15px;
@@ -68,7 +69,13 @@
     border-color 0.16s,
     box-shadow 0.16s;
 }
-.input:focus {
+.textarea {
+  line-height: 1.55;
+  resize: vertical;
+  min-height: 160px;
+}
+.input:focus,
+.textarea:focus {
   outline: none;
   border-color: var(--green);
   box-shadow: 0 0 0 3px var(--green-tint);
@@ -77,6 +84,39 @@
 .hint {
   font-size: 13px;
   color: var(--muted-2);
+}
+
+/* Выбор файла разбора: сам input прячем, кликабельна подпись. */
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 10px 16px;
+  border: 1px dashed var(--border-soft);
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--green);
+  cursor: pointer;
+  transition:
+    border-color 0.16s,
+    background 0.16s;
+}
+.file:hover {
+  border-color: var(--green);
+  background: var(--green-tint);
+}
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.file:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
 }
 
 .actions {

@@ -6,6 +6,9 @@
  */
 
 import { apiFetch, apiUpload, apiUploadProgress } from './api';
+import type { Timecode } from './razbor';
+
+export type { Timecode };
 
 export type Face = 'kr' | 'dz' | 'new' | 'repeat';
 
@@ -75,11 +78,6 @@ export function getNumberContent(
 
 // Правка контента из админки. Доступна редакторам (админ и помощники); ученику
 // эндпоинты отвечают 403, поэтому кнопки ему и не показываем.
-
-export interface Timecode {
-  time: string;
-  label: string;
-}
 
 /** Видео-разбор одной работы (блока грани) номера. Файл лежит в нашем хранилище,
  *  сюда приходит коротко живущая подписанная ссылка. */
