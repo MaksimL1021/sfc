@@ -53,9 +53,9 @@ def get_announcement_service(session: SessionDep, settings: SettingsDep) -> Anno
 AnnouncementServiceDep = Annotated[AnnouncementService, Depends(get_announcement_service)]
 
 
-def get_variant_service(session: SessionDep) -> VariantService:
+def get_variant_service(session: SessionDep, settings: SettingsDep) -> VariantService:
     """Assemble the variant service for the current request."""
-    return VariantService(VariantRepository(session))
+    return VariantService(VariantRepository(session), settings)
 
 
 VariantServiceDep = Annotated[VariantService, Depends(get_variant_service)]

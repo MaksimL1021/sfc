@@ -260,29 +260,6 @@
 
 /* Кнопка «+ Задача» в колонке NEW: видна только редактору, габарит как у карточки
    работы, но пунктиром — это не работа, а место для новой. */
-.addCard {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding: 14px 10px;
-  border: 1px dashed var(--border-soft);
-  border-radius: 14px;
-  background: none;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--green);
-  cursor: pointer;
-  transition:
-    border-color 0.18s,
-    background 0.18s;
-}
-.addCard:hover {
-  border-color: var(--green);
-  background: var(--green-tint);
-}
-
 /* Грань NEW без содержимого: за год новых типов ещё не добавили. Тот же габарит, что
    и карточка-работа (min-height, radius, паддинги), но не карточка: прозрачный фон,
    пунктирная обводка, без заливки и акцент-полосы. */

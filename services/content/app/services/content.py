@@ -33,10 +33,6 @@ FileSlot = Literal["a", "b"]
 
 # Что можно приложить к задаче: входные данные к задачам, которые решают программой.
 ALLOWED_FILE_SUFFIXES = frozenset({".txt", ".csv", ".xls", ".xlsx", ".ods"})
-# Картинка условия и иллюстрация. Ключ объекта всегда с .png (это ключ картинки
-# условия, см. `create_new_task`), а реальный тип уходит в Content-Type объекта —
-# по нему браузер и рисует, так что jpeg под .png-ключом отображается верно.
-ALLOWED_IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp"})
 MAX_FILE_BYTES = 15 * 1024 * 1024
 
 
@@ -47,18 +43,6 @@ class UploadedFile:
     filename: str
     content_type: str
     data: bytes
-
-
-@dataclass(frozen=True)
-class NewTaskDraft:
-    """Черновик задачи для грани NEW: блок, условие (картинкой или текстом),
-    необязательные ответ и иллюстрация."""
-
-    gran_slug: str
-    answer: str
-    body_text: str
-    image: UploadedFile | None
-    figure: UploadedFile | None
 
 
 def _number_sort_key(number: str) -> tuple[int, int]:
@@ -97,25 +81,18 @@ class ContentService:
     async def number_template(self, number: str) -> NumberTemplateSchema:
         """Шаблон номера по его собственным задачам.
 
-        Номера устроены по-разному: у №1 к каждому условию идёт иллюстрация, у №27
-        условия скриншотами и к каждой задаче два файла входных данных, а у №5 нет
-        ни файлов, ни картинок вовсе. Форма добавления строится по этому шаблону, и
-        по нему же валидируется запись — иначе в номер приезжает то, чего в нём
-        отродясь не было.
+        Номера устроены по-разному: у №27 к каждой задаче два файла входных
+        данных, а у №5 файлов не бывает вовсе. Админка по этому шаблону решает,
+        показывать ли кнопки файлов, и по нему же валидируется замена — иначе в
+        номер приезжает то, чего в нём отродясь не было.
 
-        Пустой номер ничего не ограничивает: структуры ещё нет, задавать её будет
-        первая же добавленная задача.
+        Пустой номер ничего не ограничивает: структуры ещё нет.
         """
-        total, text, figures, files, files_b = await self._repo.structure(number)
+        total, files, files_b = await self._repo.structure(number)
         empty = total == 0
         suffixes = sorted({Path(key).suffix.lower() for key in await self._repo.file_keys(number)})
         return NumberTemplateSchema(
             number=number,
-            tasks=total,
-            condition="text" if text * 2 >= total else "image",
-            allows_text=empty or text > 0,
-            allows_image=empty or text < total,
-            allows_figure=empty or figures > 0,
             allows_file=empty or files > 0,
             allows_file_b=empty or files_b > 0,
             file_suffixes=suffixes,
@@ -133,75 +110,10 @@ class ContentService:
         )
         return [self._to_out(task) for task in ordered]
 
-    async def create_new_task(self, number: str, draft: NewTaskDraft) -> TaskOut:
-        """Добавить задачу в грань NEW номера (админка).
-
-        Блок — это папка-грань из выгрузки (`gran_slug`): редактор либо кладёт
-        задачу в существующий блок NEW, либо заводит новый. Подномер берётся
-        следующий свободный, а id задачи строится по тому же правилу, что и при
-        импорте с Диска: ``numbers/<номер>/<слаг>/<подномер>.png``. Ключ всегда с
-        .png — это ключ картинки условия, даже когда условие пришло текстом и
-        картинки в бакете нет вовсе (так же устроены транскрибированные задачи).
-        """
-        gran_slug = draft.gran_slug.strip()
-        if not gran_slug or "/" in gran_slug or len(gran_slug) > 96:
-            raise ValidationError("название блока пустое, слишком длинное или со слэшем")
-        body_text = draft.body_text.strip()
-        if not body_text and draft.image is None:
-            raise ValidationError("нужна либо картинка условия, либо текст условия")
-
-        # Номер задаёт форму задачи: добавлять в него то, чего в нём не бывает, нельзя.
-        template = await self.number_template(number)
-        if body_text and not template.allows_text:
-            raise ValidationError(f"в номере {number} условия идут картинками, не текстом")
-        if draft.image is not None and not template.allows_image:
-            raise ValidationError(f"в номере {number} условия идут текстом, не картинками")
-        if draft.figure is not None and not template.allows_figure:
-            raise ValidationError(f"в номере {number} у задач не бывает иллюстраций")
-
-        subnumber = await self._repo.next_subnumber(number, gran_slug)
-        task_id = f"numbers/{number}/{gran_slug}/{subnumber}.png"
-
-        if draft.image is not None:
-            self._check_image(draft.image)
-            put_object_bytes(task_id, draft.image.data, self._settings, draft.image.content_type)
-
-        figure_key: str | None = None
-        if draft.figure is not None:
-            self._check_image(draft.figure)
-            suffix = Path(draft.figure.filename).suffix.lower()
-            figure_key = f"numbers/{number}/{gran_slug}/{subnumber}__fig{suffix}"
-            put_object_bytes(
-                figure_key, draft.figure.data, self._settings, draft.figure.content_type
-            )
-
-        task = await self._repo.add(
-            ContentTask(
-                id=task_id,
-                number=number,
-                gran_slug=gran_slug,
-                subnumber=subnumber,
-                face=Face.new.value,
-                answer=draft.answer.strip() or None,
-                body_text=body_text or None,
-                figure_key=figure_key,
-            )
-        )
-        return self._to_out(task)
-
-    def _check_image(self, upload: UploadedFile) -> None:
-        """Картинка условия или иллюстрация: тип и размер."""
-        suffix = Path(upload.filename).suffix.lower()
-        if suffix not in ALLOWED_IMAGE_SUFFIXES:
-            allowed = ", ".join(sorted(ALLOWED_IMAGE_SUFFIXES))
-            raise ValidationError(f"картинка должна быть одного из форматов: {allowed}")
-        if len(upload.data) > MAX_FILE_BYTES:
-            raise ValidationError(f"картинка больше {MAX_FILE_BYTES // (1024 * 1024)} МБ")
-
     async def set_body(self, task_id: str, body_text: str) -> TaskOut:
         """Переписать условие задачи; пустая строка возвращает её к картинке.
 
-        Шаблоном номера тут НЕ ограничиваем, в отличие от добавления задачи:
+        Шаблоном номера тут НЕ ограничиваем, в отличие от замены файла:
         расшифровка скриншота в текст — это и есть способ, которым номер
         переезжает с картинок на markdown, и запрещать её значило бы запретить
         саму работу над контентом.

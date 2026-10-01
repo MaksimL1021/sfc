@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 
 import { ApiError } from '@/lib/api';
-import type { Timecode, VariantDraft, VariantRow } from '@/lib/variants-api';
+import type { VariantDraft, VariantRow } from '@/lib/variants-api';
 
 import styles from './VariantForm.module.css';
 
@@ -56,31 +56,12 @@ export function slugify(name: string): string {
     .slice(0, 64);
 }
 
-/** Строка таймкодов в текстовом виде: «02:40 Задания 1 по 8» на строку. */
-function timecodesToText(timecodes: Timecode[]): string {
-  return timecodes.map((t) => `${t.time} ${t.label}`).join('\n');
-}
-
-function parseTimecodes(text: string): Timecode[] {
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const at = line.indexOf(' ');
-      return at === -1
-        ? { time: line, label: 'Разбор' }
-        : { time: line.slice(0, at), label: line.slice(at + 1).trim() };
-    });
-}
-
 /**
  * Форма варианта: добавление и правка. Вариант у нас не решается, поэтому полей
- * ровно четыре: год, раздел, имя и ссылка на источник, плюс таймкоды разбора.
+ * ровно четыре: год, раздел, имя и ссылка на источник.
  *
- * Пустые таймкоды означают «разбора нет»: страница варианта покажет пунктирную
- * рамку вместо плеера. Набираются построчно, «время пробел подпись», потому что
- * их переносят из описания видео, а не набирают по одному.
+ * Разбора здесь нет: файл и таймкоды заводятся на самой странице варианта, там
+ * же, где их видно, — и так же, как у разбора работы номера.
  *
  * `id` задаётся только при создании: по нему у учеников стоят отметки «решено»,
  * и смена id потеряла бы их.
@@ -104,7 +85,6 @@ export function VariantForm({
   const [year, setYear] = useState(variant?.year ?? years[0] ?? '');
   const [section, setSection] = useState(variant?.section ?? known[0]?.section ?? '');
   const [sourceUrl, setSourceUrl] = useState(variant?.source_url ?? '');
-  const [timecodes, setTimecodes] = useState(timecodesToText(variant?.timecodes ?? []));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,7 +108,6 @@ export function VariantForm({
         section: section.trim(),
         name: name.trim(),
         source_url: sourceUrl.trim(),
-        timecodes: parseTimecodes(timecodes),
       });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось сохранить вариант.');
@@ -238,24 +217,6 @@ export function VariantForm({
             required
           />
           <span className={styles.hint}>там вариант и решают: сам вариант мы не храним</span>
-        </span>
-      </label>
-
-      <label className={styles.row}>
-        <span className={styles.label}>Таймкоды разбора</span>
-        <span className={styles.control}>
-          <textarea
-            className={styles.textarea}
-            value={timecodes}
-            rows={6}
-            placeholder={'00:00 Вступление\n02:40 Задания 1 по 8'}
-            onChange={(e) => setTimecodes(e.target.value)}
-            disabled={busy}
-          />
-          <span className={styles.hint}>
-            по строке на метку: время, пробел, подпись. Пусто — разбора нет, вместо плеера будет
-            пунктирная рамка
-          </span>
         </span>
       </label>
 

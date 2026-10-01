@@ -23,14 +23,16 @@ import {
   type ReactNode,
 } from 'react';
 
-import { ApiError } from './api';
-import { getAccessToken } from './auth-api';
+import { getAccessToken, requireAccessToken } from './auth-api';
 import { useAuth } from './auth';
 import {
   createVariant,
   deleteVariant,
+  deleteVariantVideo,
   getVariants,
+  saveVariantVideo,
   updateVariant,
+  type Timecode,
   type VariantDraft,
   type VariantRow,
 } from './variants-api';
@@ -53,6 +55,14 @@ interface VariantsValue {
   create: (draft: VariantDraft) => Promise<void>;
   update: (id: string, draft: Omit<VariantDraft, 'id'>) => Promise<void>;
   remove: (id: string) => Promise<void>;
+  /** Завести или переписать разбор варианта: файл и таймкоды. */
+  saveVideo: (
+    id: string,
+    draft: { timecodes: Timecode[]; file?: File | null },
+    onProgress?: (percent: number) => void,
+  ) => Promise<void>;
+  /** Убрать разбор; сам вариант остаётся в витрине. */
+  removeVideo: (id: string) => Promise<void>;
 }
 
 const VariantsContext = createContext<VariantsValue | null>(null);
@@ -82,12 +92,6 @@ export function sourceLabel(url: string): string {
   if (url.includes('kompege.ru')) return 'Решать вариант на КЕГЭ';
   if (url.includes('yandex.')) return 'Решать вариант на Яндексе';
   return 'Решать вариант на источнике';
-}
-
-function requireToken(): string {
-  const token = getAccessToken();
-  if (token === null) throw new ApiError(401, 'Сессия истекла. Войдите заново.');
-  return token;
 }
 
 export function VariantsProvider({
@@ -136,7 +140,7 @@ export function VariantsProvider({
 
   const create = useCallback(
     async (draft: VariantDraft) => {
-      await createVariant(draft, requireToken());
+      await createVariant(draft, requireAccessToken());
       await refresh();
     },
     [refresh],
@@ -144,20 +148,44 @@ export function VariantsProvider({
 
   const update = useCallback(
     async (id: string, draft: Omit<VariantDraft, 'id'>) => {
-      await updateVariant(id, draft, requireToken());
+      await updateVariant(id, draft, requireAccessToken());
       await refresh();
     },
     [refresh],
   );
 
   const remove = useCallback(async (id: string) => {
-    await deleteVariant(id, requireToken());
+    await deleteVariant(id, requireAccessToken());
     setItems((prev) => prev.filter((v) => v.id !== id));
   }, []);
 
+  // Разбор отдаёт в ответе сам вариант, уже со свежей подписанной ссылкой на
+  // файл, — поэтому витрину не перезапрашиваем, а подменяем одну строку.
+  const replace = useCallback((row: VariantRow) => {
+    setItems((prev) => prev.map((v) => (v.id === row.id ? row : v)));
+  }, []);
+
+  const saveVideo = useCallback(
+    async (
+      id: string,
+      draft: { timecodes: Timecode[]; file?: File | null },
+      onProgress?: (percent: number) => void,
+    ) => {
+      replace(await saveVariantVideo(id, draft, requireAccessToken(), onProgress));
+    },
+    [replace],
+  );
+
+  const removeVideo = useCallback(
+    async (id: string) => {
+      replace(await deleteVariantVideo(id, requireAccessToken()));
+    },
+    [replace],
+  );
+
   const value = useMemo<VariantsValue>(
-    () => ({ items, years: toYears(items), ready, create, update, remove }),
-    [items, ready, create, update, remove],
+    () => ({ items, years: toYears(items), ready, create, update, remove, saveVideo, removeVideo }),
+    [items, ready, create, update, remove, saveVideo, removeVideo],
   );
 
   return <VariantsContext.Provider value={value}>{children}</VariantsContext.Provider>;

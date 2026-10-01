@@ -126,6 +126,51 @@ export async function apiUpload<T>(
   return toResult<T>(response);
 }
 
+/**
+ * Загрузка файла с полосой прогресса. Отличается от `apiUpload` только тем, что
+ * идёт через XHR: у fetch нет событий отдачи, а разбор заливается минутами, и
+ * проценты тут не украшение.
+ *
+ * Протухший токен здесь НЕ переподписываем, в отличие от остальных запросов:
+ * повтор означал бы заново отправить сотни мегабайт. Редактор увидит 401 и
+ * нажмёт «Сохранить» ещё раз, уже со свежей сессией.
+ */
+export function apiUploadProgress<T>(
+  path: string,
+  form: FormData,
+  token: string,
+  options: { method?: string; onProgress?: (percent: number) => void } = {},
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(options.method ?? 'PUT', `${API_BASE}${path}`);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = (e) => {
+      if (options.onProgress && e.lengthComputable) {
+        options.onProgress(Math.round((e.loaded / e.total) * 100));
+      }
+    };
+    xhr.onload = () => {
+      let detail = xhr.statusText;
+      try {
+        const data: unknown = JSON.parse(xhr.responseText);
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(data as T);
+          return;
+        }
+        if (data && typeof data === 'object' && 'detail' in data) {
+          detail = String((data as { detail: unknown }).detail);
+        }
+      } catch {
+        /* не JSON — оставляем statusText */
+      }
+      reject(new ApiError(xhr.status, detail));
+    };
+    xhr.onerror = () => reject(new ApiError(0, 'Сеть оборвалась во время загрузки.'));
+    xhr.send(form);
+  });
+}
+
 /** Typed JSON fetch against the API; throws ApiError on non-2xx. */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await send(path, options, options.token ?? null);

@@ -1,10 +1,20 @@
 /** Auth API calls. Хранение самих токенов — в `token-store.ts` (им пользуется и
  *  API-клиент, когда переподписывает протухший access); здесь оно реэкспортируется,
  *  потому что для остального кода точка входа в сессию одна. */
-import { apiFetch } from './api';
+import { ApiError, apiFetch } from './api';
+import { getAccessToken } from './token-store';
 import type { TokenPair, User } from './types';
 
 export { clearTokens, getAccessToken, getRefreshToken, storeTokens } from './token-store';
+
+/** Токен для запроса, который без сессии не имеет смысла (правка контента,
+ *  загрузка разбора). Без токена бросаем тот же ApiError, что вернул бы сервер, —
+ *  экранам остаётся один путь обработки ошибки вместо двух. */
+export function requireAccessToken(): string {
+  const token = getAccessToken();
+  if (token === null) throw new ApiError(401, 'Сессия истекла. Войдите заново.');
+  return token;
+}
 
 export interface RegisterInput {
   email: string;

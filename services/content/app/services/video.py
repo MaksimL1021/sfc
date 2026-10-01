@@ -7,31 +7,16 @@
 """
 
 from collections.abc import Sequence
-from pathlib import Path
 from typing import BinaryIO
 
 from app.core.config import Settings
 from app.core.exceptions import NotFoundError, ValidationError
-from app.core.storage import delete_object, presigned_get_url, put_object_stream
+from app.core.storage import delete_object, presigned_get_url
 from app.models.video import ContentVideo
 from app.repositories.task import ContentTaskRepository
 from app.repositories.video import VideoRepository
+from app.services.video_file import store_video
 from sfc_schemas.content import Timecode, VideoSchema
-
-# Что принимаем как разбор. mp4 и webm браузер играет сам; mov кладём тоже —
-# им часто отдаёт монтажная программа, а перекодировать его несложно потом.
-ALLOWED_VIDEO_SUFFIXES = frozenset({".mp4", ".webm", ".mov", ".m4v"})
-
-# Тип, с которым файл ляжет в хранилище. Браузер при выборе файла присылает его
-# сам, но из скриптов и некоторых клиентов приходит обезличенный
-# application/octet-stream, а `<video>` на таком может и не заиграть.
-VIDEO_TYPE_BY_SUFFIX = {
-    ".mp4": "video/mp4",
-    ".m4v": "video/x-m4v",
-    ".webm": "video/webm",
-    ".mov": "video/quicktime",
-}
-GENERIC_TYPES = frozenset({"", "application/octet-stream", "binary/octet-stream"})
 
 
 class VideoService:
@@ -86,18 +71,9 @@ class VideoService:
             video.timecodes = marks
             return self._to_out(video)
 
-        suffix = Path(filename or "").suffix.lower()
-        if suffix not in ALLOWED_VIDEO_SUFFIXES:
-            allowed = ", ".join(sorted(ALLOWED_VIDEO_SUFFIXES))
-            raise ValidationError(f"разбор должен быть одного из форматов: {allowed}")
-
-        key = f"videos/{number}/{gran_slug}{suffix}"
-        stored_type = (
-            VIDEO_TYPE_BY_SUFFIX.get(suffix, "video/mp4")
-            if content_type in GENERIC_TYPES
-            else content_type
+        key = store_video(
+            f"videos/{number}/{gran_slug}", filename, stream, content_type, self._settings
         )
-        put_object_stream(key, stream, self._settings, stored_type)
 
         if video is None:
             video = await self._repo.add(
