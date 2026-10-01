@@ -8,11 +8,9 @@
  */
 
 import { apiFetch, apiUploadProgress } from './api';
+import type { Timecode } from './razbor';
 
-export interface Timecode {
-  time: string;
-  label: string;
-}
+export type { Timecode };
 
 export interface VariantRow {
   /** Сегмент маршрута /learn/<курс>/variants/<id> и ключ отметки «решено». */

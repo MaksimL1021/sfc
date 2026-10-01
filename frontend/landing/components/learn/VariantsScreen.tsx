@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { useState } from 'react';
 
+import { ApiError } from '@/lib/api';
 import { isAdmin, isEditor, useAuth } from '@/lib/auth';
 import { useSolvedVariants } from '@/lib/use-solved-variants';
 import { useVariants } from '@/lib/variants';
@@ -29,12 +30,16 @@ import styles from './VariantsScreen.module.css';
  */
 export function VariantsScreen({ courseId }: { courseId: string }) {
   const { solved, toggle } = useSolvedVariants(courseId);
-  const { years, ready, create, update, remove } = useVariants();
+  const { years, ready, create, update, remove, saveVideo } = useVariants();
   const { user } = useAuth();
   const editor = isEditor(user);
   const canDelete = isAdmin(user);
   // Админка: 'new' — форма добавления, иначе правка варианта с этим id.
   const [editing, setEditing] = useState<VariantRow | 'new' | null>(null);
+  // Вариант создан, а его разбор не доехал: форму закрываем (вариант-то уже в
+  // витрине, и повторное «Добавить» упёрлось бы в занятый id), но сказать об
+  // этом надо — иначе редактор уверен, что видео залилось.
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (editing !== null) {
     const known = years.flatMap((y) => y.sections.map((s) => ({ year: y.year, section: s.title })));
@@ -42,9 +47,26 @@ export function VariantsScreen({ courseId }: { courseId: string }) {
       <VariantForm
         variant={editing === 'new' ? null : editing}
         known={known}
-        onSubmit={async (draft) => {
-          if (editing === 'new') await create(draft);
-          else await update(editing.id, draft);
+        onSubmit={async (draft, razbor, onProgress) => {
+          if (editing !== 'new') {
+            await update(editing.id, draft);
+            setEditing(null);
+            return;
+          }
+          // Сначала сам вариант: без него разбор некуда класть. Ошибка здесь
+          // оставляет форму открытой с заполненными полями — её покажет форма.
+          await create(draft);
+          if (razbor.file) {
+            try {
+              await saveVideo(draft.id, razbor, onProgress);
+            } catch (err) {
+              const why = err instanceof ApiError ? err.message : 'загрузка оборвалась';
+              setNotice(
+                `Вариант «${draft.name}» создан, но разбор не загрузился: ${why}. ` +
+                  'Залей его на странице варианта.',
+              );
+            }
+          }
           setEditing(null);
         }}
         onCancel={() => setEditing(null)}
@@ -57,9 +79,21 @@ export function VariantsScreen({ courseId }: { courseId: string }) {
       <div className="container">
         <h1 className="sr-only">Варианты</h1>
         {editor && (
-          <button type="button" className={styles.addVariant} onClick={() => setEditing('new')}>
+          <button
+            type="button"
+            className={styles.addVariant}
+            onClick={() => {
+              setNotice(null);
+              setEditing('new');
+            }}
+          >
             + Вариант
           </button>
+        )}
+        {notice && (
+          <p className={styles.notice} role="status">
+            {notice}
+          </p>
         )}
         {ready && years.length === 0 && <p className={styles.empty}>Вариантов пока нет.</p>}
         {years.map((y) => (

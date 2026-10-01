@@ -4,28 +4,15 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { ApiError } from '@/lib/api';
 import { isAdmin, isEditor, useAuth } from '@/lib/auth';
-import type { Timecode } from '@/lib/content-api';
+import {
+  parseTimecodes,
+  razborSize,
+  timecodesToText,
+  RAZBOR_ACCEPT,
+  type Timecode,
+} from '@/lib/razbor';
 
 import styles from './numbers/TaskAdminPanel.module.css';
-
-/** Таймкоды текстом: «02:40 Задача 3» на строку — их переносят из описания видео,
- *  а не набирают по одному. */
-function toText(timecodes: Timecode[]): string {
-  return timecodes.map((t) => `${t.time} ${t.label}`).join('\n');
-}
-
-function parse(text: string): Timecode[] {
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const at = line.indexOf(' ');
-      return at === -1
-        ? { time: line, label: 'Разбор' }
-        : { time: line.slice(0, at), label: line.slice(at + 1).trim() };
-    });
-}
 
 /**
  * Редакторская полоса разбора: файл видео и таймкоды к нему.
@@ -66,7 +53,7 @@ export function VideoAdmin({
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
-  const [text, setText] = useState(toText(timecodes));
+  const [text, setText] = useState(timecodesToText(timecodes));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -78,7 +65,7 @@ export function VideoAdmin({
   useEffect(() => {
     setFile(null);
     setProgress(null);
-    setText(toText(timecodes));
+    setText(timecodesToText(timecodes));
     setError(null);
     setNotice(null);
     setOpen(false);
@@ -92,7 +79,7 @@ export function VideoAdmin({
     setError(null);
     setNotice(null);
     try {
-      await onSave({ timecodes: parse(text), file }, setProgress);
+      await onSave({ timecodes: parseTimecodes(text), file }, setProgress);
       setFile(null);
       setNotice(file ? 'Разбор загружен' : 'Таймкоды сохранены');
     } catch (err) {
@@ -142,12 +129,12 @@ export function VideoAdmin({
           {file ? file.name : hasVideo ? 'Заменить файл разбора' : 'Выбрать файл разбора'}
           <input
             type="file"
-            accept=".mp4,.webm,.mov,.m4v"
+            accept={RAZBOR_ACCEPT}
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             disabled={busy}
           />
         </label>
-        {file && <span className={styles.label}>{(file.size / 1024 / 1024).toFixed(0)} МБ</span>}
+        {file && <span className={styles.label}>{razborSize(file)}</span>}
         {hasVideo && !file && <span className={styles.label}>разбор уже загружен</span>}
       </div>
 

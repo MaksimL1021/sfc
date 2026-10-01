@@ -234,6 +234,18 @@
   background: var(--green-tint);
 }
 
+/* Вариант создан, а разбор к нему не доехал: сообщение живёт над витриной, пока
+   редактор не возьмётся добавлять следующий. */
+.notice {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--graphite);
+}
+
 /* Действия под плиткой варианта: текстовые кнопки, как в объявлениях. */
 .editorRow {
   display: flex;
