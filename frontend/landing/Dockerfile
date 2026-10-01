@@ -3,7 +3,13 @@
 FROM node:20-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+COPY scripts/check-swc.mjs ./scripts/
+# Бинарь SWC, которым Next собирает проект, приезжает ОПЦИОНАЛЬНОЙ зависимостью:
+# не скачался — `npm ci` всё равно успешен, слой оседает в кэше сборки, и дальше
+# каждый деплой падает на `next build` уже без шанса что-то переустановить.
+# Поэтому проверяем установку сразу и один раз повторяем: не вышло и со второго —
+# падаем здесь, и кэш такой слой не запомнит.
+RUN npm ci && { node scripts/check-swc.mjs || { npm ci && node scripts/check-swc.mjs; }; }
 
 FROM node:20-alpine AS builder
 WORKDIR /app
