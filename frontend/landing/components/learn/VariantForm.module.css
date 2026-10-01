@@ -86,6 +86,59 @@
   color: var(--muted-2);
 }
 
+/* Выбор года и раздела: готовые значения таблетками, «+ новый» переключает ряд
+   в обычный ввод. Таблетка повторяет габарит кнопок дизайн-системы. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 9px 16px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--graphite);
+  cursor: pointer;
+  transition:
+    border-color 0.16s,
+    background 0.16s,
+    color 0.16s;
+}
+.chip:hover {
+  border-color: var(--green);
+}
+.chipOn {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--white);
+}
+.chipNew {
+  border-style: dashed;
+  font-weight: 500;
+  color: var(--green);
+}
+.chipNew:hover {
+  background: var(--green-tint);
+}
+
+/* Возврат от ввода нового значения к готовым. */
+.switch {
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--green);
+  cursor: pointer;
+}
+.switch:hover {
+  text-decoration: underline;
+}
+
 /* Выбор файла разбора: сам input прячем, кликабельна подпись. */
 .file {
   display: inline-flex;
