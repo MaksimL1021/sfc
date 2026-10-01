@@ -89,11 +89,20 @@ export function VariantForm({
   onCancel: () => void;
 }) {
   const years = [...new Set(known.map((k) => k.year))];
+  const sectionsOf = (y: string) => [
+    ...new Set(known.filter((k) => k.year === y).map((k) => k.section)),
+  ];
+
   const [name, setName] = useState(variant?.name ?? '');
   const [id, setId] = useState(variant?.id ?? '');
   const [idTouched, setIdTouched] = useState(Boolean(variant));
-  const [year, setYear] = useState(variant?.year ?? years[0] ?? '');
-  const [section, setSection] = useState(variant?.section ?? known[0]?.section ?? '');
+  const firstYear = variant?.year ?? years[0] ?? '';
+  const [year, setYear] = useState(firstYear);
+  const [section, setSection] = useState(variant?.section ?? sectionsOf(firstYear)[0] ?? '');
+  // Год и раздел либо выбирают из готовых, либо вписывают новые. На пустой
+  // витрине выбирать не из чего, поэтому сразу ввод.
+  const [typingYear, setTypingYear] = useState(years.length === 0);
+  const [typingSection, setTypingSection] = useState(sectionsOf(firstYear).length === 0);
   const [sourceUrl, setSourceUrl] = useState(variant?.source_url ?? '');
   // Разбор прикладывают только при создании, у правки этих полей нет.
   const [file, setFile] = useState<File | null>(null);
@@ -102,6 +111,25 @@ export function VariantForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Раздел принадлежит году, поэтому смену года доводим до конца прямо здесь, а
+  // не эффектом: эффект отработал бы ПОСЛЕ отрисовки, и кадр с чужим разделом
+  // успел бы показаться (см. «Грабли» про пустое состояние в рендере).
+  function pickYear(next: string) {
+    const sections = sectionsOf(next);
+    setYear(next);
+    setTypingYear(false);
+    setSection(sections[0] ?? '');
+    setTypingSection(sections.length === 0);
+  }
+
+  function startNewYear() {
+    setYear('');
+    setTypingYear(true);
+    setSection('');
+    setTypingSection(true);
+  }
+
+  const sections = typingYear ? [] : sectionsOf(year);
   const finalId = idTouched ? id.trim() : slugify(name);
   // Метки без файла бэкенд не примет (разбора-то нет), и молча их потерять
   // нельзя: лучше сказать об этом до отправки.
@@ -184,48 +212,110 @@ export function VariantForm({
         </span>
       </label>
 
-      <label className={styles.row}>
-        <span className={styles.label}>Учебный год</span>
+      {/* Ряд не `label`: готовые значения тут кнопками, и клик по подписи ряда не
+          должен попадать «куда-то в первую из них». */}
+      <div className={styles.row}>
+        <label className={styles.label} htmlFor="variant-year">
+          Учебный год
+        </label>
         <span className={styles.control}>
-          <input
-            className={styles.input}
-            value={year}
-            maxLength={16}
-            placeholder="2026/2027"
-            list="variant-years"
-            onChange={(e) => setYear(e.target.value)}
-            disabled={busy}
-            required
-          />
-          <datalist id="variant-years">
-            {years.map((y) => (
-              <option key={y} value={y} />
-            ))}
-          </datalist>
+          {typingYear ? (
+            <>
+              <input
+                id="variant-year"
+                className={styles.input}
+                value={year}
+                maxLength={16}
+                placeholder="2027/2028"
+                onChange={(e) => setYear(e.target.value)}
+                disabled={busy}
+                required
+              />
+              {years.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.switch}
+                  onClick={() => pickYear(years[0])}
+                  disabled={busy}
+                >
+                  ← выбрать из готовых
+                </button>
+              )}
+            </>
+          ) : (
+            <Chips
+              options={years}
+              value={year}
+              onPick={pickYear}
+              onNew={startNewYear}
+              newLabel="+ новый год"
+              disabled={busy}
+            />
+          )}
+          <span className={styles.hint}>
+            {typingYear
+              ? 'нового года ещё нет — он появится в витрине сверху вместе с этим вариантом'
+              : 'выбери готовый год или заведи новый — разделы в нём заводятся строкой ниже'}
+          </span>
         </span>
-      </label>
+      </div>
 
-      <label className={styles.row}>
-        <span className={styles.label}>Раздел</span>
+      <div className={styles.row}>
+        <label className={styles.label} htmlFor="variant-section">
+          Раздел
+        </label>
         <span className={styles.control}>
-          <input
-            className={styles.input}
-            value={section}
-            maxLength={200}
-            placeholder="Официальные варианты"
-            list="variant-sections"
-            onChange={(e) => setSection(e.target.value)}
-            disabled={busy}
-            required
-          />
-          <datalist id="variant-sections">
-            {[...new Set(known.filter((k) => k.year === year).map((k) => k.section))].map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-          <span className={styles.hint}>нового раздела ещё нет — он появится сам</span>
+          {typingSection || sections.length === 0 ? (
+            <>
+              <input
+                id="variant-section"
+                className={styles.input}
+                value={section}
+                maxLength={200}
+                placeholder="Официальные варианты"
+                onChange={(e) => setSection(e.target.value)}
+                disabled={busy}
+                required
+              />
+              {sections.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.switch}
+                  onClick={() => {
+                    setSection(sections[0]);
+                    setTypingSection(false);
+                  }}
+                  disabled={busy}
+                >
+                  ← выбрать из готовых
+                </button>
+              )}
+            </>
+          ) : (
+            <Chips
+              options={sections}
+              value={section}
+              onPick={(next) => {
+                setSection(next);
+                setTypingSection(false);
+              }}
+              onNew={() => {
+                setSection('');
+                setTypingSection(true);
+              }}
+              newLabel="+ новый раздел"
+              disabled={busy}
+            />
+          )}
+          <span className={styles.hint}>
+            {typingYear
+              ? 'первый раздел нового года: категория («Официальные варианты») либо автор'
+              : typingSection || sections.length === 0
+                ? 'нового раздела ещё нет — он появится в этом году сам'
+                : 'раздел внутри выбранного года: категория либо автор'}
+          </span>
         </span>
-      </label>
+      </div>
 
       <label className={styles.row}>
         <span className={styles.label}>Ссылка на источник</span>
@@ -306,5 +396,55 @@ export function VariantForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Выбор «одно из готовых или новое»: год витрины и раздел внутри года устроены
+ * одинаково, поэтому и элемент один.
+ *
+ * Готовые значения показываем таблетками, а «+ новое» переключает строку в
+ * обычный ввод. Раньше тут стоял `datalist` у текстового поля, и то, что год
+ * можно просто вписать, по виду было не угадать: поле читалось как готовый
+ * список, из-за чего новый учебный год казался невозможным в принципе.
+ */
+function Chips({
+  options,
+  value,
+  onPick,
+  onNew,
+  newLabel,
+  disabled,
+}: {
+  options: string[];
+  value: string;
+  onPick: (option: string) => void;
+  onNew: () => void;
+  newLabel: string;
+  disabled: boolean;
+}) {
+  return (
+    <span className={styles.chips}>
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          className={`${styles.chip}${option === value ? ` ${styles.chipOn}` : ''}`}
+          aria-pressed={option === value}
+          onClick={() => onPick(option)}
+          disabled={disabled}
+        >
+          {option}
+        </button>
+      ))}
+      <button
+        type="button"
+        className={`${styles.chip} ${styles.chipNew}`}
+        onClick={onNew}
+        disabled={disabled}
+      >
+        {newLabel}
+      </button>
+    </span>
   );
 }
