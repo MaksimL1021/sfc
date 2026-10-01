@@ -1,5 +1,5 @@
 /* Форма варианта (добавление и правка). Раскладка «ярлык слева / поле справа»,
-   как у формы задачи в NEW и как в профиле. */
+   как в профиле. */
 .form {
   display: flex;
   flex-direction: column;
@@ -55,9 +55,7 @@
   min-width: 0;
 }
 
-.input,
-.select,
-.textarea {
+.input {
   width: 100%;
   font-family: inherit;
   font-size: 15px;
@@ -70,91 +68,14 @@
     border-color 0.16s,
     box-shadow 0.16s;
 }
-.textarea {
-  line-height: 1.55;
-  resize: vertical;
-  min-height: 160px;
-}
-.input:focus,
-.select:focus,
-.textarea:focus {
+.input:focus {
   outline: none;
   border-color: var(--green);
   box-shadow: 0 0 0 3px var(--green-tint);
 }
 
-/* Переключатель «картинкой / текстом» и подсказка про шаблон номера. */
-.kinds {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-}
-.kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 15px;
-  cursor: pointer;
-}
-.kind input {
-  accent-color: var(--green);
-}
 .hint {
   font-size: 13px;
-  color: var(--muted-2);
-}
-
-/* Выбор файла: сам input прячем, кликабельна подпись. */
-.file {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  align-self: flex-start;
-  padding: 10px 16px;
-  border: 1px dashed var(--border-soft);
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--green);
-  cursor: pointer;
-  transition:
-    border-color 0.16s,
-    background 0.16s;
-}
-.file:hover {
-  border-color: var(--green);
-  background: var(--green-tint);
-}
-.file input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-.file:focus-within {
-  outline: 2px solid var(--green);
-  outline-offset: 3px;
-}
-
-/* Превью markdown: ровно тот же рендер, что увидит ученик на карточке. */
-.preview {
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: #fcfcfc;
-  font-size: var(--fs-body);
-  line-height: 1.55;
-  overflow-x: auto;
-}
-.previewLabel {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted-2);
 }
 
@@ -165,10 +86,6 @@
   gap: 12px 16px;
   padding-top: 18px;
   border-top: 1px solid var(--border);
-}
-.note {
-  font-size: 13px;
-  color: var(--muted-2);
 }
 .error {
   margin: 0;

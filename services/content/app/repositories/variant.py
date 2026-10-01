@@ -34,13 +34,9 @@ class VariantRepository:
         await self._session.flush()
         return variant
 
-    async def delete(self, variant_id: str) -> bool:
-        """Удалить вариант; False, если такого нет."""
-        variant = await self._session.get(ContentVariant, variant_id)
-        if variant is None:
-            return False
+    async def delete(self, variant: ContentVariant) -> None:
+        """Убрать вариант из витрины (коммит делает unit of work)."""
         await self._session.delete(variant)
-        return True
 
     async def next_position(self, year: str, section: str) -> int:
         """Место в конце своего раздела: максимум внутри раздела + 1.

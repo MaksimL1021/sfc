@@ -5,7 +5,7 @@
  * ответе нет (проверка ввода будет серверной).
  */
 
-import { API_BASE, ApiError, apiFetch, apiUpload } from './api';
+import { apiFetch, apiUpload, apiUploadProgress } from './api';
 
 export type Face = 'kr' | 'dz' | 'new' | 'repeat';
 
@@ -106,9 +106,6 @@ export function getNumberVideos(
 /**
  * Завести или переписать разбор работы (редактор). Файл необязателен: без него
  * меняются только таймкоды, и сотни мегабайт заново не едут.
- *
- * Загрузка идёт XHR, а не fetch, ради `onProgress`: у fetch событий отдачи нет,
- * а разбор заливается минутами, и полоса прогресса тут не украшение.
  */
 export function saveWorkVideo(
   draft: { number: string; gran_slug: string; timecodes: Timecode[]; file?: File | null },
@@ -120,33 +117,7 @@ export function saveWorkVideo(
   form.append('gran_slug', draft.gran_slug);
   form.append('timecodes', JSON.stringify(draft.timecodes));
   if (draft.file) form.append('file', draft.file);
-
-  return new Promise<WorkVideo>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', `${API_BASE}/content/videos`);
-    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    xhr.upload.onprogress = (e) => {
-      if (onProgress && e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
-    };
-    xhr.onload = () => {
-      let detail = xhr.statusText;
-      try {
-        const data: unknown = JSON.parse(xhr.responseText);
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(data as WorkVideo);
-          return;
-        }
-        if (data && typeof data === 'object' && 'detail' in data) {
-          detail = String((data as { detail: unknown }).detail);
-        }
-      } catch {
-        /* не JSON — оставляем statusText */
-      }
-      reject(new ApiError(xhr.status, detail));
-    };
-    xhr.onerror = () => reject(new ApiError(0, 'Сеть оборвалась во время загрузки.'));
-    xhr.send(form);
-  });
+  return apiUploadProgress<WorkVideo>('/content/videos', form, token, { onProgress });
 }
 
 /** Убрать разбор работы (админ). */
@@ -158,19 +129,12 @@ export function deleteWorkVideo(number: string, block: string, token: string): P
 }
 
 /**
- * Как устроен номер — считается бэкендом по его собственным задачам. Админка
- * строит по нему форму, и он же валидирует запись: у номеров разная структура
- * (у №1 к каждому условию иллюстрация, у №27 скриншоты и по два файла входных
- * данных, у №5 ни того ни другого).
+ * Бывают ли в номере приложенные файлы — считается бэкендом по его собственным
+ * задачам. По шаблону админка показывает кнопки файлов, и он же валидирует
+ * замену: у №27 к каждой задаче по два файла входных данных, а у №5 их нет вовсе.
  */
 export interface NumberTemplate {
   number: string;
-  tasks: number;
-  /** Как оформлено большинство задач номера: форма ставит это по умолчанию. */
-  condition: 'text' | 'image';
-  allows_text: boolean;
-  allows_image: boolean;
-  allows_figure: boolean;
   allows_file: boolean;
   allows_file_b: boolean;
   /** Расширения приложенных файлов, которые в номере уже встречаются. */
@@ -200,39 +164,6 @@ export function updateTaskAnswer(
     body: { task_id: taskId, answer },
     token,
   });
-}
-
-/** Черновик новой задачи грани NEW. Условие приходит либо картинкой, либо
- *  текстом: что именно, подсказывает сам номер (см. `numberTemplate`). */
-export interface NewTaskDraft {
-  /** Блок грани: существующий слаг или новый, который заведём этой задачей. */
-  granSlug: string;
-  answer?: string;
-  bodyText?: string;
-  image?: File | null;
-  figure?: File | null;
-}
-
-/** Добавить задачу в грань NEW номера. Подномер бэкенд выбирает сам. */
-export function createNewTask(
-  number: string,
-  draft: NewTaskDraft,
-  token: string,
-): Promise<ContentTask> {
-  const form = new FormData();
-  form.append('gran_slug', draft.granSlug);
-  form.append('answer', draft.answer ?? '');
-  form.append('body_text', draft.bodyText ?? '');
-  if (draft.image) form.append('image', draft.image);
-  if (draft.figure) form.append('figure', draft.figure);
-  return apiUpload<ContentTask>(
-    `/content/numbers/${encodeURIComponent(number)}/tasks`,
-    form,
-    token,
-    {
-      method: 'POST',
-    },
-  );
 }
 
 /** Какой из приложенных файлов задачи меняем: основной или второй вариант. */

@@ -12,7 +12,6 @@
 
 from datetime import date
 from enum import StrEnum
-from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -90,21 +89,17 @@ class NumberSkeleton(BaseModel):
 
 
 class NumberTemplateSchema(BaseModel):
-    """Как устроен номер — по его собственным задачам. Админка строит по нему форму,
-    а сервис этим же шаблоном валидирует запись: у номеров разная структура, и
-    приложить файл к номеру, где файлов не бывает, значит сломать единообразие.
+    """Бывают ли в номере приложенные файлы — по его собственным задачам.
+
+    У номеров разная структура: к №27 идёт по два файла входных данных, а у №5 их
+    не бывает вовсе. Админка по этому шаблону решает, показывать ли кнопки файлов,
+    и сервис им же валидирует замену: приложить файл к номеру, где файлов нет,
+    значит сломать единообразие.
 
     Пустой номер (задач ещё нет) не ограничивает ничего: структуры пока нет.
     """
 
     number: str
-    tasks: int
-    # Условие: как оформлено большинство задач номера. Форма ставит это по умолчанию.
-    condition: Literal["text", "image"]
-    # Что вообще допустимо в этом номере.
-    allows_text: bool
-    allows_image: bool
-    allows_figure: bool
     allows_file: bool
     allows_file_b: bool
     # Какие расширения приложенных файлов в номере уже встречаются — подсказка форме.
@@ -139,44 +134,42 @@ class VideoSchema(BaseModel):
 
 
 class VariantIn(BaseModel):
-    """Черновик варианта из админки. Пустые таймкоды означают «разбора нет»:
-    страница варианта покажет пунктирную рамку вместо плеера."""
+    """Черновик варианта из админки: только витрина. Сам разбор (файл и таймкоды)
+    заводится отдельно, на странице варианта, — там же, где его видно."""
 
     id: str = Field(min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9-]*$")
     year: str = Field(min_length=1, max_length=16)
     section: str = Field(min_length=1, max_length=200)
     name: str = Field(min_length=1, max_length=200)
     source_url: str = Field(min_length=1, max_length=500)
-    timecodes: list[Timecode] = Field(default_factory=list, max_length=100)
 
 
 class VariantUpdate(BaseModel):
-    """Правка варианта. `id` не меняется: по нему стоят отметки «решено»."""
+    """Правка варианта. `id` не меняется: по нему стоят отметки «решено».
+    Разбор эта правка не трогает — он живёт своими эндпоинтами."""
 
     year: str = Field(min_length=1, max_length=16)
     section: str = Field(min_length=1, max_length=200)
     name: str = Field(min_length=1, max_length=200)
     source_url: str = Field(min_length=1, max_length=500)
-    timecodes: list[Timecode] = Field(default_factory=list, max_length=100)
 
 
-class VariantSchema(ORMModel):
-    """Вариант витрины. `timecodes` пустой — разбора нет."""
+class VariantSchema(BaseModel):
+    """Вариант витрины вместе с нашим разбором.
+
+    `video_url` — коротко живущая подписанная ссылка на файл разбора (тот же приём,
+    что у картинок задач и разборов работ). None — разбора нет, страница варианта
+    покажет пунктирную рамку вместо плеера.
+    """
 
     id: str
     year: str
     section: str
     name: str
     source_url: str
+    video_url: str | None = None
     timecodes: list[Timecode] = Field(default_factory=list)
     position: int
-
-    @field_validator("timecodes", mode="before")
-    @classmethod
-    def _no_razbor_is_empty(cls, value: object) -> object:
-        """«Разбора нет» лежит в базе как NULL, а клиенту удобнее пустой список:
-        иначе каждый потребитель проверял бы и null, и пустоту."""
-        return value or []
 
 
 class TaskAnswerUpdate(BaseModel):

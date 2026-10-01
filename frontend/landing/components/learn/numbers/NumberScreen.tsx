@@ -6,21 +6,22 @@ import { type Face } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
 import {
+  deleteWorkVideo,
   getNumberTemplate,
   getNumberVideos,
+  saveWorkVideo,
   type NumberTemplate,
   type WorkVideo,
 } from '@/lib/content-api';
-import { getAccessToken } from '@/lib/auth-api';
+import { getAccessToken, requireAccessToken } from '@/lib/auth-api';
 import { isEditor, useAuth } from '@/lib/auth';
 import { useWorksDone } from '@/lib/works-done';
 import { useFavorites } from '@/lib/favorites';
 
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
-import { NewTaskForm } from './NewTaskForm';
 import { WorkPlayer, toSeconds } from './WorkPlayer';
 import { WorkMedia } from './WorkMedia';
-import { WorkVideoAdmin } from './WorkVideoAdmin';
+import { VideoAdmin } from '../VideoAdmin';
 import { TaskAdminPanel } from './TaskAdminPanel';
 import { flyToFavorites } from './flyToFavorites';
 import styles from './NumberScreen.module.css';
@@ -133,8 +134,6 @@ export function NumberScreen({
   const [open, setOpen] = useState<{ face: Face; blockId: string } | null>(
     initialFace && initialBlock ? { face: initialFace, blockId: initialBlock } : null,
   );
-  // Админка: форма добавления задачи в грань NEW вместо таблицы граней.
-  const [adding, setAdding] = useState(false);
   // Разборы работ номера: одно видео на блок грани. Грузим вместе с номером, чтобы
   // страница работы открывалась уже с плеером, а не дорисовывала его.
   const [videos, setVideos] = useState<WorkVideo[]>([]);
@@ -149,8 +148,8 @@ export function NumberScreen({
   }, [courseId, cardId]);
   useEffect(reloadVideos, [reloadVideos]);
 
-  // Шаблон номера (чем в нём бывают задачи) тянем один раз на весь экран: по нему
-  // строится форма добавления и решается, показывать ли кнопки файлов у задачи.
+  // Шаблон номера (бывают ли в нём приложенные файлы) тянем один раз на весь
+  // экран: по нему решается, показывать ли кнопки файлов у задачи.
   const [template, setTemplate] = useState<NumberTemplate | null>(null);
   useEffect(() => {
     const token = getAccessToken();
@@ -186,21 +185,6 @@ export function NumberScreen({
 
   const blocksByFace = new Map<Face, NumberBlock[]>();
   for (const group of faces ?? []) blocksByFace.set(group.face, group.blocks);
-
-  if (adding && template) {
-    return (
-      <NewTaskForm
-        number={cardId}
-        template={template}
-        blocks={blocksByFace.get('new') ?? []}
-        onCreated={() => {
-          setAdding(false);
-          reload();
-        }}
-        onCancel={() => setAdding(false)}
-      />
-    );
-  }
 
   // Разбор блока.
   if (open) {
@@ -295,17 +279,6 @@ export function NumberScreen({
                           </div>
                         );
                       })
-                    )}
-                    {/* Добавить задачу можно только в NEW: остальные грани приезжают
-                        из выгрузки с Диска и правятся там. */}
-                    {editor && f === 'new' && template && (
-                      <button
-                        type="button"
-                        className={styles.addCard}
-                        onClick={() => setAdding(true)}
-                      >
-                        + Задача
-                      </button>
                     )}
                   </div>
                 </div>
@@ -406,12 +379,25 @@ function BlockDetail({
         />
       )}
 
-      <WorkVideoAdmin
-        number={cardId}
-        block={block.id}
-        video={video}
-        taskCount={count}
-        onSaved={onVideoChanged}
+      <VideoAdmin
+        resetKey={`${cardId}:${block.id}`}
+        hasVideo={video !== null}
+        timecodes={video?.timecodes ?? []}
+        // Таймкоды работы обычно размечают по задачам, так что знать, сколько их,
+        // полезно прямо при наборе.
+        hint={`в работе задач: ${count}`}
+        onSave={async (draft, onProgress) => {
+          await saveWorkVideo(
+            { number: cardId, gran_slug: block.id, ...draft },
+            requireAccessToken(),
+            onProgress,
+          );
+          onVideoChanged();
+        }}
+        onDelete={async () => {
+          await deleteWorkVideo(cardId, block.id, requireAccessToken());
+          onVideoChanged();
+        }}
       />
 
       {count > 0 && <Stepper count={count} index={index} onSelect={select} />}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '@/lib/api';
-import { getAccessToken } from '@/lib/auth-api';
+import { requireAccessToken } from '@/lib/auth-api';
 import { isAdmin, isEditor, useAuth } from '@/lib/auth';
 import {
   detachTaskFile,
@@ -73,12 +73,6 @@ export function TaskAdminPanel({
 
   if (!editor || !task) return null;
 
-  const token = () => {
-    const t = getAccessToken();
-    if (t === null) throw new ApiError(401, 'Сессия истекла. Войдите заново.');
-    return t;
-  };
-
   const report = (err: unknown, fallback: string) =>
     setError(err instanceof ApiError ? err.message : fallback);
 
@@ -88,7 +82,7 @@ export function TaskAdminPanel({
     setError(null);
     setNotice(null);
     try {
-      await updateTaskAnswer(task.id, answer.trim(), token());
+      await updateTaskAnswer(task.id, answer.trim(), requireAccessToken());
       setNotice('Ответ сохранён');
       onSaved();
     } catch (err) {
@@ -104,7 +98,7 @@ export function TaskAdminPanel({
     setError(null);
     setNotice(null);
     try {
-      await updateTaskBody(task.id, body, token());
+      await updateTaskBody(task.id, body, requireAccessToken());
       setNotice(body.trim() ? 'Условие сохранено' : 'Условие снова берётся с картинки');
       onSaved();
     } catch (err) {
@@ -120,7 +114,7 @@ export function TaskAdminPanel({
     setError(null);
     setNotice(null);
     try {
-      await detachTaskFile(task.id, slot, token());
+      await detachTaskFile(task.id, slot, requireAccessToken());
       setNotice(slot === 'b' ? 'Файл «Б» снят' : 'Файл снят');
       onSaved();
     } catch (err) {
@@ -138,7 +132,7 @@ export function TaskAdminPanel({
     setError(null);
     setNotice(null);
     try {
-      await replaceTaskFile(task.id, slot, file, token());
+      await replaceTaskFile(task.id, slot, file, requireAccessToken());
       setNotice(slot === 'b' ? 'Файл «Б» заменён' : 'Файл заменён');
       onSaved();
     } catch (err) {

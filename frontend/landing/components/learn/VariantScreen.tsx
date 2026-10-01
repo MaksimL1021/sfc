@@ -8,9 +8,10 @@ import { sourceLabel, useVariants } from '@/lib/variants';
 import type { VariantRow } from '@/lib/variants-api';
 
 import { KompegeBar } from './KompegeBar';
-import { VariantCover } from './VariantCover';
 import numberStyles from './numbers/NumberScreen.module.css';
 import { WorkMedia } from './numbers/WorkMedia';
+import { WorkPlayer, toSeconds } from './numbers/WorkPlayer';
+import { VideoAdmin } from './VideoAdmin';
 import styles from './VariantScreen.module.css';
 
 /** Подпись отметки: утверждение, которое ученик подтверждает галочкой. */
@@ -18,13 +19,13 @@ const DONE_LABEL = 'Вариант пройден';
 
 /**
  * Страница варианта — устроена ровно как разбор классной работы: возврат, плеер
- * с обложкой, панель таймкодов и отметка. Блок «плеер + таймкоды + отметка» тот
- * же самый компонент (`WorkMedia`) и те же классы `NumberScreen.module.css`:
- * макет всех разборов курса должен совпадать буквально, правка одна на всех.
+ * с таймкодами и отметка. Блок «плеер + таймкоды + отметка» тот же самый
+ * компонент (`WorkMedia`) и те же классы `NumberScreen.module.css`: макет всех
+ * разборов курса должен совпадать буквально, правка одна на всех.
  *
- * Разбор снят не для всех вариантов: там, где его нет, на месте плеера стоит
- * пунктирная рамка (тот же приём, что у пустой грани «NEW» в таблице номера), а
- * панель таймкодов остаётся пустой. Раскладка при этом не меняется.
+ * Разбор снят не для всех вариантов: там, где файла нет, на месте плеера стоит
+ * пунктирная рамка (тот же приём, что у работы без разбора), а панель таймкодов
+ * остаётся пустой. Раскладка при этом не меняется.
  *
  * Сам вариант ученик решает на источнике, поэтому здесь нет ни таймера, ни
  * ввода ответов, ни автопроверки.
@@ -43,7 +44,7 @@ const DONE_LABEL = 'Вариант пройден';
  */
 export function VariantScreen({ courseId, variantId }: { courseId: string; variantId: string }) {
   const { solved, toggle } = useSolvedVariants(courseId);
-  const { items, ready } = useVariants();
+  const { items, ready, saveVideo, removeVideo } = useVariants();
 
   const v = items.find((x) => x.id === variantId);
   if (!v) {
@@ -68,11 +69,26 @@ export function VariantScreen({ courseId, variantId }: { courseId: string; varia
             для скринридеров. */}
         <h1 className="sr-only">{v.name}</h1>
 
-        {v.timecodes.length > 0 ? (
-          <Razbor variant={v} isDone={solved.has(v.id)} onToggleDone={() => toggle(v.id)} />
+        {v.video_url ? (
+          <Razbor
+            variant={v}
+            videoUrl={v.video_url}
+            isDone={solved.has(v.id)}
+            onToggleDone={() => toggle(v.id)}
+          />
         ) : (
           <NoRazbor isDone={solved.has(v.id)} onToggleDone={() => toggle(v.id)} />
         )}
+
+        {/* Разбор варианта заводится здесь же, где он виден: файл и таймкоды.
+            Полоса та же, что под разбором работы номера. */}
+        <VideoAdmin
+          resetKey={v.id}
+          hasVideo={v.video_url !== null}
+          timecodes={v.timecodes}
+          onSave={(draft, onProgress) => saveVideo(v.id, draft, onProgress)}
+          onDelete={() => removeVideo(v.id)}
+        />
 
         {/* Сам вариант решается на источнике: одна длинная плашка под видео. */}
         <KompegeBar href={v.source_url} text={sourceLabel(v.source_url)} />
@@ -84,19 +100,25 @@ export function VariantScreen({ courseId, variantId }: { courseId: string; varia
 /** Вариант с нашим разбором: плеер, таймкоды и отметка. */
 function Razbor({
   variant,
+  videoUrl,
   isDone,
   onToggleDone,
 }: {
   variant: VariantRow;
+  /** Подписанная ссылка на файл разбора — отдельным пропом, потому что сюда
+   *  попадают только варианты, у которых она есть. */
+  videoUrl: string;
   isDone: boolean;
   onToggleDone: () => void;
 }) {
-  // Позиция плеера: клик по таймкоду перематывает видео (настоящий плеер получит `at`).
+  // Позиция плеера: клик по таймкоду перематывает видео (как в разборе работы).
   const [at, setAt] = useState(0);
   return (
     <WorkMedia
-      cover={<VariantCover name={variant.name} lead="Разбор варианта" />}
-      videoLabel={`Видео разбора: ${variant.name}, позиция ${variant.timecodes[at].time}`}
+      cover={<WorkPlayer src={videoUrl} seekTo={toSeconds(variant.timecodes[at]?.time ?? '0')} />}
+      videoLabel={`Видео разбора: ${variant.name}, позиция ${
+        variant.timecodes[at]?.time ?? '00:00'
+      }`}
       timecodes={variant.timecodes.map((t) => ({ tc: t.time, label: t.label }))}
       at={at}
       onSeek={setAt}
@@ -110,8 +132,8 @@ function Razbor({
 /**
  * Вариант без нашего разбора: страница та же до пикселя (плеер слева, панель
  * «Таймкоды» справа, отметка под ней), но плеер обведён пунктиром и говорит, что
- * разбора нет, а панель таймкодов стоит пустой. Пунктир тот же, что у пустой
- * грани «NEW» в таблице номера: пустое место в курсе выглядит одинаково.
+ * разбора нет, а панель таймкодов стоит пустой. Пунктир тот же, что у работы без
+ * разбора: пустое место в курсе выглядит одинаково.
  */
 function NoRazbor({ isDone, onToggleDone }: { isDone: boolean; onToggleDone: () => void }) {
   return (

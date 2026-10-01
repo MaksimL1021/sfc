@@ -21,7 +21,7 @@ from app.api.deps import (
     VideoServiceDep,
 )
 from app.core.exceptions import ValidationError
-from app.services.content import FileSlot, NewTaskDraft, UploadedFile
+from app.services.content import FileSlot, UploadedFile
 from sfc_schemas.content import (
     AnnouncementIn,
     AnnouncementSchema,
@@ -81,40 +81,27 @@ async def _read_upload(file: UploadFile | None) -> UploadedFile | None:
     )
 
 
+def _parse_timecodes(raw: str) -> list[Timecode]:
+    """Таймкоды едут в форме строкой JSON: multipart других структур не знает."""
+    try:
+        return [Timecode(**item) for item in json.loads(raw)]
+    except (ValueError, TypeError) as exc:
+        raise ValidationError("таймкоды пришли в непонятном виде") from exc
+
+
 # Правка задач из админки. Права те же, что и у объявлений: пишет редактор (админ
 # или помощник). id задачи — это ключ объекта в бакете (со слэшами и кириллицей),
-# поэтому он едет в теле или в форме, а не в пути.
+# поэтому он едет в теле или в форме, а не в пути. Заводятся задачи по-прежнему
+# выгрузкой (`app.import_*`), из админки их только правят.
 
 
 @router.get("/numbers/{number}/template", response_model=NumberTemplateSchema)
 async def read_number_template(
     number: str, editor: EditorDep, service: ContentServiceDep
 ) -> NumberTemplateSchema:
-    """Как устроен номер: по этому шаблону админка строит форму, а сервис
-    валидирует запись."""
+    """Бывают ли в номере приложенные файлы: по этому шаблону админка показывает
+    кнопки файлов, а сервис валидирует замену."""
     return await service.number_template(number)
-
-
-@router.post("/numbers/{number}/tasks", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
-async def create_new_task(
-    number: str,
-    editor: EditorDep,
-    service: ContentServiceDep,
-    gran_slug: Annotated[str, Form()],
-    answer: Annotated[str, Form()] = "",
-    body_text: Annotated[str, Form()] = "",
-    image: Annotated[UploadFile | None, File()] = None,
-    figure: Annotated[UploadFile | None, File()] = None,
-) -> TaskOut:
-    """Добавить задачу в грань NEW номера: условие картинкой или текстом."""
-    draft = NewTaskDraft(
-        gran_slug=gran_slug,
-        answer=answer,
-        body_text=body_text,
-        image=await _read_upload(image),
-        figure=await _read_upload(figure),
-    )
-    return await service.create_new_task(number, draft)
 
 
 @router.get("/tasks/without-answer", response_model=list[TaskOut])
@@ -176,8 +163,7 @@ async def list_number_videos(
     service: VideoServiceDep,
 ) -> list[VideoSchema]:
     """Разборы всех работ номера: по одному на блок грани."""
-    videos = await service.list_for_number(number)
-    return [VideoSchema.model_validate(v) for v in videos]
+    return await service.list_for_number(number)
 
 
 @router.put("/videos", response_model=VideoSchema)
@@ -195,16 +181,11 @@ async def upsert_video(
     память их поднимать нельзя. При правке файл можно не присылать — тогда
     меняются только таймкоды.
     """
-    try:
-        marks = [Timecode(**item) for item in json.loads(timecodes)]
-    except (ValueError, TypeError) as exc:
-        raise ValidationError("таймкоды пришли в непонятном виде") from exc
-
     upload = file if file is not None and file.filename else None
     return await service.upsert(
         number=number,
         gran_slug=gran_slug,
-        timecodes=marks,
+        timecodes=_parse_timecodes(timecodes),
         filename=upload.filename if upload else None,
         stream=upload.file if upload else None,
         content_type=(upload.content_type if upload else None) or "video/mp4",
@@ -279,27 +260,61 @@ async def list_variants(
     user_id: CurrentUserIdDep, _access: CourseAccessDep, service: VariantServiceDep
 ) -> list[VariantSchema]:
     """Вся витрина вариантов: свежий год сверху."""
-    variants = await service.list_all()
-    return [VariantSchema.model_validate(v) for v in variants]
+    return await service.list_all()
 
 
 @router.post("/variants", response_model=VariantSchema, status_code=status.HTTP_201_CREATED)
 async def create_variant(
     draft: VariantIn, editor: EditorDep, service: VariantServiceDep
 ) -> VariantSchema:
-    """Добавить вариант в витрину (редактор)."""
-    return VariantSchema.model_validate(await service.create(draft))
+    """Добавить вариант в витрину (редактор). Разбор заводится отдельно, на
+    самой странице варианта."""
+    return await service.create(draft)
 
 
 @router.patch("/variants/{variant_id}", response_model=VariantSchema)
 async def update_variant(
     variant_id: str, draft: VariantUpdate, editor: EditorDep, service: VariantServiceDep
 ) -> VariantSchema:
-    """Переписать вариант (редактор). id сохраняется: по нему стоят отметки «решено»."""
-    return VariantSchema.model_validate(await service.update(variant_id, draft))
+    """Переписать вариант (редактор). id сохраняется: по нему стоят отметки
+    «решено». Разбор эта правка не трогает."""
+    return await service.update(variant_id, draft)
 
 
 @router.delete("/variants/{variant_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_variant(variant_id: str, admin: AdminDep, service: VariantServiceDep) -> None:
-    """Убрать вариант из витрины. Только админ: у учеников на нём стоят отметки."""
+    """Убрать вариант из витрины вместе с файлом разбора. Только админ: у учеников
+    на нём стоят отметки."""
     await service.delete(variant_id)
+
+
+@router.put("/variants/{variant_id}/video", response_model=VariantSchema)
+async def upsert_variant_video(
+    variant_id: str,
+    editor: EditorDep,
+    service: VariantServiceDep,
+    timecodes: Annotated[str, Form()] = "[]",
+    file: Annotated[UploadFile | None, File()] = None,
+) -> VariantSchema:
+    """Завести или переписать разбор варианта (редактор).
+
+    Устроено как разбор работы номера: файл едет multipart и уходит в хранилище
+    потоком, а при правке его можно не присылать — тогда меняются только таймкоды.
+    """
+    upload = file if file is not None and file.filename else None
+    return await service.set_video(
+        variant_id,
+        _parse_timecodes(timecodes),
+        filename=upload.filename if upload else None,
+        stream=upload.file if upload else None,
+        content_type=(upload.content_type if upload else None) or "video/mp4",
+    )
+
+
+@router.delete("/variants/{variant_id}/video", response_model=VariantSchema)
+async def delete_variant_video(
+    variant_id: str, admin: AdminDep, service: VariantServiceDep
+) -> VariantSchema:
+    """Убрать разбор варианта: сам вариант остаётся в витрине, у учеников на нём
+    стоят отметки «решено». Только админ, как и остальные удаления."""
+    return await service.delete_video(variant_id)
