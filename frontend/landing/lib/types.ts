@@ -12,6 +12,13 @@ export interface User {
   created_at: string;
 }
 
+/** Страница списка пользователей для админки: строки и сколько их всего по этому
+ *  поиску (чтобы показать «ещё N», а не гадать по длине страницы). */
+export interface UserPage {
+  items: User[];
+  total: number;
+}
+
 export interface TokenPair {
   access_token: string;
   refresh_token: string;

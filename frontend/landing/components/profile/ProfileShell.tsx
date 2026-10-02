@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 
-import { useAuth } from '@/lib/auth';
+import { isAdmin, useAuth } from '@/lib/auth';
 
 import styles from './profile.module.css';
 
@@ -42,6 +42,25 @@ function IconCard() {
       <rect x="3" y="6" width="18" height="12" rx="2.5" />
       <line x1="3" y1="10.2" x2="21" y2="10.2" />
       <line x1="6.5" y1="14.5" x2="11" y2="14.5" />
+    </svg>
+  );
+}
+function IconUsers() {
+  return (
+    <svg
+      className={styles.navIcon}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="9.5" cy="8.5" r="3" />
+      <path d="M3.5 19c0-3 2.7-5 6-5s6 2 6 5" />
+      <path d="M16 6.2a3 3 0 0 1 0 5.6" />
+      <path d="M17.5 14.6c1.9.6 3 2.2 3 4.4" />
     </svg>
   );
 }
@@ -89,6 +108,19 @@ export function ProfileShell({
       hint: 'Платежи и чеки',
       Icon: IconClock,
     },
+    // Админский пункт: у остальных его нет, а эндпоинты за ним отвечают 403.
+    // Отдельного раздела под админку не заводим — это аккаунтная настройка, и
+    // оболочка профиля уже даёт и гейт на вход, и раскладку.
+    ...(isAdmin(user)
+      ? [
+          {
+            href: `${basePath}/users`,
+            label: 'Пользователи',
+            hint: 'Роли и права',
+            Icon: IconUsers,
+          },
+        ]
+      : []),
   ];
 
   // Только для авторизованных: как только сессия подтянулась и юзера нет — на вход.

@@ -44,6 +44,21 @@ class UserSchema(ORMModel):
     created_at: datetime
 
 
+class UserRoleUpdate(BaseModel):
+    """Смена роли пользователя из админки. Роль одна (не набор), поэтому «снять
+    роль» — это вернуть `student`: базовый уровень, с которым все и регистрируются."""
+
+    role: UserRole
+
+
+class UserPage(BaseModel):
+    """Страница списка пользователей для админки: сами строки и сколько их всего
+    по этому запросу (чтобы показать «ещё N» и не гадать по длине страницы)."""
+
+    items: list[UserSchema]
+    total: int
+
+
 class UserUpdate(BaseModel):
     """Profile edit payload (user service). Only the display name is editable here.
 
