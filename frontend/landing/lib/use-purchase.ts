@@ -1,10 +1,16 @@
 'use client';
 
 /**
- * Buy / renew action shared by the course page and the profile. Mock flow: one
- * call to the payment service, which records the purchase and grants access; on
- * success we refresh the auth context's access grants so the UI flips to owned.
- * Not signed in → send the user to /login.
+ * Покупка и продление курса — общее действие страницы курса и профиля.
+ *
+ * Платёж идёт через Т-Банк: сервис заводит его и отдаёт ссылку на форму банка,
+ * мы уводим туда ученика и ждём его обратно на `/payment/<id>`. Доступ выдаётся
+ * не здесь, а по уведомлению банка: вернуться на сайт можно и не заплатив.
+ *
+ * Стенд без настроенного терминала отвечает без ссылки (`payment_url` = null) —
+ * там платёж уже оплачен, и мы просто обновляем доступы на месте, как раньше.
+ *
+ * Не вошёл — отправляем на /login.
  */
 
 import { useCallback, useState } from 'react';
@@ -37,14 +43,20 @@ export function usePurchase(): {
       setError(null);
       setBusy(`${courseId}:${kind}`);
       try {
-        await createPayment(token, courseId, kind);
+        const started = await createPayment(token, courseId, kind);
+        if (started.payment_url) {
+          // Уходим на форму банка. `busy` намеренно не снимаем: кнопка остаётся
+          // занятой до тех пор, пока браузер действительно не ушёл со страницы.
+          window.location.href = started.payment_url;
+          return true;
+        }
         await refreshAccess();
+        setBusy(null);
         return true;
       } catch (err) {
         setError(err instanceof ApiError ? err.message : 'Не удалось оформить оплату');
-        return false;
-      } finally {
         setBusy(null);
+        return false;
       }
     },
     [isAuthed, refreshAccess, router],

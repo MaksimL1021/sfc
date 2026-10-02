@@ -26,4 +26,10 @@ class Payment(Base):
         Enum(PaymentStatus, name="payment_status", values_callable=lambda e: [m.value for m in e]),
         default=PaymentStatus.PAID,
     )
+    # Идентификатор платежа у провайдера (PaymentId Т-Банка). NULL — платёж ещё
+    # не завели у него (или это dev-заглушка).
+    provider_payment_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Когда деньги реально списались. Отличается от created_at: между «нажал
+    # купить» и «оплатил» проходит сколько угодно времени, а то и не проходит.
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

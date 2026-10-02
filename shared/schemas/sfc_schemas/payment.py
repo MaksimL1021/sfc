@@ -1,9 +1,10 @@
 """Payment schemas shared between the payment service and its callers.
 
-Payments are the ledger of purchases. On launch the flow is a dev *mock*: a
-created payment is immediately ``paid`` and grants access. The ``status`` enum
-already carries ``pending``/``failed`` so a real provider can slot in later
-without changing the contract.
+Payments are the ledger of purchases. Оплата идёт через интернет-эквайринг
+Т-Банка: платёж заводится в статусе ``pending``, ученик платит на форме банка, и
+доступ выдаётся по уведомлению банка на вебхук. Без настроенного терминала сервис
+работает заглушкой (платёж сразу ``paid``) — чтобы локальный стек и тесты не
+требовали боевых ключей.
 """
 
 from datetime import datetime
@@ -23,7 +24,7 @@ class PaymentKind(StrEnum):
 
 
 class PaymentStatus(StrEnum):
-    """Lifecycle of a payment (mock flow only ever produces ``paid``)."""
+    """Lifecycle of a payment: заведён → оплачен либо отклонён."""
 
     PENDING = "pending"
     PAID = "paid"
@@ -45,4 +46,18 @@ class PaymentSchema(ORMModel):
     amount: int
     kind: PaymentKind
     status: PaymentStatus
+    # Когда ученик нажал «купить». Момент реального списания — в `paid_at`:
+    # между ними проходит сколько угодно времени, а то и не проходит вовсе.
     created_at: datetime
+    paid_at: datetime | None = None
+
+
+class PaymentStart(ORMModel):
+    """Ответ на «купить»: сам платёж и куда вести ученика платить.
+
+    ``payment_url`` равен None, когда платить никуда не надо: так отвечает
+    dev-заглушка, и доступ уже выдан.
+    """
+
+    payment: PaymentSchema
+    payment_url: str | None = None
