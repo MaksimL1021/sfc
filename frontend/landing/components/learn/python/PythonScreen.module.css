@@ -471,6 +471,13 @@
   color: var(--muted-3);
 }
 
+/* Фрейм-схема (шаблон вроде `имя_переменной = значение`): не код, его не копируют. */
+.plainBlock,
+.plainBlock * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 /* Ссылка в тексте параграфа. */
 .link {
   color: var(--green);
