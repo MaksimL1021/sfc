@@ -15,6 +15,10 @@
  *   ---
  *   Тело параграфа обычным markdown, ## заголовки, списки, код 4 пробелами.
  *
+ * Инструкция «под свою ОС» (пока только 1.3): строки `@os windows` и `@os mac`
+ * делят тело на общую часть (до первой метки, показывается над кнопками выбора ОС)
+ * и два варианта. Сборка кладёт их в `osVariants`, страница показывает выбранный.
+ *
  * Запуск:  node scripts/build-python-content.mjs && npx prettier --write lib/python-content.ts
  */
 
@@ -100,10 +104,16 @@ function parseFile(raw) {
     frontmatter = raw.slice(0, sepMatch.index);
     body = raw.slice(sepMatch.index + sepMatch[0].length);
   }
-  body = body.replace(/\s+$/, '') + '\n'; // единый хвост: один \n
-  body = indentedToFenced(body);
-
-  const entry = { body };
+  // Секции «под ОС»: `@os windows` / `@os mac` на отдельной строке.
+  const parts = body.split(/^@os (windows|mac)\s*$/m);
+  const tidy = (md) => indentedToFenced(md.replace(/^\s+/, '').replace(/\s+$/, '') + '\n');
+  const entry = { body: tidy(parts[0]) };
+  if (parts.length > 1) {
+    const variants = {};
+    for (let k = 1; k < parts.length; k += 2) variants[parts[k]] = tidy(parts[k + 1]);
+    if (!variants.windows || !variants.mac) throw new Error('@os: нужны обе секции, windows и mac');
+    entry.osVariants = { windows: variants.windows, mac: variants.mac };
+  }
 
   const dekMatch = frontmatter.match(/^dek:\s*(.+)$/m);
   if (dekMatch) entry.dek = dekMatch[1].trim();
@@ -170,6 +180,9 @@ export type PyArticle = {
   keyQuestions?: string[];
   /** Markdown тела статьи. */
   body: string;
+  /** Инструкция под ОС: если есть, под body выводятся кнопки выбора ОС, а под
+   *  ними markdown выбранного варианта (секции \`@os windows\` / \`@os mac\`). */
+  osVariants?: { windows: string; mac: string };
 };
 
 export const PYTHON_CONTENT: Record<string, PyArticle> = `;
