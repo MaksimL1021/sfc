@@ -581,12 +581,33 @@
 .table td {
   padding: 9px 16px;
   border: 1px solid var(--border);
-  text-align: left;
+  text-align: center;
+  vertical-align: middle;
   font-variant-numeric: tabular-nums;
 }
 .table th {
   font-weight: 700;
   background: var(--highlight);
+}
+/* Средняя колонка («Что делает») не растягивает таблицу длинным описанием —
+   ограничиваем её ширину, текст переносится; крайняя колонка «Пример» остаётся
+   по своему содержимому. */
+.table td:nth-child(2),
+.table th:nth-child(2) {
+  max-width: 300px;
+}
+/* «Пример» и «Результат» — короткие, держим в одну строку. */
+.table td:nth-child(3),
+.table th:nth-child(3),
+.table td:nth-child(4),
+.table th:nth-child(4) {
+  white-space: nowrap;
+}
+/* «Результат» делаем одинаково широким в обеих таблицах (операции и сравнения),
+   чтобы узкие True/False не сужали колонку. */
+.table td:nth-child(4),
+.table th:nth-child(4) {
+  min-width: 150px;
 }
 
 /* Врезка «Важно» / «Ключевые вопросы параграфа» — акцентная полоса слева,
