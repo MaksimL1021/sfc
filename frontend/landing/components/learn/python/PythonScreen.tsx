@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -35,16 +35,21 @@ type SubRef = { block: PyBlock; sub: PySubblock };
  * сервис progress через usePythonProgress/useCourseProgress (namespace `python`),
  * не localStorage. Текст параграфов — из `lib/python-content.ts` (переливка
  * авторской рукописи «Питон 2.pdf», markdown, рендерится через PyMarkdown ниже);
- * глава 3 и хвост главы 9 в рукописи отсутствуют, поэтому для части id из
+ * хвоста главы 9 в рукописи нет, поэтому для части id из
  * python-course.ts контента нет — на этот случай есть запасной текст.
  */
 export function PythonScreen({ courseId }: { courseId: string }) {
   const { ready, done, toggle } = usePythonProgress(courseId);
 
-  // Раскрытые блоки. По умолчанию раскрыт первый (как в референсе).
-  const [open, setOpen] = useState<Set<string>>(() => new Set([PYTHON_COURSE[0].id]));
-  // Активная (открытая справа) тема.
-  const [active, setActive] = useState<string>(PYTHON_COURSE[0].subblocks[0].id);
+  // Активная (открытая справа) тема. После перезагрузки открываем ту, на которой
+  // ученик остановился (localStorage, ленивым инициализатором: без мигания 1.1).
+  const [active, setActive] = useState<string>(
+    () => readSavedActive(courseId) ?? PYTHON_COURSE[0].subblocks[0].id,
+  );
+  // Раскрытые блоки: первый (как в референсе) и тот, где лежит активная тема.
+  const [open, setOpen] = useState<Set<string>>(
+    () => new Set([PYTHON_COURSE[0].id, blockOf(active)]),
+  );
   // Развёрнут ли сайдбар «Содержание» (можно свернуть, как у Яндекса).
   const [navOpen, setNavOpen] = useState(true);
 
@@ -62,6 +67,14 @@ export function PythonScreen({ courseId }: { courseId: string }) {
     setOpen((prev) => (prev.has(blockId) ? prev : new Set(prev).add(blockId)));
   };
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(activeStorageKey(courseId), active);
+    } catch {
+      /* хранилище недоступно: после перезагрузки откроется 1.1 */
+    }
+  }, [courseId, active]);
+
   // Плоский порядок тем — для активной темы и переходов «предыдущая/следующая».
   const flat = useMemo<SubRef[]>(
     () => PYTHON_COURSE.flatMap((block) => block.subblocks.map((sub) => ({ block, sub }))),
@@ -73,8 +86,8 @@ export function PythonScreen({ courseId }: { courseId: string }) {
   const next = activeIdx >= 0 && activeIdx < flat.length - 1 ? flat[activeIdx + 1] : null;
 
   const activeDone = activeInfo ? done.has(activeInfo.sub.id) : false;
-  // Текст параграфа. Может отсутствовать: глава 3 и хвост главы 9 не перелиты
-  // из рукописи, потому что их там нет (см. комментарий в python-course.ts).
+  // Текст параграфа. Может отсутствовать: хвост главы 9 не перелит
+  // из рукописи, потому что его там нет (см. комментарий в python-course.ts).
   const article = activeInfo ? PYTHON_CONTENT[activeInfo.sub.id] : undefined;
   const go = (t: SubRef) => openSub(t.block.id, t.sub.id);
 
@@ -319,6 +332,26 @@ function PyMarkdown({ children }: { children: string }) {
       {children}
     </ReactMarkdown>
   );
+}
+
+/** Ключ «последняя открытая тема» Python-раздела, свой у каждого курса. */
+function activeStorageKey(courseId: string): string {
+  return `sfc:python-active:${courseId}`;
+}
+
+/** Сохранённая тема, если она ещё есть в программе (курс могли переписать). */
+function readSavedActive(courseId: string): string | null {
+  try {
+    const saved = window.localStorage.getItem(activeStorageKey(courseId));
+    return saved && blockOf(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+/** id блока, в котором лежит тема; пустая строка, если такой темы нет. */
+function blockOf(subId: string): string {
+  return PYTHON_COURSE.find((b) => b.subblocks.some((s) => s.id === subId))?.id ?? '';
 }
 
 type OsId = 'windows' | 'mac';
