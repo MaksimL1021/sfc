@@ -148,6 +148,7 @@ export function PythonScreen({ courseId }: { courseId: string }) {
                     </div>
                   ) : null}
                   <PyMarkdown>{article.body}</PyMarkdown>
+                  {article.osVariants ? <OsInstructions variants={article.osVariants} /> : null}
                 </>
               ) : (
                 <p className={styles.p}>
@@ -254,6 +255,25 @@ function PyMarkdown({ children }: { children: string }) {
       rehypePlugins={[rehypeKatex]}
       components={{
         p: ({ children }) => <p className={styles.p}>{children}</p>,
+        // Скриншоты: `![описание](путь)`. Пока вместо пути стоит `screenshot`, рисуем
+        // рамку-заглушку с описанием для автора; с настоящим путём выводим картинку.
+        // span, а не div: react-markdown кладёт картинку внутрь <p>.
+        img: ({ src, alt }) =>
+          !src || src === 'screenshot' ? (
+            <span className={styles.shotSlot} role="note">
+              <span className={styles.shotTag}>Место под скриншот</span>
+              <span className={styles.shotDesc}>{alt}</span>
+            </span>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={styles.shot} src={src} alt={alt ?? ''} loading="lazy" />
+          ),
+        // Внешние ссылки (python.org и т.п.) открываем в новой вкладке, чтобы не терять параграф.
+        a: ({ href, children }) => (
+          <a className={styles.link} href={href} target="_blank" rel="noopener noreferrer">
+            {children}
+          </a>
+        ),
         h2: ({ children }) => <h2 className={styles.h2}>{children}</h2>,
         h3: ({ children }) => <h3 className={styles.h3}>{children}</h3>,
         h4: ({ children }) => <h4 className={styles.h4}>{children}</h4>,
@@ -293,6 +313,81 @@ function PyMarkdown({ children }: { children: string }) {
     >
       {children}
     </ReactMarkdown>
+  );
+}
+
+type OsId = 'windows' | 'mac';
+
+const OS_OPTIONS: { id: OsId; label: string }[] = [
+  { id: 'windows', label: 'Windows' },
+  { id: 'mac', label: 'macOS' },
+];
+
+/** Выбор ОС запоминаем в браузере: вернувшись к параграфу, ученик сразу видит свою
+ * инструкцию. Это удобство одного устройства, не прогресс, поэтому localStorage. */
+const OS_STORAGE_KEY = 'sfc:python-os';
+
+/**
+ * Инструкция «под свою ОС» (параграф 1.3): две кнопки с логотипами, под ними
+ * markdown выбранного варианта. По умолчанию открыта Windows (её у учеников
+ * большинство), сохранённый выбор её перекрывает.
+ */
+function OsInstructions({ variants }: { variants: Record<OsId, string> }) {
+  // Ленивый инициализатор, а не эффект: иначе первый кадр всегда Windows и у
+  // выбравших macOS инструкция мигает (экраны /learn клиентские, SSR-расхождения нет).
+  const [os, setOs] = useState<OsId>(() => {
+    try {
+      const saved = window.localStorage.getItem(OS_STORAGE_KEY);
+      if (saved === 'windows' || saved === 'mac') return saved;
+    } catch {
+      /* хранилище недоступно: остаётся Windows */
+    }
+    return 'windows';
+  });
+
+  const choose = (id: OsId) => {
+    setOs(id);
+    try {
+      window.localStorage.setItem(OS_STORAGE_KEY, id);
+    } catch {
+      /* не запомнили, не страшно */
+    }
+  };
+
+  return (
+    <>
+      <div className={styles.osPicker} role="radiogroup" aria-label="Операционная система">
+        {OS_OPTIONS.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={os === o.id}
+            className={`${styles.osBtn}${os === o.id ? ` ${styles.osBtnOn}` : ''}`}
+            onClick={() => choose(o.id)}
+          >
+            <OsLogo os={o.id} />
+            <span>{o.label}</span>
+          </button>
+        ))}
+      </div>
+      <PyMarkdown>{variants[os]}</PyMarkdown>
+    </>
+  );
+}
+
+function OsLogo({ os }: { os: OsId }) {
+  if (os === 'windows') {
+    return (
+      <svg className={styles.osLogo} viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 5.1 10.4 4v7.2H3zM11.4 3.9 21 2.5v8.7h-9.6zM3 12.2h7.4v7.2L3 18.3zM11.4 12.2H21v8.8l-9.6-1.4z" />
+      </svg>
+    );
+  }
+  return (
+    <svg className={styles.osLogo} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
+    </svg>
   );
 }
 
