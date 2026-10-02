@@ -43,3 +43,10 @@ class InvalidEmailChangeCodeError(HTTPException):
             status.HTTP_400_BAD_REQUEST,
             "Confirmation code is invalid or has expired",
         )
+
+
+class ForbiddenError(HTTPException):
+    """Raised when the caller is authenticated but lacks the rights."""
+
+    def __init__(self, detail: str = "Недостаточно прав") -> None:
+        super().__init__(status.HTTP_403_FORBIDDEN, detail)
