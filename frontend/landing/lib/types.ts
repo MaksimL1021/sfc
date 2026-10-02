@@ -51,5 +51,15 @@ export interface Payment {
   amount: number;
   kind: PaymentKind;
   status: 'pending' | 'paid' | 'failed';
+  /** Когда нажали «купить». Момент списания — в `paid_at`. */
   created_at: string;
+  /** Когда деньги реально списались; null — платёж ещё не оплачен или отклонён. */
+  paid_at: string | null;
+}
+
+/** Ответ на «купить»: сам платёж и куда вести платить. `payment_url` равен null,
+ *  когда платить никуда не надо (dev-заглушка без терминала: доступ уже выдан). */
+export interface PaymentStart {
+  payment: Payment;
+  payment_url: string | null;
 }

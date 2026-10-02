@@ -33,3 +33,17 @@ class PaymentGatewayError(HTTPException):
 
     def __init__(self) -> None:
         super().__init__(status.HTTP_502_BAD_GATEWAY, "Payment could not be completed")
+
+
+class PaymentNotFoundError(HTTPException):
+    """Raised when the payment does not exist, or belongs to someone else."""
+
+    def __init__(self) -> None:
+        super().__init__(status.HTTP_404_NOT_FOUND, "Payment not found")
+
+
+class PaymentRefusedError(HTTPException):
+    """Отказ провайдера: запрос дошёл, но платёж не завели (или подпись не сошлась)."""
+
+    def __init__(self, detail: str = "Банк отклонил платёж") -> None:
+        super().__init__(status.HTTP_400_BAD_REQUEST, detail)

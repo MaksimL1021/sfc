@@ -226,6 +226,8 @@ services:
       # Sibling services the purchase flow orchestrates (compose network names).
       COURSE_URL: http://course:8000
       ACCESS_URL: http://access:8000
+      # Нужен только ради почты покупателя в чеке по 54-ФЗ (в токене её нет).
+      USER_URL: http://user:8000
     depends_on:
       postgres:
         condition: service_healthy

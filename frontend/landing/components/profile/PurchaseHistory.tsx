@@ -80,7 +80,9 @@ export function PurchaseHistory() {
               <tbody>
                 {payments.map((row) => (
                   <tr key={row.id}>
-                    <td>{isoToRu(row.created_at.slice(0, 10))}</td>
+                    {/* Дата оплаты, а не заведения платежа: между ними может
+                        пройти сколько угодно, а у незавершённых её нет вовсе. */}
+                    <td>{isoToRu((row.paid_at ?? row.created_at).slice(0, 10))}</td>
                     <td>{courseTitle(row.course_id)}</td>
                     <td className={styles.amount}>{formatPrice(row.amount)}</td>
                     <td>{methodLabel(row.kind)}</td>

@@ -15,6 +15,8 @@ from app.repositories.payment import PaymentRepository
 from app.services.access_client import AccessClient, HttpAccessClient
 from app.services.course_client import CourseClient, HttpCourseClient
 from app.services.payment import PaymentService
+from app.services.tbank import MockProvider, PaymentProvider, TBankProvider
+from app.services.user_client import HttpUserClient, UserClient
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -33,15 +35,41 @@ def get_access_client(settings: SettingsDep) -> AccessClient:
     return HttpAccessClient(settings)
 
 
+def get_user_client(settings: SettingsDep) -> UserClient:
+    """User-service client (overridable in tests)."""
+    return HttpUserClient(settings)
+
+
+def get_provider(settings: SettingsDep) -> PaymentProvider:
+    """Платёжный провайдер. Терминал не настроен — работает dev-заглушка, иначе
+    локальный стек требовал бы боевых ключей Т-Банка."""
+    if not settings.provider_configured:
+        return MockProvider()
+    return TBankProvider(
+        api_url=settings.tbank_api_url,
+        terminal_key=settings.tbank_terminal_key,
+        password=settings.tbank_password,
+        site_url=settings.site_url,
+        taxation=settings.tbank_taxation,
+        vat=settings.tbank_vat,
+    )
+
+
 CourseClientDep = Annotated[CourseClient, Depends(get_course_client)]
 AccessClientDep = Annotated[AccessClient, Depends(get_access_client)]
+UserClientDep = Annotated[UserClient, Depends(get_user_client)]
+ProviderDep = Annotated[PaymentProvider, Depends(get_provider)]
 
 
 def get_payment_service(
-    session: SessionDep, courses: CourseClientDep, access: AccessClientDep
+    session: SessionDep,
+    courses: CourseClientDep,
+    access: AccessClientDep,
+    provider: ProviderDep,
+    settings: SettingsDep,
 ) -> PaymentService:
     """Assemble the payment service for the current request."""
-    return PaymentService(PaymentRepository(session), courses, access)
+    return PaymentService(PaymentRepository(session), courses, access, provider, settings)
 
 
 PaymentServiceDep = Annotated[PaymentService, Depends(get_payment_service)]
@@ -59,3 +87,20 @@ def get_current_user_id(credentials: BearerDep, settings: SettingsDep) -> UUID:
 
 
 CurrentUserIdDep = Annotated[UUID, Depends(get_current_user_id)]
+
+
+async def get_buyer_email(
+    credentials: BearerDep, settings: SettingsDep, users: UserClientDep
+) -> str | None:
+    """Почта покупателя для чека по 54-ФЗ.
+
+    Спрашиваем её, только когда чеки включены: иначе это лишний поход по сети на
+    каждой покупке. В токене почты нет (там id и роль), поэтому берём из профиля,
+    пробрасывая токен самого покупателя.
+    """
+    if not settings.tbank_taxation or credentials is None:
+        return None
+    return await users.get_email(credentials.credentials)
+
+
+BuyerEmailDep = Annotated[str | None, Depends(get_buyer_email)]
