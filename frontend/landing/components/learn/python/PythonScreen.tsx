@@ -198,7 +198,8 @@ export function PythonScreen({ courseId }: { courseId: string }) {
  *  - `code`   — КОД примера: ярлык «Код» + кнопка «Скопировать»;
  *  - `output` — ВЫВОД программы: ярлык «Вывод», тот же фрейм, что у кода, без копии;
  *  - `plain`  — просто фрейм БЕЗ ярлыка (псевдокод / синтаксический шаблон, который
- *    не запускают, — подпись сверху не нужна).
+ *    не запускают, — подпись сверху не нужна); текст в нём не выделяется и не копируется:
+ *    это шаблон для чтения, а не код для вставки.
  * Четвёртая смысловая сущность, ПОЯСНЕНИЕ, — это blockquote (см. ниже).
  */
 function CodeBlock({
@@ -221,7 +222,11 @@ function CodeBlock({
   const isOutput = variant === 'output';
   const isPlain = variant === 'plain';
   return (
-    <div className={`${styles.codeBlock}${isOutput ? ` ${styles.outputBlock}` : ''}`}>
+    <div
+      className={`${styles.codeBlock}${isOutput ? ` ${styles.outputBlock}` : ''}${
+        isPlain ? ` ${styles.plainBlock}` : ''
+      }`}
+    >
       {isPlain ? null : <span className={styles.blockLabel}>{isOutput ? 'Вывод' : 'Код'}</span>}
       <pre className={styles.pre}>
         <code>{code}</code>
