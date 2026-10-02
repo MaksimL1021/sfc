@@ -3,6 +3,9 @@
 import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
 
 import {
   PYTHON_COURSE,
@@ -189,8 +192,21 @@ export function PythonScreen({ courseId }: { courseId: string }) {
   );
 }
 
-/** Блок кода с кнопкой «Скопировать» (появляется на hover карточки). */
-function CodeBlock({ code }: { code: string }) {
+/**
+ * Моноширинная карточка одной из «сущностей» параграфа:
+ *  - `code`   — КОД примера: ярлык «Код» + кнопка «Скопировать»;
+ *  - `output` — ВЫВОД программы: ярлык «Вывод», тот же фрейм, что у кода, без копии;
+ *  - `plain`  — просто фрейм БЕЗ ярлыка (псевдокод / синтаксический шаблон, который
+ *    не запускают, — подпись сверху не нужна).
+ * Четвёртая смысловая сущность, ПОЯСНЕНИЕ, — это blockquote (см. ниже).
+ */
+function CodeBlock({
+  code,
+  variant = 'code',
+}: {
+  code: string;
+  variant?: 'code' | 'output' | 'plain';
+}) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -201,22 +217,29 @@ function CodeBlock({ code }: { code: string }) {
       /* clipboard недоступен — тихо игнорируем */
     }
   };
+  const isOutput = variant === 'output';
+  const isPlain = variant === 'plain';
   return (
-    <div className={styles.codeBlock}>
+    <div className={`${styles.codeBlock}${isOutput ? ` ${styles.outputBlock}` : ''}`}>
+      {isPlain ? null : <span className={styles.blockLabel}>{isOutput ? 'Вывод' : 'Код'}</span>}
       <pre className={styles.pre}>
         <code>{code}</code>
       </pre>
-      <button type="button" className={styles.copyBtn} onClick={copy}>
-        {copied ? 'Скопировано' : 'Скопировать'}
-      </button>
+      {isOutput || isPlain ? null : (
+        <button type="button" className={styles.copyBtn} onClick={copy}>
+          {copied ? 'Скопировано' : 'Скопировать'}
+        </button>
+      )}
     </div>
   );
 }
 
 /**
  * Markdown тела параграфа: тот же стек, что у условий задач в «Номерах»
- * (react-markdown + remark-gfm, см. CondMarkdown в learn/numbers/TaskCondition),
- * с рендером под дизайн-систему читалки. Код-блоки в источнике — тройные бэктики
+ * (react-markdown + remark-gfm + remark-math/rehype-katex для формул, см.
+ * CondMarkdown в learn/numbers/TaskCondition), с рендером под дизайн-систему
+ * читалки. Формулы в черновике — LaTeX в `$…$`/`$$…$$` (глава 7.6, факториал).
+ * Код-блоки в источнике — тройные бэктики
  * с фейковым языком `pytxt` (простановлены сборкой python-content.ts из
  * 4-пробельных блоков черновика): нужны только затем, чтобы у блочного <code>
  * появился className и он однозначно отличался от инлайн-кода, где className
@@ -227,7 +250,8 @@ function CodeBlock({ code }: { code: string }) {
 function PyMarkdown({ children }: { children: string }) {
   return (
     <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
+      remarkPlugins={[remarkGfm, remarkMath]}
+      rehypePlugins={[rehypeKatex]}
       components={{
         p: ({ children }) => <p className={styles.p}>{children}</p>,
         h2: ({ children }) => <h2 className={styles.h2}>{children}</h2>,
@@ -240,10 +264,28 @@ function PyMarkdown({ children }: { children: string }) {
             <table className={styles.table}>{children}</table>
           </div>
         ),
+        // Пояснение к примеру — blockquote (`> …` в черновике), оформлен тем же
+        // ярлыком, что код и вывод, чтобы три сущности читались как одно целое.
+        blockquote: ({ children }) => (
+          <div className={styles.explain}>
+            <span className={styles.blockLabel}>Пояснение</span>
+            <div className={styles.explainBody}>{children}</div>
+          </div>
+        ),
         pre: ({ children }) => <>{children}</>,
+        // Язык фейковый: `pyout` — вывод, `pyplain` — фрейм без ярлыка, иначе код.
         code: ({ className, children }) =>
           className ? (
-            <CodeBlock code={String(children).replace(/\n$/, '')} />
+            <CodeBlock
+              code={String(children).replace(/\n$/, '')}
+              variant={
+                /\bpyout\b/.test(className)
+                  ? 'output'
+                  : /\bpyplain\b/.test(className)
+                    ? 'plain'
+                    : 'code'
+              }
+            />
           ) : (
             <code className={styles.code}>{children}</code>
           ),

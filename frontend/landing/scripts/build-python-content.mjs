@@ -27,25 +27,64 @@ const SRC_DIR = join(ROOT, 'scripts', 'python-content-src');
 const OUT_FILE = join(ROOT, 'lib', 'python-content.ts');
 
 /**
- * Переводит 4-пробельные код-блоки черновика в тройные бэктики с фейковым языком
- * `pytxt`. Нужно затем, чтобы на рендере (PyMarkdown в PythonScreen.tsx) блочный
- * <code> надёжно отличался от инлайн-кода по одному признаку — className (есть язык —
+ * Переводит 4-пробельные код-блоки черновика в тройные бэктики с фейковым языком.
+ * Нужно затем, чтобы на рендере (PyMarkdown в PythonScreen.tsx) блочный <code>
+ * надёжно отличался от инлайн-кода по одному признаку — className (есть язык —
  * блок, нет — инлайн). На эвристику «есть перенос строки» не полагаемся: однострочные
  * код-блоки вроде `variable = 5` её ломают.
+ *
+ * Язык блока задаёт его «сущность» на рендере (одинаково оформленные ярлыки
+ * «Код» / «Вывод», см. CodeBlock в PythonScreen.tsx):
+ *  - по умолчанию 4-пробельный блок — это КОД → `pytxt` (ярлык «Код»);
+ *  - маркер `@вывод` перед блоком → это ВЫВОД программы → `pyout` (ярлык «Вывод»);
+ *  - маркер `@схема` перед блоком → фрейм БЕЗ ярлыка → `pyplain` (для псевдокода /
+ *    синтаксических шаблонов вроде `def имя_функции(аргументы)`, это не настоящий
+ *    запускаемый код, подпись сверху не нужна).
+ * Маркер стоит на своей строке (допускается пустая строка между ним и блоком) и в
+ * тело не попадает. Третья смысловая сущность — ПОЯСНЕНИЕ — это обычный
+ * markdown-blockquote (`> …`), код тут не трогается (см. blockquote в PyMarkdown).
  */
 function indentedToFenced(md) {
   const lines = md.split('\n');
   const out = [];
   let i = 0;
+  let pendingLang = null; // язык, назначенный маркером следующему код-блоку
   while (i < lines.length) {
+    if (lines[i].trim() === '@вывод') {
+      pendingLang = 'pyout';
+      i++; // строку-маркер в вывод не кладём
+      continue;
+    }
+    if (lines[i].trim() === '@схема') {
+      pendingLang = 'pyplain';
+      i++;
+      continue;
+    }
     if (lines[i].startsWith('    ') && lines[i].trim() !== '') {
       const block = [];
-      while (i < lines.length && lines[i].startsWith('    ') && lines[i].trim() !== '') {
-        block.push(lines[i].slice(4));
-        i++;
+      // Собираем код-блок. Пустые строки ВНУТРИ блока (смысловые отступы автора:
+      // определил функцию → пропустил строку → пишет вызов) не разрывают карточку,
+      // если дальше снова идёт отступленный код; завершают блок только пустые
+      // строки, за которыми код не продолжается, или любая неотступленная строка.
+      while (i < lines.length) {
+        if (lines[i].startsWith('    ') && lines[i].trim() !== '') {
+          block.push(lines[i].slice(4));
+          i++;
+        } else if (lines[i].trim() === '') {
+          let j = i;
+          while (j < lines.length && lines[j].trim() === '') j++;
+          if (j < lines.length && lines[j].startsWith('    ') && lines[j].trim() !== '') {
+            for (let k = i; k < j; k++) block.push('');
+            i = j;
+          } else break;
+        } else break;
       }
-      out.push('```pytxt', ...block, '```');
+      out.push('```' + (pendingLang || 'pytxt'), ...block, '```');
+      pendingLang = null;
     } else {
+      // Пустая строка между маркером и блоком сохраняет маркер; любая непустая
+      // строка означает, что код-блок за маркером не последовал — маркер сбрасываем.
+      if (lines[i].trim() !== '') pendingLang = null;
       out.push(lines[i]);
       i++;
     }
