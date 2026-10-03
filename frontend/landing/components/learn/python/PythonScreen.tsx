@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
@@ -18,6 +18,8 @@ import { PYTHON_CONTENT } from '@/lib/python-content';
 import { usePythonProgress } from '@/lib/use-python-progress';
 
 import { PaneIcon } from '../PaneIcon';
+
+import { MethodTabs, type PyMethod } from './MethodTabs';
 
 import styles from './PythonScreen.module.css';
 
@@ -160,7 +162,9 @@ export function PythonScreen({ courseId }: { courseId: string }) {
                       </ol>
                     </div>
                   ) : null}
-                  <PyMarkdown>{article.body}</PyMarkdown>
+                  {/* key: новый параграф начинает с чистого состояния (вкладки методов
+                      снова на первом методе), а перерисовка того же параграфа его не трогает */}
+                  <PyMarkdown key={activeInfo.sub.id}>{article.body}</PyMarkdown>
                   {article.osVariants ? <OsInstructions variants={article.osVariants} /> : null}
                 </>
               ) : (
@@ -253,6 +257,72 @@ function CodeBlock({
   );
 }
 
+/* Компоненты и плагины разметки живут на уровне модуля: объект, созданный внутри
+   PyMarkdown, на каждой перерисовке давал бы новые типы компонентов, и React
+   пересоздавал бы всё дерево параграфа. Так сворачивание «Содержания» сбрасывало
+   выбранную вкладку в MethodTabs на первый метод. */
+const MD_REMARK = [remarkGfm, remarkMath];
+const MD_REHYPE = [rehypeKatex];
+const MD_COMPONENTS: Components = {
+  p: ({ children }) => <p className={styles.p}>{children}</p>,
+  // Скриншоты: `![описание](путь)`. Пока вместо пути стоит `screenshot`, рисуем
+  // рамку-заглушку с описанием для автора; с настоящим путём выводим картинку.
+  // span, а не div: react-markdown кладёт картинку внутрь <p>.
+  img: ({ src, alt }) =>
+    !src || src === 'screenshot' ? (
+      <span className={styles.shotSlot} role="note">
+        <span className={styles.shotTag}>Место под скриншот</span>
+        <span className={styles.shotDesc}>{alt}</span>
+      </span>
+    ) : (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img className={styles.shot} src={src} alt={alt ?? ''} loading="lazy" />
+    ),
+  // Внешние ссылки (python.org и т.п.) открываем в новой вкладке, чтобы не терять параграф.
+  a: ({ href, children }) => (
+    <a className={styles.link} href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  ),
+  h2: ({ children }) => <h2 className={styles.h2}>{children}</h2>,
+  h3: ({ children }) => <h3 className={styles.h3}>{children}</h3>,
+  h4: ({ children }) => <h4 className={styles.h4}>{children}</h4>,
+  ul: ({ children }) => <ul className={styles.list}>{children}</ul>,
+  ol: ({ children }) => <ol className={styles.listOrdered}>{children}</ol>,
+  table: ({ children }) => (
+    <div className={styles.tableWrap}>
+      <table className={styles.table}>{children}</table>
+    </div>
+  ),
+  // Пояснение к примеру — blockquote (`> …` в черновике), оформлен тем же
+  // ярлыком, что код и вывод, чтобы три сущности читались как одно целое.
+  blockquote: ({ children }) => (
+    <div className={styles.explain}>
+      <span className={styles.blockLabel}>Пояснение</span>
+      <div className={styles.explainBody}>{children}</div>
+    </div>
+  ),
+  pre: ({ children }) => <>{children}</>,
+  // Язык фейковый: `pyout` — вывод, `pyplain` — фрейм без ярлыка, `pymethods` —
+  // справочник методов (JSON из блока `@методы` черновика), иначе код.
+  code: ({ className, children }) =>
+    className && /\bpymethods\b/.test(className) ? (
+      <MethodTabs
+        items={JSON.parse(String(children)) as PyMethod[]}
+        renderText={(md) => <PyMarkdown>{md}</PyMarkdown>}
+      />
+    ) : className ? (
+      <CodeBlock
+        code={String(children).replace(/\n$/, '')}
+        variant={
+          /\bpyout\b/.test(className) ? 'output' : /\bpyplain\b/.test(className) ? 'plain' : 'code'
+        }
+      />
+    ) : (
+      <code className={styles.code}>{children}</code>
+    ),
+};
+
 /**
  * Markdown тела параграфа: тот же стек, что у условий задач в «Номерах»
  * (react-markdown + remark-gfm + remark-math/rehype-katex для формул, см.
@@ -268,67 +338,7 @@ function CodeBlock({
  */
 function PyMarkdown({ children }: { children: string }) {
   return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm, remarkMath]}
-      rehypePlugins={[rehypeKatex]}
-      components={{
-        p: ({ children }) => <p className={styles.p}>{children}</p>,
-        // Скриншоты: `![описание](путь)`. Пока вместо пути стоит `screenshot`, рисуем
-        // рамку-заглушку с описанием для автора; с настоящим путём выводим картинку.
-        // span, а не div: react-markdown кладёт картинку внутрь <p>.
-        img: ({ src, alt }) =>
-          !src || src === 'screenshot' ? (
-            <span className={styles.shotSlot} role="note">
-              <span className={styles.shotTag}>Место под скриншот</span>
-              <span className={styles.shotDesc}>{alt}</span>
-            </span>
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className={styles.shot} src={src} alt={alt ?? ''} loading="lazy" />
-          ),
-        // Внешние ссылки (python.org и т.п.) открываем в новой вкладке, чтобы не терять параграф.
-        a: ({ href, children }) => (
-          <a className={styles.link} href={href} target="_blank" rel="noopener noreferrer">
-            {children}
-          </a>
-        ),
-        h2: ({ children }) => <h2 className={styles.h2}>{children}</h2>,
-        h3: ({ children }) => <h3 className={styles.h3}>{children}</h3>,
-        h4: ({ children }) => <h4 className={styles.h4}>{children}</h4>,
-        ul: ({ children }) => <ul className={styles.list}>{children}</ul>,
-        ol: ({ children }) => <ol className={styles.listOrdered}>{children}</ol>,
-        table: ({ children }) => (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>{children}</table>
-          </div>
-        ),
-        // Пояснение к примеру — blockquote (`> …` в черновике), оформлен тем же
-        // ярлыком, что код и вывод, чтобы три сущности читались как одно целое.
-        blockquote: ({ children }) => (
-          <div className={styles.explain}>
-            <span className={styles.blockLabel}>Пояснение</span>
-            <div className={styles.explainBody}>{children}</div>
-          </div>
-        ),
-        pre: ({ children }) => <>{children}</>,
-        // Язык фейковый: `pyout` — вывод, `pyplain` — фрейм без ярлыка, иначе код.
-        code: ({ className, children }) =>
-          className ? (
-            <CodeBlock
-              code={String(children).replace(/\n$/, '')}
-              variant={
-                /\bpyout\b/.test(className)
-                  ? 'output'
-                  : /\bpyplain\b/.test(className)
-                    ? 'plain'
-                    : 'code'
-              }
-            />
-          ) : (
-            <code className={styles.code}>{children}</code>
-          ),
-      }}
-    >
+    <ReactMarkdown remarkPlugins={MD_REMARK} rehypePlugins={MD_REHYPE} components={MD_COMPONENTS}>
       {children}
     </ReactMarkdown>
   );
