@@ -96,6 +96,71 @@ function indentedToFenced(md) {
   return out.join('\n');
 }
 
+/**
+ * Справочник методов (вкладки на странице, см. MethodTabs.tsx): область черновика
+ * между строками `@методы` и `@конец`. Внутри каждый метод начинается с `### имя`,
+ * дальше обычный текст, затем код 4 пробелами и после маркера `@вывод` вывод:
+ *
+ *   @методы
+ *   ### str.upper()
+ *   Возвращает копию строки в верхнем регистре.
+ *
+ *       print("hi".upper())
+ *
+ *   @вывод
+ *
+ *       HI
+ *   @конец
+ *
+ * Область заменяется код-блоком с фейковым языком `pymethods`, в теле которого
+ * JSON `[{ name, text, code, out }]` одной строкой. Отступленных строк в нём нет,
+ * поэтому indentedToFenced его не трогает.
+ */
+function extractMethods(md) {
+  return md.replace(/^@методы[ \t]*\n([\s\S]*?)^@конец[ \t]*$/gm, (_, region) => {
+    const items = region
+      .split(/^### /m)
+      .slice(1)
+      .map((chunk) => {
+        const lines = chunk.split('\n');
+        const name = lines.shift().trim();
+        const text = [];
+        const code = [];
+        const out = [];
+        let target = text;
+        let inBlock = false;
+        for (const line of lines) {
+          if (line.trim() === '@вывод') {
+            target = out;
+            inBlock = false;
+            continue;
+          }
+          const indented = line.startsWith('    ') && line.trim() !== '';
+          if (indented) {
+            if (target === text) target = code;
+            inBlock = true;
+            target.push(line.slice(4));
+          } else if (line.trim() === '') {
+            if (inBlock) target.push('');
+            else if (target === text) text.push('');
+          } else if (target === text) {
+            text.push(line);
+          } else {
+            throw new Error(`@методы «${name}»: текст после кода, перенеси его выше кода`);
+          }
+        }
+        const tidy = (arr) => arr.join('\n').trim();
+        const item = { name, text: tidy(text), code: tidy(code), out: tidy(out) };
+        if (!item.text || !item.code || !item.out) {
+          throw new Error(`@методы «${name}»: нужны текст, код и вывод`);
+        }
+        return item;
+      });
+    if (!items.length) throw new Error('@методы: внутри нет ни одного «### имя»');
+    return '```pymethods\n' + JSON.stringify(items) + '\n```\n';
+  });
+}
+
 function parseFile(raw) {
   const sepMatch = raw.match(/\n---\n/);
   let frontmatter = '';
@@ -106,7 +171,8 @@ function parseFile(raw) {
   }
   // Секции «под ОС»: `@os windows` / `@os mac` на отдельной строке.
   const parts = body.split(/^@os (windows|mac)\s*$/m);
-  const tidy = (md) => indentedToFenced(md.replace(/^\s+/, '').replace(/\s+$/, '') + '\n');
+  const tidy = (md) =>
+    indentedToFenced(extractMethods(md.replace(/^\s+/, '').replace(/\s+$/, '') + '\n'));
   const entry = { body: tidy(parts[0]) };
   if (parts.length > 1) {
     const variants = {};
