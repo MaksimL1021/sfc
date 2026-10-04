@@ -20,6 +20,7 @@ import { usePythonProgress } from '@/lib/use-python-progress';
 import { PaneIcon } from '../PaneIcon';
 
 import { MethodTabs, type PyMethod } from './MethodTabs';
+import { highlightPython } from './pyHighlight';
 
 import styles from './PythonScreen.module.css';
 
@@ -246,7 +247,7 @@ function CodeBlock({
     >
       {isPlain ? null : <span className={styles.blockLabel}>{isOutput ? 'Вывод' : 'Код'}</span>}
       <pre className={styles.pre}>
-        <code>{code}</code>
+        <code>{isOutput ? code : highlightPython(code)}</code>
       </pre>
       {isOutput || isPlain ? null : (
         <button type="button" className={styles.copyBtn} onClick={copy}>

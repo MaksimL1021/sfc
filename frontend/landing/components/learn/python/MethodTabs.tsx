@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import styles from './MethodTabs.module.css';
+import { highlightPython } from './pyHighlight';
 
 export type PyMethod = { name: string; text: string; code: string; out: string };
 
@@ -62,7 +63,7 @@ export function MethodTabs({
             <div className={styles.row}>
               <span className={styles.label}>Код</span>
               <pre className={styles.pre}>
-                <code>{item.code}</code>
+                <code>{highlightPython(item.code)}</code>
               </pre>
             </div>
             <div className={styles.row}>

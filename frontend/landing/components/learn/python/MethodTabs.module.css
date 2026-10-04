@@ -77,7 +77,8 @@
   color: var(--graphite);
 }
 .out {
-  color: var(--green);
+  /* Вывод синий, как stdout в оболочке IDLE (см. pyHighlight). */
+  color: #0000ff;
 }
 
 /* Вкладки: моноширинные имена, без разделителей. */
