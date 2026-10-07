@@ -15,6 +15,7 @@ import {
   type PySubblock,
 } from '@/lib/python-course';
 import { PYTHON_CONTENT } from '@/lib/python-content';
+import { PY_TASK_COUNTS } from '@/lib/python-task-counts';
 import { usePythonProgress } from '@/lib/use-python-progress';
 
 import { PaneIcon } from '../PaneIcon';
@@ -26,6 +27,9 @@ import styles from './PythonScreen.module.css';
 
 /** Ссылка на тему в плоском порядке курса (для активной темы и переходов). */
 type SubRef = { block: PyBlock; sub: PySubblock };
+
+/** Якорь в конце параграфа: сюда ведёт ссылка «задачи» из «Содержания». */
+const TASKS_ANCHOR = 'py-tasks';
 
 /**
  * Страница «Python» внутри курса. Раскладка как в хендбуке Яндекс Образования:
@@ -69,6 +73,19 @@ export function PythonScreen({ courseId }: { courseId: string }) {
     setActive(subId);
     setOpen((prev) => (prev.has(blockId) ? prev : new Set(prev).add(blockId)));
   };
+
+  // Запрос «прокрутить к задачам»: счётчик, а не флаг, чтобы повторный клик по
+  // ссылке той же темы тоже срабатывал. Прокрутка в эффекте: он идёт после
+  // отрисовки, когда в читалке уже новый параграф и его якорь.
+  const [tasksScroll, setTasksScroll] = useState(0);
+  const openTasks = (blockId: string, subId: string) => {
+    openSub(blockId, subId);
+    setTasksScroll((n) => n + 1);
+  };
+  useEffect(() => {
+    if (tasksScroll === 0) return;
+    document.getElementById(TASKS_ANCHOR)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [tasksScroll]);
 
   useEffect(() => {
     try {
@@ -118,6 +135,7 @@ export function PythonScreen({ courseId }: { courseId: string }) {
               activeId={active}
               onToggleOpen={() => toggleOpen(block.id)}
               onOpenSub={(subId) => openSub(block.id, subId)}
+              onOpenTasks={(subId) => openTasks(block.id, subId)}
               onToggleMark={toggle}
             />
           ))}
@@ -174,6 +192,10 @@ export function PythonScreen({ courseId }: { courseId: string }) {
                 </p>
               )}
             </div>
+
+            {/* Конец параграфа: сюда прокручивает ссылка «задачи» из «Содержания»
+                (здесь встанет блок задач, когда решим, как его показывать). */}
+            <div id={TASKS_ANCHOR} className={styles.tasksAnchor} />
 
             {/* Тумблер «прочитан» — как «Параграф не прочитан» у Яндекса, в нашем зелёном. */}
             <button
@@ -473,6 +495,7 @@ function BlockGroup({
   activeId,
   onToggleOpen,
   onOpenSub,
+  onOpenTasks,
   onToggleMark,
 }: {
   block: PyBlock;
@@ -481,6 +504,7 @@ function BlockGroup({
   activeId: string;
   onToggleOpen: () => void;
   onOpenSub: (subId: string) => void;
+  onOpenTasks: (subId: string) => void;
   onToggleMark: (subId: string) => void;
 }) {
   const count = blockDoneCount(block, done);
@@ -524,17 +548,45 @@ function BlockGroup({
         {block.subblocks.map((sub) => {
           const checked = done.has(sub.id);
           const isActive = sub.id === activeId;
+          const taskCount = PY_TASK_COUNTS[sub.id];
+          // Решённых пока всегда 0: задачи на странице ещё не выводятся.
+          const solved = 0;
           return (
             <li key={sub.id} className={styles.subRow}>
-              <button
-                type="button"
-                className={`${styles.subLink}${isActive ? ` ${styles.subLinkActive}` : ''}`}
-                onClick={() => onOpenSub(sub.id)}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                <span className={styles.subNum}>{sub.num}</span>
-                <span className={styles.subTitle}>{sub.title}</span>
-              </button>
+              <div className={styles.subMain}>
+                <button
+                  type="button"
+                  className={`${styles.subLink}${isActive ? ` ${styles.subLinkActive}` : ''}${
+                    taskCount ? ` ${styles.subLinkWithTasks}` : ''
+                  }`}
+                  onClick={() => onOpenSub(sub.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <span className={styles.subNum}>{sub.num}</span>
+                  <span className={styles.subTitle}>{sub.title}</span>
+                </button>
+
+                {/* «задачи n/k» веткой от подглавы: открывает тему и прокручивает
+                    в конец параграфа, к задачам. */}
+                {taskCount ? (
+                  <button
+                    type="button"
+                    className={styles.taskLink}
+                    onClick={() => onOpenTasks(sub.id)}
+                    aria-label={`${sub.num} ${sub.title}: задачи, решено ${solved} из ${taskCount}`}
+                  >
+                    <TaskBranch />
+                    <span>задачи</span>
+                    <span
+                      className={`${styles.taskCount}${
+                        solved === taskCount ? ` ${styles.taskCountDone}` : ''
+                      }`}
+                    >
+                      {solved}/{taskCount}
+                    </span>
+                  </button>
+                ) : null}
+              </div>
 
               <button
                 type="button"
@@ -565,5 +617,25 @@ function BlockGroup({
         })}
       </ul>
     </div>
+  );
+}
+
+/**
+ * Ветка-уголок перед «задачи»: вертикаль тянется вверх к названию подглавы, но
+ * начинается с y = 7, иначе её верх налезал на номер подглавы.
+ * Кнопка выровнена по базовой линии, а нижний край SVG встаёт на неё, поэтому
+ * горизонталь (y = 20.3) поднята от низа на половину высоты строчной буквы
+ * Inter (0.55em × 13.5px / 2 ≈ 3.7px) и идёт ровно по середине «з».
+ */
+function TaskBranch() {
+  return (
+    <svg className={styles.taskBranch} viewBox="0 0 16 24" fill="none" aria-hidden="true">
+      <path
+        d="M2 7v9.8a3.5 3.5 0 0 0 3.5 3.5H15"
+        stroke="currentColor"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
