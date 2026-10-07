@@ -15,12 +15,13 @@ import {
   type PySubblock,
 } from '@/lib/python-course';
 import { PYTHON_CONTENT } from '@/lib/python-content';
-import { PY_TASK_COUNTS } from '@/lib/python-task-counts';
+import { PYTHON_QUIZ } from '@/lib/python-quiz';
 import { usePythonProgress } from '@/lib/use-python-progress';
 
 import { PaneIcon } from '../PaneIcon';
 
 import { MethodTabs, type PyMethod } from './MethodTabs';
+import { PyQuiz, type PyQuizResult } from './PyQuiz';
 import { highlightPython } from './pyHighlight';
 
 import styles from './PythonScreen.module.css';
@@ -95,6 +96,14 @@ export function PythonScreen({ courseId }: { courseId: string }) {
     }
   }, [courseId, active]);
 
+  // Итоги задач блока «Задачи» по id задачи. Живут здесь, а не в PyQuiz: по ним же
+  // считается «задачи n/k» в «Содержании». Пока только на время сессии: задачи —
+  // заглушка до базы, и решённые никуда не сохраняются.
+  const [quizResults, setQuizResults] = useState<Record<string, PyQuizResult>>({});
+  // Решённая задача решённой и остаётся: повторная попытка её не «разрешает».
+  const saveQuizResult = (id: string, result: PyQuizResult) =>
+    setQuizResults((prev) => (prev[id] === 'right' ? prev : { ...prev, [id]: result }));
+
   // Плоский порядок тем — для активной темы и переходов «предыдущая/следующая».
   const flat = useMemo<SubRef[]>(
     () => PYTHON_COURSE.flatMap((block) => block.subblocks.map((sub) => ({ block, sub }))),
@@ -136,6 +145,7 @@ export function PythonScreen({ courseId }: { courseId: string }) {
               onToggleOpen={() => toggleOpen(block.id)}
               onOpenSub={(subId) => openSub(block.id, subId)}
               onOpenTasks={(subId) => openTasks(block.id, subId)}
+              quizResults={quizResults}
               onToggleMark={toggle}
             />
           ))}
@@ -193,9 +203,19 @@ export function PythonScreen({ courseId }: { courseId: string }) {
               )}
             </div>
 
-            {/* Конец параграфа: сюда прокручивает ссылка «задачи» из «Содержания»
-                (здесь встанет блок задач, когда решим, как его показывать). */}
-            <div id={TASKS_ANCHOR} className={styles.tasksAnchor} />
+            {/* Конец параграфа: блок «Задачи», сюда же прокручивает ссылка «задачи»
+                из «Содержания». key: у нового параграфа степпер с первой задачи. */}
+            {PYTHON_QUIZ[activeInfo.sub.id] ? (
+              <section id={TASKS_ANCHOR} className={styles.tasksAnchor} aria-label="Задачи">
+                <PyQuiz
+                  key={activeInfo.sub.id}
+                  tasks={PYTHON_QUIZ[activeInfo.sub.id]}
+                  results={quizResults}
+                  onResult={saveQuizResult}
+                  renderMd={(md) => <PyMarkdown>{md}</PyMarkdown>}
+                />
+              </section>
+            ) : null}
 
             {/* Тумблер «прочитан» — как «Параграф не прочитан» у Яндекса, в нашем зелёном. */}
             <button
@@ -237,6 +257,8 @@ export function PythonScreen({ courseId }: { courseId: string }) {
  * Моноширинная карточка одной из «сущностей» параграфа:
  *  - `code`   — КОД примера: ярлык «Код» + кнопка «Скопировать»;
  *  - `output` — ВЫВОД программы: ярлык «Вывод», тот же фрейм, что у кода, без копии;
+ *  - `input`  — ВХОДНЫЕ ДАННЫЕ задачи из блока «Задачи»: фрейм вывода с ярлыком
+ *    «Входные данные» (то, что пользователь вводит в input());
  *  - `plain`  — просто фрейм БЕЗ ярлыка (псевдокод / синтаксический шаблон, который
  *    не запускают, — подпись сверху не нужна); текст в нём не выделяется и не копируется:
  *    это шаблон для чтения, а не код для вставки.
@@ -247,7 +269,7 @@ function CodeBlock({
   variant = 'code',
 }: {
   code: string;
-  variant?: 'code' | 'output' | 'plain';
+  variant?: 'code' | 'output' | 'plain' | 'input';
 }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -259,7 +281,8 @@ function CodeBlock({
       /* clipboard недоступен — тихо игнорируем */
     }
   };
-  const isOutput = variant === 'output';
+  // Входные данные рисуются как вывод: моноширинный текст без подсветки и копии.
+  const isOutput = variant === 'output' || variant === 'input';
   const isPlain = variant === 'plain';
   return (
     <div
@@ -267,7 +290,11 @@ function CodeBlock({
         isPlain ? ` ${styles.plainBlock}` : ''
       }`}
     >
-      {isPlain ? null : <span className={styles.blockLabel}>{isOutput ? 'Вывод' : 'Код'}</span>}
+      {isPlain ? null : (
+        <span className={styles.blockLabel}>
+          {variant === 'input' ? 'Входные данные' : isOutput ? 'Вывод' : 'Код'}
+        </span>
+      )}
       <pre className={styles.pre}>
         <code>{isOutput ? code : highlightPython(code)}</code>
       </pre>
@@ -326,8 +353,9 @@ const MD_COMPONENTS: Components = {
     </div>
   ),
   pre: ({ children }) => <>{children}</>,
-  // Язык фейковый: `pyout` — вывод, `pyplain` — фрейм без ярлыка, `pymethods` —
-  // справочник методов (JSON из блока `@методы` черновика), иначе код.
+  // Язык фейковый: `pyout` — вывод, `pyin` — входные данные задачи, `pyplain` —
+  // фрейм без ярлыка, `pymethods` — справочник методов (JSON из блока `@методы`
+  // черновика), иначе код.
   code: ({ className, children }) =>
     className && /\bpymethods\b/.test(className) ? (
       <MethodTabs
@@ -338,7 +366,13 @@ const MD_COMPONENTS: Components = {
       <CodeBlock
         code={String(children).replace(/\n$/, '')}
         variant={
-          /\bpyout\b/.test(className) ? 'output' : /\bpyplain\b/.test(className) ? 'plain' : 'code'
+          /\bpyout\b/.test(className)
+            ? 'output'
+            : /\bpyin\b/.test(className)
+              ? 'input'
+              : /\bpyplain\b/.test(className)
+                ? 'plain'
+                : 'code'
         }
       />
     ) : (
@@ -496,6 +530,7 @@ function BlockGroup({
   onToggleOpen,
   onOpenSub,
   onOpenTasks,
+  quizResults,
   onToggleMark,
 }: {
   block: PyBlock;
@@ -505,6 +540,7 @@ function BlockGroup({
   onToggleOpen: () => void;
   onOpenSub: (subId: string) => void;
   onOpenTasks: (subId: string) => void;
+  quizResults: Readonly<Record<string, PyQuizResult>>;
   onToggleMark: (subId: string) => void;
 }) {
   const count = blockDoneCount(block, done);
@@ -548,9 +584,9 @@ function BlockGroup({
         {block.subblocks.map((sub) => {
           const checked = done.has(sub.id);
           const isActive = sub.id === activeId;
-          const taskCount = PY_TASK_COUNTS[sub.id];
-          // Решённых пока всегда 0: задачи на странице ещё не выводятся.
-          const solved = 0;
+          const tasks = PYTHON_QUIZ[sub.id];
+          const taskCount = tasks?.length ?? 0;
+          const solved = tasks?.filter((t) => quizResults[t.id] === 'right').length ?? 0;
           return (
             <li key={sub.id} className={styles.subRow}>
               <div className={styles.subMain}>
@@ -576,7 +612,7 @@ function BlockGroup({
                     aria-label={`${sub.num} ${sub.title}: задачи, решено ${solved} из ${taskCount}`}
                   >
                     <TaskBranch />
-                    <span>задачи</span>
+                    <span className={styles.taskLabel}>задачи</span>
                     <span
                       className={`${styles.taskCount}${
                         solved === taskCount ? ` ${styles.taskCountDone}` : ''
