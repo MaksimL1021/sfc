@@ -247,6 +247,10 @@
 .results {
   margin-top: 24px;
 }
+/* Код поправили после «Неверно»: прошлые результаты бледнеют до перепроверки. */
+.resultsStale {
+  opacity: 0.5;
+}
 .resHead {
   display: flex;
   align-items: baseline;

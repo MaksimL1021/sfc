@@ -16,9 +16,28 @@ const LOAD_TIMEOUT_MS = 60000;
 
 // Код воркера строкой: отдельный файл пришлось бы класть в public/ и следить за
 // путём, а так воркер собирается из Blob там, где нужен.
+//
+// input() подменяется: приглашение печатается и переводит строку, как в консоли, где
+// ученик после ответа жмёт Enter. Без этого «Ваше имя: » и следующий вывод слипались
+// в одну строку. Своё имя файла (<sfc>), чтобы кадр подмены не путал номер строки
+// в shortError: там ищутся только кадры <exec>.
+const INPUT_PATCH = `
+import builtins, sys
+_orig_input = builtins.input
+def input(prompt=''):
+    if prompt != '':
+        sys.stdout.write(str(prompt) + '\\n')
+    return _orig_input()
+builtins.input = input
+`;
+
 const WORKER_SRC = `
 importScripts('${PYODIDE_URL}pyodide.js');
-const ready = loadPyodide({ indexURL: '${PYODIDE_URL}' });
+const ready = loadPyodide({ indexURL: '${PYODIDE_URL}' }).then((py) => {
+  py.globals.set('_sfc_src', ${JSON.stringify(INPUT_PATCH)});
+  py.runPython("exec(compile(_sfc_src, '<sfc>', 'exec'), {})");
+  return py;
+});
 ready.then(() => self.postMessage({ type: 'ready' }), (e) => self.postMessage({ type: 'fail', error: String(e) }));
 self.onmessage = async (e) => {
   const { id, code, input, file } = e.data;
