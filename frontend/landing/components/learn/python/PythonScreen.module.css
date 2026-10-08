@@ -713,7 +713,7 @@
   fill: currentColor;
 }
 
-/* Блок кода: карточка + «Скопировать» (появляется на hover). */
+/* Блок кода: карточка, копирование иконкой в шапке (`.codeBar`). */
 .codeBlock {
   position: relative;
   margin-top: 20px;
@@ -731,31 +731,42 @@
   line-height: 1.6;
   color: var(--graphite);
 }
+/* Шапка кода: ярлык «Код» слева, копирование справа (как на странице номера).
+   Фиксированная высота вместо вертикальных паддингов `.blockLabel`, чтобы кнопка
+   26px не раздувала шапку относительно «Вывода». Два класса: `.blockLabel` объявлен
+   ниже и иначе перебил бы display и padding. */
+.blockLabel.codeBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 34px;
+  padding: 0 7px 0 20px;
+}
+/* Кнопка копирования: только иконка (для скринридера aria-label). Реакции на
+   наведение нет намеренно, единственная обратная связь — галочка после копирования. */
 .copyBtn {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  padding: 6px 12px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--white);
-  color: var(--muted-3);
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
   cursor: pointer;
-  opacity: 0;
-  transition:
-    opacity 0.15s,
-    border-color 0.15s,
-    color 0.15s;
+  color: var(--muted-2);
 }
-.codeBlock:hover .copyBtn,
+.copyBtn svg {
+  width: 16px;
+  height: 16px;
+}
 .copyBtn:focus-visible {
-  opacity: 1;
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+  border-radius: 6px;
 }
-.copyBtn:hover {
-  border-color: var(--green);
+.copyBtnOn {
   color: var(--green);
 }
 
@@ -782,6 +793,10 @@
    как stdout в оболочке IDLE (код красит pyHighlight в цвета IDLE). */
 .outputBlock .pre {
   color: #0000ff;
+}
+/* Входные данные чёрные: их набирает человек, синим в IDLE пишет только программа. */
+.inputBlock .pre {
+  color: var(--graphite);
 }
 
 /* Пояснение — обычный текст (не моноширинный), в карточке с тем же ярлыком. */
@@ -956,8 +971,7 @@
   .subTitle,
   .switchTrack,
   .switchKnob,
-  .navCard,
-  .copyBtn {
+  .navCard {
     transition: none;
   }
 }
@@ -990,7 +1004,7 @@
   text-underline-offset: 3px;
   transition: text-decoration-color 0.14s;
 }
-/* Наведение: цвет тот же, появляется только подчёркивание «задачи», как у тем. */
+/* Наведение: цвет тот же, появляется только подчёркивание «упражнения», как у тем. */
 .taskLink:hover .taskLabel {
   text-decoration-color: currentColor;
 }

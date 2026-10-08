@@ -29,7 +29,7 @@ import styles from './PythonScreen.module.css';
 /** Ссылка на тему в плоском порядке курса (для активной темы и переходов). */
 type SubRef = { block: PyBlock; sub: PySubblock };
 
-/** Якорь в конце параграфа: сюда ведёт ссылка «задачи» из «Содержания». */
+/** Якорь в конце параграфа: сюда ведёт ссылка «упражнения» из «Содержания». */
 const TASKS_ANCHOR = 'py-tasks';
 
 /**
@@ -97,7 +97,7 @@ export function PythonScreen({ courseId }: { courseId: string }) {
   }, [courseId, active]);
 
   // Итоги задач блока «Задачи» по id задачи. Живут здесь, а не в PyQuiz: по ним же
-  // считается «задачи n/k» в «Содержании». Пока только на время сессии: задачи —
+  // считается «упражнения n/k» в «Содержании». Пока только на время сессии: задачи —
   // заглушка до базы, и решённые никуда не сохраняются.
   const [quizResults, setQuizResults] = useState<Record<string, PyQuizResult>>({});
   // Решённая задача решённой и остаётся: повторная попытка её не «разрешает».
@@ -203,10 +203,10 @@ export function PythonScreen({ courseId }: { courseId: string }) {
               )}
             </div>
 
-            {/* Конец параграфа: блок «Задачи», сюда же прокручивает ссылка «задачи»
+            {/* Конец параграфа: блок «Упражнения», сюда же прокручивает ссылка «упражнения»
                 из «Содержания». key: у нового параграфа степпер с первой задачи. */}
             {PYTHON_QUIZ[activeInfo.sub.id] ? (
-              <section id={TASKS_ANCHOR} className={styles.tasksAnchor} aria-label="Задачи">
+              <section id={TASKS_ANCHOR} className={styles.tasksAnchor} aria-label="Упражнения">
                 <PyQuiz
                   key={activeInfo.sub.id}
                   tasks={PYTHON_QUIZ[activeInfo.sub.id]}
@@ -217,7 +217,8 @@ export function PythonScreen({ courseId }: { courseId: string }) {
               </section>
             ) : null}
 
-            {/* Тумблер «прочитан» — как «Параграф не прочитан» у Яндекса, в нашем зелёном. */}
+            {/* Тумблер «прочитан» в нашем зелёном. Подпись постоянная, состояние видно по
+                самому тумблеру (и aria-checked для скринридера). */}
             <button
               type="button"
               className={`${styles.readSwitch}${activeDone ? ` ${styles.readSwitchOn}` : ''}`}
@@ -228,9 +229,7 @@ export function PythonScreen({ courseId }: { courseId: string }) {
               <span className={styles.switchTrack} aria-hidden="true">
                 <span className={styles.switchKnob} />
               </span>
-              <span className={styles.switchLabel}>
-                {activeDone ? 'Параграф прочитан' : 'Параграф не прочитан'}
-              </span>
+              <span className={styles.switchLabel}>Параграф прочитан</span>
             </button>
 
             {/* Переходы предыдущая/следующая тема. */}
@@ -255,7 +254,7 @@ export function PythonScreen({ courseId }: { courseId: string }) {
 
 /**
  * Моноширинная карточка одной из «сущностей» параграфа:
- *  - `code`   — КОД примера: ярлык «Код» + кнопка «Скопировать»;
+ *  - `code`   — КОД примера: шапка «Код» + иконка копирования справа;
  *  - `output` — ВЫВОД программы: ярлык «Вывод», тот же фрейм, что у кода, без копии;
  *  - `input`  — ВХОДНЫЕ ДАННЫЕ задачи из блока «Задачи»: фрейм вывода с ярлыком
  *    «Входные данные» (то, что пользователь вводит в input());
@@ -272,13 +271,21 @@ function CodeBlock({
   variant?: 'code' | 'output' | 'plain' | 'input';
 }) {
   const [copied, setCopied] = useState(false);
+
+  // Возврат иконки к исходной; таймер снимаем, чтобы не дёргать состояние
+  // размонтированного блока (параграф можно сменить сразу после клика).
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(t);
+  }, [copied]);
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      /* clipboard недоступен — тихо игнорируем */
+      setCopied(false);
     }
   };
   // Входные данные рисуются как вывод: моноширинный текст без подсветки и копии.
@@ -287,22 +294,49 @@ function CodeBlock({
   return (
     <div
       className={`${styles.codeBlock}${isOutput ? ` ${styles.outputBlock}` : ''}${
-        isPlain ? ` ${styles.plainBlock}` : ''
-      }`}
+        variant === 'input' ? ` ${styles.inputBlock}` : ''
+      }${isPlain ? ` ${styles.plainBlock}` : ''}`}
     >
-      {isPlain ? null : (
+      {isPlain ? null : isOutput ? (
         <span className={styles.blockLabel}>
-          {variant === 'input' ? 'Входные данные' : isOutput ? 'Вывод' : 'Код'}
+          {variant === 'input' ? 'Входные данные' : 'Вывод'}
         </span>
+      ) : (
+        // Шапка кода как на странице номера (numbers/CodeBlock.tsx): ярлык слева,
+        // копирование иконкой справа. В шапке, а не поверх листинга: поверх кнопка
+        // перекрывала бы первую строку кода.
+        <div className={`${styles.blockLabel} ${styles.codeBar}`}>
+          <span>Код</span>
+          <button
+            type="button"
+            className={`${styles.copyBtn}${copied ? ` ${styles.copyBtnOn}` : ''}`}
+            aria-label={copied ? 'Код скопирован' : 'Скопировать код'}
+            onClick={copy}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.9}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {copied ? (
+                <path d="M5 12.5l5 5L19 6.5" />
+              ) : (
+                <>
+                  <rect x="9" y="9" width="11" height="11" rx="2.5" />
+                  <path d="M15 9V6.5A2.5 2.5 0 0012.5 4h-6A2.5 2.5 0 004 6.5v6A2.5 2.5 0 006.5 15H9" />
+                </>
+              )}
+            </svg>
+          </button>
+        </div>
       )}
       <pre className={styles.pre}>
         <code>{isOutput ? code : highlightPython(code)}</code>
       </pre>
-      {isOutput || isPlain ? null : (
-        <button type="button" className={styles.copyBtn} onClick={copy}>
-          {copied ? 'Скопировано' : 'Скопировать'}
-        </button>
-      )}
     </div>
   );
 }
@@ -602,17 +636,17 @@ function BlockGroup({
                   <span className={styles.subTitle}>{sub.title}</span>
                 </button>
 
-                {/* «задачи n/k» веткой от подглавы: открывает тему и прокручивает
+                {/* «упражнения n/k» веткой от подглавы: открывает тему и прокручивает
                     в конец параграфа, к задачам. */}
                 {taskCount ? (
                   <button
                     type="button"
                     className={styles.taskLink}
                     onClick={() => onOpenTasks(sub.id)}
-                    aria-label={`${sub.num} ${sub.title}: задачи, решено ${solved} из ${taskCount}`}
+                    aria-label={`${sub.num} ${sub.title}: упражнения, решено ${solved} из ${taskCount}`}
                   >
                     <TaskBranch />
-                    <span className={styles.taskLabel}>задачи</span>
+                    <span className={styles.taskLabel}>Упражнения</span>
                     <span
                       className={`${styles.taskCount}${
                         solved === taskCount ? ` ${styles.taskCountDone}` : ''
@@ -657,7 +691,7 @@ function BlockGroup({
 }
 
 /**
- * Ветка-уголок перед «задачи»: вертикаль тянется вверх к названию подглавы, но
+ * Ветка-уголок перед «упражнения»: вертикаль тянется вверх к названию подглавы, но
  * начинается с y = 7, иначе её верх налезал на номер подглавы.
  * Кнопка выровнена по базовой линии, а нижний край SVG встаёт на неё, поэтому
  * горизонталь (y = 20.3) поднята от низа на половину высоты строчной буквы
