@@ -8,6 +8,11 @@
  * переводит в фейковый язык `pyin`, и он рисуется карточкой с ярлыком
  * «Входные данные» (см. CodeBlock в PythonScreen.tsx).
  *
+ * Тип `код`: ученик пишет программу, её прогоняют на тестах (PyCodeTask.tsx). Тесты
+ * идут после условия: строка `**Тест:**` (или `**Тест (пример):**`, такие показываются
+ * в условии таблицей примеров), затем блок ```text со вводом и блок ```text с
+ * ожидаемым выводом. Пустой ввод: пустой блок ```text.
+ *
  * Запуск:  node scripts/build-python-quiz.mjs && npx prettier --write lib/python-quiz.ts
  */
 
@@ -19,7 +24,27 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC_FILE = join(ROOT, 'scripts', 'python-quiz.md');
 const OUT_FILE = join(ROOT, 'lib', 'python-quiz.ts');
 
-const KINDS = { 'один ответ': 'single', 'несколько ответов': 'multi', 'свой ответ': 'input' };
+const KINDS = {
+  'один ответ': 'single',
+  'несколько ответов': 'multi',
+  'свой ответ': 'input',
+  код: 'code',
+};
+
+/** Тесты задачи «код»: пары блоков ```text (ввод, вывод) после строк `**Тест…:**`. */
+function parseTests(id, text) {
+  const tests = [];
+  for (const part of text.split(/^\*\*Тест/m).slice(1)) {
+    const example = /^\s*\(пример\)/.test(part);
+    const blocks = [...part.matchAll(/```text\n([\s\S]*?)```/g)].map((m) =>
+      m[1].replace(/\n$/, ''),
+    );
+    if (blocks.length !== 2) throw new Error(`${id}: у теста должно быть два блока text`);
+    tests.push({ input: blocks[0], output: blocks[1], example });
+  }
+  if (!tests.length) throw new Error(`${id}: у задачи «код» нет тестов`);
+  return tests;
+}
 
 /** Разбирает одну задачу (текст после строки `## Задача N`). */
 function parseTask(id, raw) {
@@ -30,6 +55,17 @@ function parseTask(id, raw) {
   if (!kind) throw new Error(`${id}: неизвестный тип «${lines[typeIdx]}»`);
 
   const rest = lines.slice(typeIdx + 1);
+
+  if (kind === 'code') {
+    const testIdx = rest.findIndex((l) => l.startsWith('**Тест'));
+    if (testIdx < 0) throw new Error(`${id}: нет тестов`);
+    return {
+      id,
+      kind,
+      prompt: rest.slice(0, testIdx).join('\n').trim(),
+      tests: parseTests(id, rest.slice(testIdx).join('\n')),
+    };
+  }
   const optStart = rest.findIndex((l) => /^- \[[ x]\] /.test(l));
   const ansIdx = rest.findIndex((l) => l.startsWith('**Ответ:**'));
   const promptEnd = kind === 'input' ? ansIdx : optStart;
@@ -90,18 +126,23 @@ const header = `/**
  *
  * Ключ — id подблока из \`python-course.ts\`. Тип задачи: \`single\` (один правильный
  * вариант), \`multi\` (правильных может быть несколько), \`input\` (ответ вписывается,
- * сравнивается с \`answer\`). \`prompt\` и тексты вариантов — markdown.
+ * сравнивается с \`answer\`), \`code\` (ученик пишет программу, она прогоняется на
+ * \`tests\` в браузере). \`prompt\` и тексты вариантов — markdown.
  */
 
 export type PyQuizOption = { text: string; correct: boolean };
 
+/** Тест задачи «код»: ввод на stdin и ожидаемый вывод; \`example\` показывается в условии. */
+export type PyQuizTest = { input: string; output: string; example: boolean };
+
 export type PyQuizTask = {
   /** Стабильный id вида «2.1-3» (подблок-номер задачи). */
   id: string;
-  kind: 'single' | 'multi' | 'input';
+  kind: 'single' | 'multi' | 'input' | 'code';
   prompt: string;
   options?: PyQuizOption[];
   answer?: string;
+  tests?: PyQuizTest[];
 };
 
 export const PYTHON_QUIZ: Record<string, PyQuizTask[]> = `;

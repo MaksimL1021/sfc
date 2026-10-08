@@ -9,18 +9,23 @@
  *
  * Ключ — id подблока из `python-course.ts`. Тип задачи: `single` (один правильный
  * вариант), `multi` (правильных может быть несколько), `input` (ответ вписывается,
- * сравнивается с `answer`). `prompt` и тексты вариантов — markdown.
+ * сравнивается с `answer`), `code` (ученик пишет программу, она прогоняется на
+ * `tests` в браузере). `prompt` и тексты вариантов — markdown.
  */
 
 export type PyQuizOption = { text: string; correct: boolean };
 
+/** Тест задачи «код»: ввод на stdin и ожидаемый вывод; `example` показывается в условии. */
+export type PyQuizTest = { input: string; output: string; example: boolean };
+
 export type PyQuizTask = {
   /** Стабильный id вида «2.1-3» (подблок-номер задачи). */
   id: string;
-  kind: 'single' | 'multi' | 'input';
+  kind: 'single' | 'multi' | 'input' | 'code';
   prompt: string;
   options?: PyQuizOption[];
   answer?: string;
+  tests?: PyQuizTest[];
 };
 
 export const PYTHON_QUIZ: Record<string, PyQuizTask[]> = {
@@ -275,6 +280,34 @@ export const PYTHON_QUIZ: Record<string, PyQuizTask[]> = {
         {
           text: 'При множественном присваивании имён слева и значений справа должно быть поровну',
           correct: true,
+        },
+      ],
+    },
+    {
+      id: '2.1-13',
+      kind: 'code',
+      prompt:
+        'Пробная задача (заглушка, проверяем, как работает решение с кодом). Программа получает на вход два слова, каждое на отдельной строке. Сохраните их в переменные `a` и `b`, поменяйте значения местами множественным присваиванием и выведите сначала `a`, потом `b`, каждое на отдельной строке.\n\nПрочитать строку можно так: `a = input()`.',
+      tests: [
+        {
+          input: 'кот\nпёс',
+          output: 'пёс\nкот',
+          example: true,
+        },
+        {
+          input: 'Python\nрулит',
+          output: 'рулит\nPython',
+          example: true,
+        },
+        {
+          input: '1\n2',
+          output: '2\n1',
+          example: false,
+        },
+        {
+          input: 'сине море\nясно солнце',
+          output: 'ясно солнце\nсине море',
+          example: false,
         },
       ],
     },

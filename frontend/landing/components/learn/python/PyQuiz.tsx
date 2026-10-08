@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PyQuizTask } from '@/lib/python-quiz';
 
+import { PyCodeTask } from './PyCodeTask';
+
 import styles from './PyQuiz.module.css';
 
 /** Итог задачи: решена или последняя попытка неверная. Нет записи — не трогали. */
@@ -13,11 +15,13 @@ const KIND_HINT: Record<PyQuizTask['kind'], string> = {
   single: 'Выберите один ответ',
   multi: 'Выберите все правильные ответы',
   input: 'Впишите ответ',
+  code: 'Напишите программу',
 };
 
-/** Черновик ответа на задачу. `checked` — ответ отправлен и заблокирован до «ещё раз». */
-type Draft = { picked: number[]; value: string; checked: boolean };
-const EMPTY: Draft = { picked: [], value: '', checked: false };
+/** Черновик ответа на задачу. `checked` — ответ отправлен и заблокирован до «ещё раз»;
+ *  `code` — программа ученика в задаче «код» (её «проверить» не блокирует). */
+type Draft = { picked: number[]; value: string; checked: boolean; code: string };
+const EMPTY: Draft = { picked: [], value: '', checked: false, code: '' };
 
 /** Свой ответ сравниваем без пробелов по краям и без лишних пробелов внутри. */
 function normalize(s: string): string {
@@ -94,7 +98,13 @@ export function PyQuiz({
 
   return (
     <>
-      <h2 className={styles.title}>Задачи</h2>
+      {/* Счётчик открытой задачи справа от заголовка, по базовой линии */}
+      <div className={styles.head}>
+        <h2 className={styles.title}>Упражнения</h2>
+        <span className={styles.counter} aria-live="polite">
+          {index + 1} <span>/ {tasks.length}</span>
+        </span>
+      </div>
 
       <Stepper
         count={tasks.length}
@@ -110,109 +120,129 @@ export function PyQuiz({
         </div>
         <div className={styles.rule} />
 
-        {/* key: у новой задачи свой markdown, вкладки и копирование не путаются */}
-        <div className={styles.body} key={task.id}>
-          <div className={styles.prompt}>{renderMd(task.prompt)}</div>
-
-          {isInput ? (
-            <input
-              className={`${styles.input}${
-                verdict === 'right'
-                  ? ` ${styles.inputRight}`
-                  : verdict === 'wrong'
-                    ? ` ${styles.inputWrong}`
-                    : ''
-              }`}
-              type="text"
-              value={draft.value}
-              readOnly={draft.checked}
-              onChange={(e) => update({ value: e.target.value })}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') check();
-              }}
-              placeholder="Ваш ответ"
-              aria-label={`Ответ на задачу ${index + 1}`}
-              autoComplete="off"
-              spellCheck={false}
+        {/* Задача «код» рисует условие, редактор, проверку и результаты сама. */}
+        {task.kind === 'code' ? (
+          <div className={styles.body} key={task.id}>
+            <PyCodeTask
+              task={task}
+              code={draft.code}
+              onCode={(code) => update({ code })}
+              onResult={(right) => onResult(task.id, right ? 'right' : 'wrong')}
+              renderMd={renderMd}
             />
-          ) : (
-            <div
-              className={styles.options}
-              role={task.kind === 'single' ? 'radiogroup' : 'group'}
-              aria-label={`Варианты ответа на задачу ${index + 1}`}
-            >
-              {(task.options ?? []).map((o, i) => (
-                // label, а не button: в варианте бывает карточка кода со своей кнопкой
-                // «Скопировать», а кнопку в кнопку класть нельзя.
-                <label key={i} className={optionClass(i)}>
-                  <input
-                    className={styles.native}
-                    type={task.kind === 'single' ? 'radio' : 'checkbox'}
-                    name={task.id}
-                    checked={draft.picked.includes(i)}
-                    disabled={draft.checked}
-                    onChange={() => pick(i)}
-                  />
-                  <span
-                    className={`${styles.mark}${task.kind === 'multi' ? ` ${styles.markSquare}` : ''}`}
-                    aria-hidden="true"
-                  />
-                  <span className={styles.optionText}>{renderMd(o.text)}</span>
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <>
+            {/* key: у новой задачи свой markdown, вкладки и копирование не путаются */}
+            <div className={styles.body} key={task.id}>
+              <div className={styles.prompt}>{renderMd(task.prompt)}</div>
 
-        <div className={styles.rule} />
-        <div className={styles.actions}>
-          {verdict === null ? (
-            <button type="button" className={styles.checkBtn} onClick={check} disabled={!canCheck}>
-              Проверить
-            </button>
-          ) : (
-            <>
-              <span
-                className={`${styles.verdict} ${verdict === 'right' ? styles.verdictRight : styles.verdictWrong}`}
-                role="status"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d={verdict === 'right' ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18'}
-                  />
-                </svg>
-                {verdict === 'right' ? 'Верно' : 'Неверно'}
-              </span>
-              {verdict === 'right' ? (
-                // Решённую задачу можно пройти заново: тихая ссылка рядом с «Верно»,
-                // чтобы не спорить с главной кнопкой «Следующая задача».
-                <button type="button" className={styles.againBtn} onClick={retry}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
-                    <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
-                  </svg>
-                  Решить заново
-                </button>
-              ) : null}
-              {verdict === 'wrong' ? (
-                <button type="button" className={styles.retryBtn} onClick={retry}>
-                  Попробовать ещё раз
-                </button>
-              ) : index < tasks.length - 1 ? (
+              {isInput ? (
+                <input
+                  className={`${styles.input}${
+                    verdict === 'right'
+                      ? ` ${styles.inputRight}`
+                      : verdict === 'wrong'
+                        ? ` ${styles.inputWrong}`
+                        : ''
+                  }`}
+                  type="text"
+                  value={draft.value}
+                  readOnly={draft.checked}
+                  onChange={(e) => update({ value: e.target.value })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') check();
+                  }}
+                  placeholder="Ваш ответ"
+                  aria-label={`Ответ на задачу ${index + 1}`}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              ) : (
+                <div
+                  className={styles.options}
+                  role={task.kind === 'single' ? 'radiogroup' : 'group'}
+                  aria-label={`Варианты ответа на задачу ${index + 1}`}
+                >
+                  {(task.options ?? []).map((o, i) => (
+                    // label, а не button: в варианте бывает карточка кода со своей кнопкой
+                    // «Скопировать», а кнопку в кнопку класть нельзя.
+                    <label key={i} className={optionClass(i)}>
+                      <input
+                        className={styles.native}
+                        type={task.kind === 'single' ? 'radio' : 'checkbox'}
+                        name={task.id}
+                        checked={draft.picked.includes(i)}
+                        disabled={draft.checked}
+                        onChange={() => pick(i)}
+                      />
+                      <span
+                        className={`${styles.mark}${task.kind === 'multi' ? ` ${styles.markSquare}` : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span className={styles.optionText}>{renderMd(o.text)}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className={styles.rule} />
+            <div className={styles.actions}>
+              {verdict === null ? (
                 <button
                   type="button"
-                  className={styles.nextBtn}
-                  onClick={() => setIndex(index + 1)}
+                  className={styles.checkBtn}
+                  onClick={check}
+                  disabled={!canCheck}
                 >
-                  Следующая задача
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 12h14M13 6l6 6-6 6" />
-                  </svg>
+                  Проверить
                 </button>
-              ) : null}
-            </>
-          )}
-        </div>
+              ) : (
+                <>
+                  <span
+                    className={`${styles.verdict} ${verdict === 'right' ? styles.verdictRight : styles.verdictWrong}`}
+                    role="status"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d={verdict === 'right' ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18'}
+                      />
+                    </svg>
+                    {verdict === 'right' ? 'Верно' : 'Неверно'}
+                  </span>
+                  {verdict === 'right' ? (
+                    // Решённую задачу можно пройти заново: тихая ссылка рядом с «Верно»,
+                    // чтобы не спорить с главной кнопкой «Следующая задача».
+                    <button type="button" className={styles.againBtn} onClick={retry}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
+                        <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
+                      </svg>
+                      Решить заново
+                    </button>
+                  ) : null}
+                  {verdict === 'wrong' ? (
+                    <button type="button" className={styles.retryBtn} onClick={retry}>
+                      Попробовать ещё раз
+                    </button>
+                  ) : index < tasks.length - 1 ? (
+                    <button
+                      type="button"
+                      className={styles.nextBtn}
+                      onClick={() => setIndex(index + 1)}
+                    >
+                      Следующая задача
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    </button>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </>
+        )}
       </article>
     </>
   );
@@ -274,11 +304,6 @@ function Stepper({
 
   return (
     <div className={styles.carousel}>
-      <div className={styles.stepTop}>
-        <span className={styles.stepLabel}>
-          Задача {index + 1} <span>/ {count}</span>
-        </span>
-      </div>
       <div className={styles.step}>
         <button
           type="button"

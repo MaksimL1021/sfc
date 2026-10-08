@@ -1,8 +1,15 @@
 /* Блок «Задачи» в конце параграфа (PyQuiz.tsx). Степпер и карточка задачи — копия
    страницы номера (NumberScreen.module.css), чтобы задачи в курсе выглядели одинаково. */
 
-.title {
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
   margin: 48px 0 20px;
+}
+.title {
+  margin: 0;
   font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -10,25 +17,22 @@
   color: var(--graphite);
 }
 
+.counter {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--graphite);
+}
+.counter span {
+  color: var(--muted-2);
+  font-weight: 500;
+}
+
 /* ─── Степпер (как на странице номера) ─── */
 .carousel {
   width: 100%;
-}
-.stepTop {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.stepLabel {
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--graphite);
-}
-.stepLabel span {
-  color: var(--muted-2);
-  font-weight: 500;
 }
 .step {
   display: flex;
