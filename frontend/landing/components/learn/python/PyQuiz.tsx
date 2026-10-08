@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PyQuizTask } from '@/lib/python-quiz';
 
-import { PyCodeTask } from './PyCodeTask';
+import { PyCodeTask, type TestRun } from './PyCodeTask';
 
 import styles from './PyQuiz.module.css';
 
@@ -19,9 +19,17 @@ const KIND_HINT: Record<PyQuizTask['kind'], string> = {
 };
 
 /** Черновик ответа на задачу. `checked` — ответ отправлен и заблокирован до «ещё раз»;
- *  `code` — программа ученика в задаче «код» (её «проверить» не блокирует). */
-type Draft = { picked: number[]; value: string; checked: boolean; code: string };
-const EMPTY: Draft = { picked: [], value: '', checked: false, code: '' };
+ *  `code` — программа ученика в задаче «код» (её «проверить» не блокирует); пока
+ *  её не трогали, `null`, и в редакторе стоит заготовка задачи; `runs` — результаты
+ *  её последней проверки (с ними же вердикт), `null` — ещё не проверяли. */
+type Draft = {
+  picked: number[];
+  value: string;
+  checked: boolean;
+  code: string | null;
+  runs: TestRun[] | null;
+};
+const EMPTY: Draft = { picked: [], value: '', checked: false, code: null, runs: null };
 
 /** Свой ответ сравниваем без пробелов по краям и без лишних пробелов внутри. */
 function normalize(s: string): string {
@@ -125,9 +133,12 @@ export function PyQuiz({
           <div className={styles.body} key={task.id}>
             <PyCodeTask
               task={task}
-              code={draft.code}
+              code={draft.code ?? task.starter ?? ''}
               onCode={(code) => update({ code })}
+              runs={draft.runs}
+              onRuns={(runs) => update({ runs })}
               onResult={(right) => onResult(task.id, right ? 'right' : 'wrong')}
+              onNext={index < tasks.length - 1 ? () => setIndex(index + 1) : undefined}
               renderMd={renderMd}
             />
           </div>

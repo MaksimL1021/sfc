@@ -13,6 +13,10 @@
  * в условии таблицей примеров), затем блок ```text со вводом и блок ```text с
  * ожидаемым выводом. Пустой ввод: пустой блок ```text.
  *
+ * У задачи «код» перед тестами могут стоять строка `**Ввод из файла:** \`input.txt\``
+ * (тогда ввод теста кладётся в этот файл, а не на stdin) и `**Заготовка:**` с блоком
+ * ```python: с этого кода редактор стартует.
+ *
  * Запуск:  node scripts/build-python-quiz.mjs && npx prettier --write lib/python-quiz.ts
  */
 
@@ -59,12 +63,21 @@ function parseTask(id, raw) {
   if (kind === 'code') {
     const testIdx = rest.findIndex((l) => l.startsWith('**Тест'));
     if (testIdx < 0) throw new Error(`${id}: нет тестов`);
-    return {
-      id,
-      kind,
-      prompt: rest.slice(0, testIdx).join('\n').trim(),
-      tests: parseTests(id, rest.slice(testIdx).join('\n')),
-    };
+    let head = rest.slice(0, testIdx).join('\n');
+    const task = { id, kind };
+    const file = head.match(/^\*\*Ввод из файла:\*\* `([^`]+)`\n/m);
+    if (file) {
+      task.inputFile = file[1];
+      head = head.replace(file[0], '');
+    }
+    const starter = head.match(/^\*\*Заготовка:\*\*\s*\n```python\n([\s\S]*?)\n```/m);
+    if (starter) {
+      task.starter = starter[1];
+      head = head.replace(starter[0], '');
+    }
+    task.prompt = head.trim();
+    task.tests = parseTests(id, rest.slice(testIdx).join('\n'));
+    return task;
   }
   const optStart = rest.findIndex((l) => /^- \[[ x]\] /.test(l));
   const ansIdx = rest.findIndex((l) => l.startsWith('**Ответ:**'));
@@ -127,7 +140,8 @@ const header = `/**
  * Ключ — id подблока из \`python-course.ts\`. Тип задачи: \`single\` (один правильный
  * вариант), \`multi\` (правильных может быть несколько), \`input\` (ответ вписывается,
  * сравнивается с \`answer\`), \`code\` (ученик пишет программу, она прогоняется на
- * \`tests\` в браузере). \`prompt\` и тексты вариантов — markdown.
+ * \`tests\` в браузере). \`prompt\` и тексты вариантов — markdown. У «код» бывают
+ * \`starter\` (заготовка в редакторе) и \`inputFile\` (ввод теста кладётся в этот файл).
  */
 
 export type PyQuizOption = { text: string; correct: boolean };
@@ -143,6 +157,8 @@ export type PyQuizTask = {
   options?: PyQuizOption[];
   answer?: string;
   tests?: PyQuizTest[];
+  starter?: string;
+  inputFile?: string;
 };
 
 export const PYTHON_QUIZ: Record<string, PyQuizTask[]> = `;

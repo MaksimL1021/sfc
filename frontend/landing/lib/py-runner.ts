@@ -21,9 +21,11 @@ importScripts('${PYODIDE_URL}pyodide.js');
 const ready = loadPyodide({ indexURL: '${PYODIDE_URL}' });
 ready.then(() => self.postMessage({ type: 'ready' }), (e) => self.postMessage({ type: 'fail', error: String(e) }));
 self.onmessage = async (e) => {
-  const { id, code, input } = e.data;
+  const { id, code, input, file } = e.data;
   const py = await ready;
-  const lines = input === '' ? [] : input.split('\\n');
+  // Задача с файлом: ввод теста кладём в файл рядом с программой, stdin пустой.
+  if (file) py.FS.writeFile(file, input + '\\n');
+  const lines = input === '' || file ? [] : input.split('\\n');
   let i = 0;
   py.setStdin({ stdin: () => (i < lines.length ? lines[i++] : undefined) });
   let out = '';
@@ -37,6 +39,7 @@ self.onmessage = async (e) => {
     self.postMessage({ id, stdout: out, error: String(err && err.message ? err.message : err) });
   } finally {
     scope.destroy();
+    if (file) py.FS.unlink(file);
   }
 };
 `;
@@ -89,11 +92,12 @@ export function pythonLoaded(): boolean {
 }
 
 /**
- * Прогоняет `code` с `input` на stdin (строки через `\n`). Ошибка Python
+ * Прогоняет `code` с `input` на stdin (строки через `\n`), а если задан `file`,
+ * то `input` кладётся в этот файл (`input.txt` задач 8.1). Ошибка Python
  * возвращается текстом в `error`; превышение времени и сбой загрузки тоже
  * приходят ошибкой, исключений наружу нет.
  */
-export async function runPython(code: string, input: string): Promise<RunResult> {
+export async function runPython(code: string, input: string, file?: string): Promise<RunResult> {
   try {
     await boot();
   } catch {
@@ -123,7 +127,7 @@ export async function runPython(code: string, input: string): Promise<RunResult>
       resolve({ stdout: e.data.stdout, error: e.data.error ? shortError(e.data.error) : null });
     };
     w.addEventListener('message', onMsg);
-    w.postMessage({ id, code, input });
+    w.postMessage({ id, code, input, file });
   });
 }
 
