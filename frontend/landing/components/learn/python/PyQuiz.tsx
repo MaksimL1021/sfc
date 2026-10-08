@@ -21,15 +21,25 @@ const KIND_HINT: Record<PyQuizTask['kind'], string> = {
 /** Черновик ответа на задачу. `checked` — ответ отправлен и заблокирован до «ещё раз»;
  *  `code` — программа ученика в задаче «код» (её «проверить» не блокирует); пока
  *  её не трогали, `null`, и в редакторе стоит заготовка задачи; `runs` — результаты
- *  её последней проверки (с ними же вердикт), `null` — ещё не проверяли. */
+ *  её последней проверки (с ними же вердикт), `null` — ещё не проверяли.
+ *  `again` — код после «Неверно» начали править в редакторе: прошлые результаты
+ *  устарели и ждут повторной «Проверить». */
 type Draft = {
   picked: number[];
   value: string;
   checked: boolean;
   code: string | null;
   runs: TestRun[] | null;
+  again: boolean;
 };
-const EMPTY: Draft = { picked: [], value: '', checked: false, code: null, runs: null };
+const EMPTY: Draft = {
+  picked: [],
+  value: '',
+  checked: false,
+  code: null,
+  runs: null,
+  again: false,
+};
 
 /** Свой ответ сравниваем без пробелов по краям и без лишних пробелов внутри. */
 function normalize(s: string): string {
@@ -88,13 +98,18 @@ export function PyQuiz({
 
   const check = () => {
     if (!canCheck || draft.checked) return;
-    update({ checked: true });
+    update({ checked: true, again: false });
     onResult(task.id, isRight(task, draft) ? 'right' : 'wrong');
   };
 
   // «Попробовать ещё раз» / «Решить заново»: ответ снимается целиком. Засечка
   // ошибки остаётся розовой, пока задачу не решат, а решённая остаётся зелёной.
-  const retry = () => update({ picked: [], value: '', checked: false });
+  const retry = () => update({ picked: [], value: '', checked: false, again: false });
+
+  // Поле «свой ответ» после «Неверно» не блокируется: правка снимает вердикт, ответ
+  // остаётся в поле, и его можно проверить заново.
+  const edit = (value: string) =>
+    update(verdict === 'wrong' ? { value, checked: false } : { value });
 
   const optionClass = (i: number) => {
     const on = draft.picked.includes(i);
@@ -134,9 +149,10 @@ export function PyQuiz({
             <PyCodeTask
               task={task}
               code={draft.code ?? task.starter ?? ''}
-              onCode={(code) => update({ code })}
+              onCode={(code) => update({ code, again: draft.runs !== null })}
               runs={draft.runs}
-              onRuns={(runs) => update({ runs })}
+              again={draft.again}
+              onRuns={(runs) => update({ runs, again: false })}
               onResult={(right) => onResult(task.id, right ? 'right' : 'wrong')}
               onNext={index < tasks.length - 1 ? () => setIndex(index + 1) : undefined}
               renderMd={renderMd}
@@ -159,8 +175,8 @@ export function PyQuiz({
                   }`}
                   type="text"
                   value={draft.value}
-                  readOnly={draft.checked}
-                  onChange={(e) => update({ value: e.target.value })}
+                  readOnly={verdict === 'right'}
+                  onChange={(e) => edit(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') check();
                   }}

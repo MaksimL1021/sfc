@@ -29,15 +29,18 @@ const INDENT = '    ';
  * Проверка идёт в браузере (`lib/py-runner.ts`, Pyodide), база не участвует.
  *
  * Код ученика и результаты прогона живут в PyQuiz (`code` / `runs`), чтобы не
- * теряться при переходе между задачами. После проверки код заблокирован, а кнопки
- * повторяют остальные задачи: «Попробовать ещё раз» (или «Решить заново» рядом с
- * «Верно») снимает только результаты, код остаётся в редакторе.
+ * теряться при переходе между задачами. Кнопки повторяют остальные задачи:
+ * «Попробовать ещё раз» (или «Решить заново» рядом с «Верно») снимает только
+ * результаты, код остаётся в редакторе. После «Неверно» редактор не блокируется:
+ * правка кода (`again`) снимает вердикт, прошлые результаты остаются бледными
+ * подсказкой, а кнопка снова «Проверить».
  */
 export function PyCodeTask({
   task,
   code,
   onCode,
   runs,
+  again,
   onRuns,
   onResult,
   onNext,
@@ -47,6 +50,8 @@ export function PyCodeTask({
   code: string;
   onCode: (code: string) => void;
   runs: TestRun[] | null;
+  /** Код правят после «Неверно»: результаты устарели и ждут перепроверки. */
+  again: boolean;
   onRuns: (runs: TestRun[] | null) => void;
   onResult: (right: boolean) => void;
   /** «Следующая задача» после верного решения; у последней задачи её нет. */
@@ -59,10 +64,10 @@ export function PyCodeTask({
   const [loading, setLoading] = useState(false);
 
   const passed = runs ? runs.filter((r) => r.pass).length : 0;
-  const verdict = runs ? (passed === runs.length ? 'right' : 'wrong') : null;
+  const verdict = runs && !again ? (passed === runs.length ? 'right' : 'wrong') : null;
 
   const check = async () => {
-    if (running || runs || code.trim() === '') return;
+    if (running || verdict || code.trim() === '') return;
     setRunning(true);
     setLoading(!pythonLoaded());
     const out: TestRun[] = [];
@@ -119,7 +124,7 @@ export function PyCodeTask({
       <CodeEditor
         code={code}
         starter={task.starter ?? ''}
-        locked={running || runs !== null}
+        locked={running || verdict === 'right'}
         onChange={onCode}
         onSubmit={check}
       />
@@ -177,7 +182,9 @@ export function PyCodeTask({
         )}
       </div>
 
-      {runs ? <Results runs={runs} passed={passed} inputFile={task.inputFile} /> : null}
+      {runs ? (
+        <Results runs={runs} passed={passed} inputFile={task.inputFile} stale={again} />
+      ) : null}
     </>
   );
 }
@@ -187,15 +194,23 @@ function Results({
   runs,
   passed,
   inputFile,
+  stale,
 }: {
   runs: TestRun[];
   passed: number;
   inputFile?: string;
+  /** Код уже поправили: это результаты прошлой проверки. */
+  stale: boolean;
 }) {
   return (
-    <section className={styles.results} aria-label="Результаты проверки">
+    <section
+      className={stale ? `${styles.results} ${styles.resultsStale}` : styles.results}
+      aria-label={stale ? 'Результаты прошлой проверки' : 'Результаты проверки'}
+    >
       <div className={styles.resHead}>
-        <span className={styles.resTitle}>Результаты проверки</span>
+        <span className={styles.resTitle}>
+          {stale ? 'Результаты прошлой проверки' : 'Результаты проверки'}
+        </span>
         <span className={styles.resCount}>
           {passed} <span>/ {runs.length}</span>
         </span>
@@ -248,8 +263,8 @@ function Results({
  * MIN_LINES строк, каждая новая строка раздвигает блок вниз. Tab вставляет
  * 4 пробела, Enter сохраняет отступ строки (и добавляет его после `:`),
  * Ctrl/Cmd+Enter запускает проверку. Кнопка сброса возвращает `starter`
- * (заготовку задачи, у задач без неё это пустой редактор). `locked`: идёт или
- * показана проверка, код только для чтения до «Попробовать ещё раз».
+ * (заготовку задачи, у задач без неё это пустой редактор). `locked`: идёт
+ * проверка или задача решена, код только для чтения до «Решить заново».
  */
 function CodeEditor({
   code,
