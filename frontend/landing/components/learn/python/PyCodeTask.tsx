@@ -8,9 +8,10 @@ import type { PyQuizTask } from '@/lib/python-quiz';
 import { highlightPython } from './pyHighlight';
 
 import styles from './PyCodeTask.module.css';
+import quizStyles from './PyQuiz.module.css';
 
 /** Итог одного теста: прошёл, неверный вывод или ошибка выполнения. */
-type TestRun = {
+export type TestRun = {
   input: string;
   expected: string;
   got: string;
@@ -27,35 +28,42 @@ const INDENT = '    ';
  * редактор с подсветкой IDLE, одна кнопка «Проверить» и результаты по тестам.
  * Проверка идёт в браузере (`lib/py-runner.ts`, Pyodide), база не участвует.
  *
- * Код ученика живёт в PyQuiz (`code` / `onCode`), чтобы не теряться при переходе
- * между задачами; результаты прогона живут здесь, до ухода с задачи.
+ * Код ученика и результаты прогона живут в PyQuiz (`code` / `runs`), чтобы не
+ * теряться при переходе между задачами. После проверки код заблокирован, а кнопки
+ * повторяют остальные задачи: «Попробовать ещё раз» (или «Решить заново» рядом с
+ * «Верно») снимает только результаты, код остаётся в редакторе.
  */
 export function PyCodeTask({
   task,
   code,
   onCode,
+  runs,
+  onRuns,
   onResult,
+  onNext,
   renderMd,
 }: {
   task: PyQuizTask;
   code: string;
   onCode: (code: string) => void;
+  runs: TestRun[] | null;
+  onRuns: (runs: TestRun[] | null) => void;
   onResult: (right: boolean) => void;
+  /** «Следующая задача» после верного решения; у последней задачи её нет. */
+  onNext?: () => void;
   renderMd: (md: string) => ReactNode;
 }) {
   const tests = task.tests ?? [];
   const examples = tests.filter((t) => t.example);
   const [running, setRunning] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [runs, setRuns] = useState<TestRun[] | null>(null);
 
   const passed = runs ? runs.filter((r) => r.pass).length : 0;
   const verdict = runs ? (passed === runs.length ? 'right' : 'wrong') : null;
 
   const check = async () => {
-    if (running || code.trim() === '') return;
+    if (running || runs || code.trim() === '') return;
     setRunning(true);
-    setRuns(null);
     setLoading(!pythonLoaded());
     const out: TestRun[] = [];
     let fatal: string | null = null;
@@ -72,7 +80,7 @@ export function PyCodeTask({
         });
         continue;
       }
-      const r = await runPython(code, t.input);
+      const r = await runPython(code, t.input, task.inputFile);
       setLoading(false);
       if (r.fatal) fatal = r.error;
       const got = normalizeOutput(r.stdout);
@@ -84,7 +92,7 @@ export function PyCodeTask({
         pass: !r.error && got === expected,
       });
     }
-    setRuns(out);
+    onRuns(out);
     setRunning(false);
     onResult(out.every((r) => r.pass));
   };
@@ -96,7 +104,7 @@ export function PyCodeTask({
       {examples.length ? (
         <div className={styles.examples}>
           <div className={styles.exHead}>
-            <span>Входные данные</span>
+            <span>{task.inputFile ? `Файл ${task.inputFile}` : 'Входные данные'}</span>
             <span>Выходные данные</span>
           </div>
           {examples.map((t, i) => (
@@ -108,41 +116,82 @@ export function PyCodeTask({
         </div>
       ) : null}
 
-      <CodeEditor code={code} onChange={onCode} onSubmit={check} />
+      <CodeEditor
+        code={code}
+        starter={task.starter ?? ''}
+        locked={running || runs !== null}
+        onChange={onCode}
+        onSubmit={check}
+      />
 
       <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.checkBtn}
-          onClick={check}
-          disabled={running || code.trim() === ''}
-        >
-          {running ? 'Проверяем…' : 'Проверить'}
-        </button>
-        {loading ? (
-          <span className={styles.hint} role="status">
-            Загружаем Python, первый запуск займёт несколько секунд
-          </span>
-        ) : verdict && !running ? (
-          <span
-            className={`${styles.verdict} ${verdict === 'right' ? styles.verdictRight : styles.verdictWrong}`}
-            role="status"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={verdict === 'right' ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18'} />
-            </svg>
-            {verdict === 'right' ? 'Верно' : 'Неверно'}
-          </span>
-        ) : null}
+        {verdict === null ? (
+          <>
+            <button
+              type="button"
+              className={styles.checkBtn}
+              onClick={check}
+              disabled={running || code.trim() === ''}
+            >
+              {running ? 'Проверяем…' : 'Проверить'}
+            </button>
+            {loading ? (
+              <span className={styles.hint} role="status">
+                Загружаем Python, первый запуск займёт несколько секунд
+              </span>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <span
+              className={`${styles.verdict} ${verdict === 'right' ? styles.verdictRight : styles.verdictWrong}`}
+              role="status"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={verdict === 'right' ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18'} />
+              </svg>
+              {verdict === 'right' ? 'Верно' : 'Неверно'}
+            </span>
+            {verdict === 'right' ? (
+              <button type="button" className={quizStyles.againBtn} onClick={() => onRuns(null)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
+                  <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
+                </svg>
+                Решить заново
+              </button>
+            ) : null}
+            {verdict === 'wrong' ? (
+              <button type="button" className={quizStyles.retryBtn} onClick={() => onRuns(null)}>
+                Попробовать ещё раз
+              </button>
+            ) : onNext ? (
+              <button type="button" className={quizStyles.nextBtn} onClick={onNext}>
+                Следующая задача
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+            ) : null}
+          </>
+        )}
       </div>
 
-      {runs ? <Results runs={runs} passed={passed} /> : null}
+      {runs ? <Results runs={runs} passed={passed} inputFile={task.inputFile} /> : null}
     </>
   );
 }
 
 /** Результаты проверки: счётчик, полоска по тестам и список; упавшие раскрыты. */
-function Results({ runs, passed }: { runs: TestRun[]; passed: number }) {
+function Results({
+  runs,
+  passed,
+  inputFile,
+}: {
+  runs: TestRun[];
+  passed: number;
+  inputFile?: string;
+}) {
   return (
     <section className={styles.results} aria-label="Результаты проверки">
       <div className={styles.resHead}>
@@ -171,7 +220,9 @@ function Results({ runs, passed }: { runs: TestRun[]; passed: number }) {
             {r.pass ? null : (
               <div className={styles.testDetail}>
                 <div>
-                  <span className={styles.detailLabel}>Ввод</span>
+                  <span className={styles.detailLabel}>
+                    {inputFile ? `Файл ${inputFile}` : 'Ввод'}
+                  </span>
                   <pre className={styles.detailIn}>{r.input || ' '}</pre>
                 </div>
                 <div>
@@ -196,14 +247,20 @@ function Results({ runs, passed }: { runs: TestRun[]; passed: number }) {
  * одни отступы, поэтому каретка ложится ровно на буквы). Без кода в нём
  * MIN_LINES строк, каждая новая строка раздвигает блок вниз. Tab вставляет
  * 4 пробела, Enter сохраняет отступ строки (и добавляет его после `:`),
- * Ctrl/Cmd+Enter запускает проверку.
+ * Ctrl/Cmd+Enter запускает проверку. Кнопка сброса возвращает `starter`
+ * (заготовку задачи, у задач без неё это пустой редактор). `locked`: идёт или
+ * показана проверка, код только для чтения до «Попробовать ещё раз».
  */
 function CodeEditor({
   code,
+  starter,
+  locked,
   onChange,
   onSubmit,
 }: {
   code: string;
+  starter: string;
+  locked: boolean;
   onChange: (code: string) => void;
   onSubmit: () => void;
 }) {
@@ -245,9 +302,10 @@ function CodeEditor({
         <button
           type="button"
           className={styles.resetBtn}
-          aria-label="Очистить код"
-          onClick={() => onChange('')}
-          disabled={code === ''}
+          aria-label={starter ? 'Вернуть заготовку' : 'Очистить код'}
+          title={starter ? 'Вернуть заготовку' : 'Очистить код'}
+          onClick={() => onChange(starter)}
+          disabled={locked || code === starter}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5" />
@@ -273,6 +331,7 @@ function CodeEditor({
               ref={ref}
               className={styles.input}
               value={code}
+              readOnly={locked}
               onChange={(e) => onChange(e.target.value)}
               onKeyDown={onKeyDown}
               aria-label="Код решения"
