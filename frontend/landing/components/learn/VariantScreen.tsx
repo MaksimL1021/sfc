@@ -10,7 +10,7 @@ import type { VariantRow } from '@/lib/variants-api';
 import { KompegeBar } from './KompegeBar';
 import numberStyles from './numbers/NumberScreen.module.css';
 import { WorkMedia } from './numbers/WorkMedia';
-import { WorkPlayer, toSeconds } from './numbers/WorkPlayer';
+import { VideoPlayer, useRazborPosition } from './numbers/VideoPlayer';
 import { VideoAdmin } from './VideoAdmin';
 import styles from './VariantScreen.module.css';
 
@@ -111,17 +111,27 @@ function Razbor({
   isDone: boolean;
   onToggleDone: () => void;
 }) {
-  // Позиция плеера: клик по таймкоду перематывает видео (как в разборе работы).
-  const [at, setAt] = useState(0);
+  // Позиция разбора: клик по таймкоду перематывает видео (как в разборе работы),
+  // а подсветку строки двигает само воспроизведение.
+  const { at, setAt, seek, seekTo } = useRazborPosition(variant.timecodes);
   return (
     <WorkMedia
-      cover={<WorkPlayer src={videoUrl} seekTo={toSeconds(variant.timecodes[at]?.time ?? '0')} />}
+      cover={
+        <VideoPlayer
+          src={videoUrl}
+          label={`Видео разбора варианта «${variant.name}»`}
+          chapters={variant.timecodes}
+          seek={seek}
+          onChapterChange={setAt}
+        />
+      }
+      coverFits
       videoLabel={`Видео разбора: ${variant.name}, позиция ${
         variant.timecodes[at]?.time ?? '00:00'
       }`}
       timecodes={variant.timecodes.map((t) => ({ tc: t.time, label: t.label }))}
       at={at}
-      onSeek={setAt}
+      onSeek={seekTo}
       doneLabel={DONE_LABEL}
       isDone={isDone}
       onToggleDone={onToggleDone}

@@ -15,6 +15,9 @@ type Common = {
 type WithVideo = Common & {
   /** Подложка плеера: обложка работы или информационного блока. */
   cover: ReactNode;
+  /** Внутри настоящий плеер, и рамку задаёт он сам (по пропорции файла). Тогда
+   *  колонка не навязывает свои 16/9 — иначе кадр получил бы чёрные поля. */
+  coverFits?: boolean;
   videoLabel: string;
   timecodes: { tc: string; label: string }[];
   at: number;
@@ -39,7 +42,8 @@ type Blank = Common & {
  * таймкодов стоит пустой. Так страница не «переезжает» из-за отсутствия видео.
  *
  * Позиция плеера (`at`) живёт снаружи: у разбора работы клик по таймкоду
- * перематывает видео, но карточку задачи под ним не трогает.
+ * перематывает видео, но карточку задачи под ним не трогает. Подсветку строки
+ * двигает и само воспроизведение — см. `useRazborPosition` рядом с плеером.
  */
 export function WorkMedia(props: WithVideo | Blank) {
   const { doneLabel, isDone, onToggleDone } = props;
@@ -48,7 +52,9 @@ export function WorkMedia(props: WithVideo | Blank) {
   return (
     <div className={styles.headRow}>
       <div
-        className={`${styles.video}${blank ? ` ${styles.videoBlank}` : ''}`}
+        className={`${styles.video}${blank ? ` ${styles.videoBlank}` : ''}${
+          !blank && props.coverFits ? ` ${styles.videoFits}` : ''
+        }`}
         // У пустой рамки внутри живой текст, поэтому она не картинка: иначе
         // скринридер прочитал бы подпись вместо самой фразы.
         role={blank ? undefined : 'img'}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 
-import { type Face } from '@/lib/content-api';
+import { type Face, type Timecode } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
 import {
@@ -19,7 +19,7 @@ import { useWorksDone } from '@/lib/works-done';
 import { useFavorites } from '@/lib/favorites';
 
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
-import { WorkPlayer, toSeconds } from './WorkPlayer';
+import { VideoPlayer, useRazborPosition } from './VideoPlayer';
 import { WorkMedia } from './WorkMedia';
 import { VideoAdmin } from '../VideoAdmin';
 import { TaskAdminPanel } from './TaskAdminPanel';
@@ -92,6 +92,10 @@ const FACE_META: Record<Face, { icon: ReactNode; heading: string }> = {
 
 /** Порядок колонок-граней в обзоре. */
 const COLUMN_ORDER: Face[] = ['kr', 'dz', 'repeat', 'new'];
+
+/** Пустые таймкоды одной ссылкой: у работы без разбора хук позиции всё равно
+ *  вызывается, и новый массив на каждый рендер пересоздавал бы колбэк. */
+const EMPTY_TIMECODES: Timecode[] = [];
 
 /** id отметки «пройдено» блока (namespace `works`): номер + слаг-грань уникальны. */
 function workId(cardId: string, blockId: string): string {
@@ -332,9 +336,10 @@ function BlockDetail({
     setOpen(false);
   };
 
-  // Позиция плеера: клик по таймкоду перематывает видео, карточку задачи под ним
-  // не трогает (так же устроена страница варианта).
-  const [at, setAt] = useState(0);
+  // Позиция разбора: клик по таймкоду перематывает видео, карточку задачи под ним
+  // не трогает (так же устроена страница варианта). Подсветку строки двигает и само
+  // воспроизведение, поэтому перемотка идёт отдельным запросом, а не из `at`.
+  const { at, setAt, seek, seekTo } = useRazborPosition(video?.timecodes ?? EMPTY_TIMECODES);
   const works = useWorksDone(courseId);
   const workKey = workId(cardId, block.id);
   const favorites = useFavorites(courseId);
@@ -357,15 +362,19 @@ function BlockDetail({
       {video ? (
         <WorkMedia
           cover={
-            <WorkPlayer
+            <VideoPlayer
               src={video.video_url}
-              seekTo={toSeconds(video.timecodes[at]?.time ?? '0')}
+              label={`Видео-разбор работы ${block.badge}`}
+              chapters={video.timecodes}
+              seek={seek}
+              onChapterChange={setAt}
             />
           }
+          coverFits
           videoLabel={`Видео-разбор работы, позиция ${video.timecodes[at]?.time ?? '00:00'}`}
           timecodes={video.timecodes.map((t) => ({ tc: t.time, label: t.label }))}
           at={at}
-          onSeek={setAt}
+          onSeek={seekTo}
           doneLabel="Работа пройдена"
           isDone={works.has(workKey)}
           onToggleDone={() => works.toggle(workKey)}
