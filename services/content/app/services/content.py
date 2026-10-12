@@ -13,8 +13,10 @@ from app.core.config import Settings
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.storage import delete_object, presigned_get_url, put_object_bytes
 from app.models.task import ContentTask
+from app.repositories.block import ContentBlockRepository
 from app.repositories.task import ContentTaskRepository
 from sfc_schemas.content import (
+    BlockTitle,
     Face,
     FaceBlocks,
     NumberDetail,
@@ -54,8 +56,14 @@ def _number_sort_key(number: str) -> tuple[int, int]:
 class ContentService:
     """Business layer for reading course content."""
 
-    def __init__(self, repo: ContentTaskRepository, settings: Settings) -> None:
+    def __init__(
+        self,
+        repo: ContentTaskRepository,
+        blocks: ContentBlockRepository,
+        settings: Settings,
+    ) -> None:
         self._repo = repo
+        self._blocks = blocks
         self._settings = settings
 
     async def list_numbers(self) -> list[NumberSummary]:
@@ -211,11 +219,21 @@ class ContentService:
         return self._to_out(task)
 
     async def get_number(self, number: str) -> NumberDetail:
-        """Return one номер with its tasks (signed image URLs). 404 if it has none."""
+        """Return one номер with its tasks (signed image URLs). 404 if it has none.
+
+        Названия работ едут вместе с задачами: страница номера рисует их на тех же
+        карточках, и отдельный запрос ради одной строки на работу был бы лишним
+        хопом через гейт доступа.
+        """
         tasks = await self._repo.list_for_number(number)
         if not tasks:
             raise NotFoundError(f"номер {number} не найден")
-        return NumberDetail(id=number, tasks=[self._to_out(task) for task in tasks])
+        titles = await self._blocks.list_for_number(number)
+        return NumberDetail(
+            id=number,
+            tasks=[self._to_out(task) for task in tasks],
+            blocks=[BlockTitle(gran_slug=b.gran_slug, title=b.title) for b in titles],
+        )
 
     def _file_url(self, task: ContentTask, key: str | None, suffix: str = "") -> str | None:
         """Подписанная ссылка на приложенный файл; расширение из самого ключа

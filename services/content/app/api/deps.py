@@ -14,11 +14,13 @@ from app.core.exceptions import ForbiddenError, InvalidTokenError
 from app.core.security import TokenDecodeError, decode_access_token
 from app.db.session import get_session
 from app.repositories.announcement import AnnouncementRepository
+from app.repositories.block import ContentBlockRepository
 from app.repositories.task import ContentTaskRepository
 from app.repositories.variant import VariantRepository
 from app.repositories.video import VideoRepository
 from app.services.access_client import HttpAccessClient
 from app.services.announcement import AnnouncementService
+from app.services.block import BlockService
 from app.services.content import ContentService
 from app.services.course_client import HttpCourseClient
 from app.services.variant import VariantService
@@ -39,10 +41,18 @@ EDITOR_ROLES = frozenset({UserRole.ADMIN, UserRole.TEACHER})
 
 def get_content_service(session: SessionDep, settings: SettingsDep) -> ContentService:
     """Assemble the content service for the current request."""
-    return ContentService(ContentTaskRepository(session), settings)
+    return ContentService(ContentTaskRepository(session), ContentBlockRepository(session), settings)
 
 
 ContentServiceDep = Annotated[ContentService, Depends(get_content_service)]
+
+
+def get_block_service(session: SessionDep) -> BlockService:
+    """Assemble the block-title service for the current request."""
+    return BlockService(ContentBlockRepository(session), ContentTaskRepository(session))
+
+
+BlockServiceDep = Annotated[BlockService, Depends(get_block_service)]
 
 
 def get_announcement_service(session: SessionDep, settings: SettingsDep) -> AnnouncementService:

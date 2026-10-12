@@ -40,9 +40,18 @@ export interface ContentTask {
   file_url_b: string | null;
 }
 
+/** Название работы (блока грани), заданное редактором. Слаг работы менять нельзя —
+ *  по нему стоят отметки «пройдено», — поэтому название ходит рядом с ним. Работы
+ *  без своего названия в списке просто нет: подпись ей считает фронт. */
+export interface BlockTitle {
+  gran_slug: string;
+  title: string;
+}
+
 export interface NumberDetail {
   id: string;
   tasks: ContentTask[];
+  blocks: BlockTitle[];
 }
 
 export interface FaceBlocks {
@@ -116,6 +125,23 @@ export function saveWorkVideo(
   form.append('timecodes', JSON.stringify(draft.timecodes));
   if (draft.file) form.append('file', draft.file);
   return apiUploadProgress<WorkVideo>('/content/videos', form, token, { onProgress });
+}
+
+/** Назвать работу номера (редактор). Пустое название возвращает подпись по
+ *  умолчанию. В ответе — все названия номера, уже с учётом правки. */
+export function saveBlockTitle(
+  draft: { number: string; gran_slug: string; title: string },
+  token: string,
+): Promise<BlockTitle[]> {
+  return apiFetch<BlockTitle[]>('/content/blocks', { method: 'PUT', body: draft, token });
+}
+
+/** Убрать название работы (админ): она вернётся к подписи по умолчанию. */
+export function deleteBlockTitle(number: string, block: string, token: string): Promise<void> {
+  return apiFetch<void>(
+    `/content/blocks?number=${encodeURIComponent(number)}&block=${encodeURIComponent(block)}`,
+    { method: 'DELETE', token },
+  );
 }
 
 /** Убрать разбор работы (админ). */

@@ -5,7 +5,9 @@
  * выгрузка Google Drive). Задачи группируются в грани (КР/ДЗ/NEW/Повторение) и
  * внутри грани в блоки по папке-грани из выгрузки (`gran_slug`): сколько блоков и
  * повторений на Диске, столько и показываем. Порядок блоков — натуральный по слагу
- * (кр1 < кр2 < кр10); человекочитаемый порядок/названия придут позже из админки.
+ * (кр1 < кр2 < кр10). Человекочитаемое название работы приходит из админки
+ * (`content_blocks`, поле `blocks` ответа); работе без названия подпись считает
+ * фронт по её грани.
  *
  * Прежний мок (`numbers-data`, `plan-data`) к действительности отношения не имеет;
  * страница номера строится только отсюда.
@@ -14,16 +16,31 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { getAccessToken } from './auth-api';
-import { getNumberContent, type ContentTask, type Face } from './content-api';
+import { getNumberContent, type BlockTitle, type ContentTask, type Face } from './content-api';
+import { ApiError } from './api';
 
 const FACE_ORDER: Face[] = ['kr', 'dz', 'new', 'repeat'];
 const FACE_BADGE: Record<Face, string> = { kr: 'КР', dz: 'ДЗ', new: 'NEW', repeat: 'Повт' };
+/** Подпись работы, которой редактор не дал своего названия. Ничего не выдумываем:
+ *  это род работы, а не тема. Если работ в грани несколько, к подписи добавляется
+ *  порядковый номер («Повторение 2»), иначе она идёт как есть. */
+const FACE_DEFAULT_TITLE: Record<Face, string> = {
+  kr: 'Классная работа',
+  dz: 'Домашнее задание',
+  new: 'Новый тип',
+  repeat: 'Повторение',
+};
 
 /** Блок грани = одна папка-грань из выгрузки. `id` (слаг) стабилен в рамках номера
  *  и служит ключом отметки «пройдено». */
 export interface NumberBlock {
   id: string;
   badge: string;
+  /** Название работы: из админки (`content_blocks`), иначе подпись по умолчанию. */
+  title: string;
+  /** Название задал редактор (а не подставил фронт) — админке надо различать, что
+   *  правится: своё название или дефолт. */
+  named: boolean;
   tasks: ContentTask[];
 }
 
@@ -40,7 +57,11 @@ function compareNatural(a: string, b: string): number {
   return a.localeCompare(b, 'ru', { numeric: true });
 }
 
-export function toFaces(tasks: ContentTask[]): NumberFace[] {
+export function toFaces(tasks: ContentTask[], titles: BlockTitle[] = []): NumberFace[] {
+  // Название висит на СЛАГЕ работы, а не на её позиции: у №24 блоки сортируются
+  // «slidingwindow, линпр, мду, регулярки1, регулярки2, сплиты», и привязка по
+  // индексу развесила бы темы не тем работам.
+  const named = new Map(titles.map((t) => [t.gran_slug, t.title]));
   const byFaceGran = new Map<Face, Map<string, ContentTask[]>>();
   for (const task of tasks) {
     if (task.face === null) continue;
@@ -53,11 +74,18 @@ export function toFaces(tasks: ContentTask[]): NumberFace[] {
   return FACE_ORDER.filter((face) => byFaceGran.has(face)).map((face) => {
     const grans = byFaceGran.get(face) ?? new Map<string, ContentTask[]>();
     const slugs = [...grans.keys()].sort(compareNatural);
-    const blocks: NumberBlock[] = slugs.map((slug, i) => ({
-      id: slug,
-      badge: slugs.length > 1 ? `${FACE_BADGE[face]}${i + 1}` : FACE_BADGE[face],
-      tasks: (grans.get(slug) ?? []).slice().sort((a, b) => a.subnumber - b.subnumber),
-    }));
+    const blocks: NumberBlock[] = slugs.map((slug, i) => {
+      const title = named.get(slug);
+      const fallback =
+        slugs.length > 1 ? `${FACE_DEFAULT_TITLE[face]} ${i + 1}` : FACE_DEFAULT_TITLE[face];
+      return {
+        id: slug,
+        badge: slugs.length > 1 ? `${FACE_BADGE[face]}${i + 1}` : FACE_BADGE[face],
+        title: title ?? fallback,
+        named: title !== undefined,
+        tasks: (grans.get(slug) ?? []).slice().sort((a, b) => a.subnumber - b.subnumber),
+      };
+    });
     return { face, blocks };
   });
 }
@@ -87,12 +115,20 @@ export function useNumberContent(courseId: string, number: string) {
     setError(false);
     getNumberContent(courseId, number, token)
       .then((detail) => {
-        const next = toFaces(detail.tasks);
+        const next = toFaces(detail.tasks, detail.blocks);
         contentCache.set(cacheKey, next);
         if (active) setFaces(next);
       })
-      .catch(() => {
-        if (active && !cached) setError(true);
+      .catch((err: unknown) => {
+        // 404 — это не сбой, а номер, в котором ещё нет ни одной задачи (напр. №23):
+        // бэкенд честно отвечает «не найден», а экран должен показать пустую
+        // таблицу, а не «проверь соединение». Ошибкой остаются только настоящие
+        // сбои: сеть, упавший сервис, отозванный доступ.
+        const empty = err instanceof ApiError && err.status === 404;
+        if (empty) contentCache.set(cacheKey, []);
+        if (!active) return;
+        if (empty) setFaces([]);
+        else if (!cached) setError(true);
       });
     return () => {
       active = false;
