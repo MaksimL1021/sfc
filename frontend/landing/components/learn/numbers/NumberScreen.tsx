@@ -1,7 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 
+import { ApiError } from '@/lib/api';
 import { type Face } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
@@ -9,6 +18,7 @@ import {
   deleteWorkVideo,
   getNumberTemplate,
   getNumberVideos,
+  saveBlockTitle,
   saveWorkVideo,
   type NumberTemplate,
   type WorkVideo,
@@ -30,9 +40,10 @@ import styles from './NumberScreen.module.css';
  * Страница номера. Источник истины — сервис `content` (выгрузка Google Drive): грани
  * КР/ДЗ/NEW/Повторение, в каждой блоки = реальные папки-грани, у блока задачи это
  * реальные картинки заданий с ответом по кнопке «Показать ответ». Сколько блоков и
- * повторений в выгрузке, столько и показываем; порядок/названия уточнятся позже из
- * админки. Отметка «пройдено» на блоке — реальная запись прогресса (namespace
- * `works`, id `<номер>:<слаг-грани>`).
+ * повторений в выгрузке, столько и показываем. Название работы редактор задаёт из
+ * этой же таблицы (`content_blocks`); работа без названия подписывается родом работы
+ * («Классная работа», «Повторение 2»). Отметка «пройдено» на блоке — реальная запись
+ * прогресса (namespace `works`, id `<номер>:<слаг-грани>`).
  *
  * Прежний мок (numbers-data/plan-data) к действительности отношения не имеет и здесь
  * больше не используется (кроме `getCard` — это кодификатор ЕГЭ: номер и его тема).
@@ -171,7 +182,9 @@ export function NumberScreen({
 
   // Контент не пришёл (сеть, упавший сервис, протухшая сессия, которую не удалось
   // переподписать). Говорим об этом словами и даём повторить: иначе колонки
-  // остаются в «Загрузка…» навсегда и страница выглядит вечно грузящейся.
+  // остаются в «Загрузка…» навсегда и страница выглядит вечно грузящейся. Пустой
+  // номер (задач ещё нет вовсе) сюда НЕ попадает: его отдаёт хук как пустой список
+  // граней, и ниже рисуется таблица-заглушка.
   if (error) {
     return (
       <div className={`container ${styles.loadError}`}>
@@ -185,6 +198,9 @@ export function NumberScreen({
 
   const blocksByFace = new Map<Face, NumberBlock[]>();
   for (const group of faces ?? []) blocksByFace.set(group.face, group.blocks);
+  // Номер, в котором нет ни одной задачи (напр. №23, пока его не наполнили). Таблицу
+  // всё равно рисуем: пустые колонки под пунктиром честнее, чем экран ошибки.
+  const numberEmpty = ready && blocksByFace.size === 0;
 
   // Разбор блока.
   if (open) {
@@ -193,7 +209,6 @@ export function NumberScreen({
       return (
         <BlockDetail
           courseId={courseId}
-          face={open.face}
           block={block}
           initialTask={initialTask}
           onBack={() => setOpen(null)}
@@ -244,41 +259,23 @@ export function NumberScreen({
               return (
                 <div key={f} className={styles.col}>
                   <div className={styles.cards}>
-                    {blocks.length === 0 ? (
-                      <p className={styles.empty}>{ready ? 'Пока нет работ' : 'Загрузка…'}</p>
+                    {!ready ? (
+                      <p className={styles.empty}>Загрузка…</p>
+                    ) : blocks.length === 0 ? (
+                      <EmptyPlate face={f} numberEmpty={numberEmpty} />
                     ) : (
-                      blocks.map((b) => {
-                        const id = workId(cardId, b.id);
-                        const checked = works.has(id);
-                        return (
-                          <div
-                            key={b.id}
-                            className={`${styles.card} ${checked ? styles.cardDone : ''}`}
-                          >
-                            <span className={styles.bar} aria-hidden="true" />
-                            <button
-                              type="button"
-                              className={styles.cardBody}
-                              onClick={() => setOpen({ face: f, blockId: b.id })}
-                            >
-                              <span className={styles.cardTitle}>{b.badge}</span>
-                            </button>
-                            <button
-                              type="button"
-                              className={`${styles.check} ${checked ? styles.checkOn : ''}`}
-                              aria-pressed={checked}
-                              aria-label={
-                                checked
-                                  ? `${b.badge}: снять отметку «пройдено»`
-                                  : `${b.badge}: отметить «пройдено»`
-                              }
-                              onClick={() => works.toggle(id)}
-                            >
-                              <CheckMark className={styles.checkTick} />
-                            </button>
-                          </div>
-                        );
-                      })
+                      blocks.map((b) => (
+                        <WorkCard
+                          key={b.id}
+                          cardId={cardId}
+                          block={b}
+                          editor={editor}
+                          checked={works.has(workId(cardId, b.id))}
+                          onToggle={() => works.toggle(workId(cardId, b.id))}
+                          onOpen={() => setOpen({ face: f, blockId: b.id })}
+                          onRenamed={reload}
+                        />
+                      ))
                     )}
                   </div>
                 </div>
@@ -292,13 +289,163 @@ export function NumberScreen({
 }
 
 /**
+ * Пустая грань: плашка-пунктир в габарите карточки работы, а не строчка «пока нет
+ * работ». Пунктир читается как «место под работу, её тут ещё нет», и колонка не
+ * схлопывается — таблица держит форму. Та же плашка стоит во всех четырёх колонках
+ * у номера, в котором задач нет вовсе.
+ */
+function EmptyPlate({ face, numberEmpty }: { face: Face; numberEmpty: boolean }) {
+  // У пустого номера все грани пусты одинаково, и фраза про «новые типы» там не о чем:
+  // новых типов не бывает у номера, в котором нет и старых.
+  const text =
+    face === 'new' && !numberEmpty
+      ? 'За этот год новых типов задач в этом номере не появилось.'
+      : 'Заданий пока нет.';
+  return (
+    <div className={styles.newEmpty}>
+      <p className={styles.newEmptyText}>{text}</p>
+    </div>
+  );
+}
+
+/**
+ * Карточка работы в таблице номера: название работы, под ним метка грани (КР1, ДЗ2),
+ * справа отметка «пройдено». Название приходит из админки; работе без своего названия
+ * подпись считает `toFaces` по её грани.
+ *
+ * Редактору карточка даёт переименовать работу на месте. Переименовывается ТОЛЬКО
+ * подпись: слаг работы (`block.id`) остаётся прежним, по нему стоят отметки
+ * «пройдено» и ссылки из «Избранного».
+ */
+function WorkCard({
+  cardId,
+  block,
+  editor,
+  checked,
+  onToggle,
+  onOpen,
+  onRenamed,
+}: {
+  cardId: string;
+  block: NumberBlock;
+  editor: boolean;
+  checked: boolean;
+  onToggle: () => void;
+  onOpen: () => void;
+  /** Название сохранено — перезапрашиваем номер, чтобы подписи сошлись везде. */
+  onRenamed: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(block.named ? block.title : '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await saveBlockTitle(
+        { number: cardId, gran_slug: block.id, title: draft.trim() },
+        requireAccessToken(),
+      );
+      setEditing(false);
+      onRenamed();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось сохранить название.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (editing) {
+    return (
+      <form className={`${styles.card} ${styles.cardEdit}`} onSubmit={save}>
+        <span className={styles.bar} aria-hidden="true" />
+        <div className={styles.cardEditBody}>
+          <label className="sr-only" htmlFor={`block-title-${block.id}`}>
+            Название работы {block.badge}
+          </label>
+          <input
+            id={`block-title-${block.id}`}
+            className={styles.titleInput}
+            type="text"
+            value={draft}
+            maxLength={120}
+            autoFocus
+            placeholder={block.title}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          {error && <p className={styles.titleError}>{error}</p>}
+          <div className={styles.titleActions}>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+              {busy ? 'Сохраняем…' : 'Сохранить'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={busy}
+              onClick={() => {
+                setDraft(block.named ? block.title : '');
+                setError(null);
+                setEditing(false);
+              }}
+            >
+              Отмена
+            </button>
+          </div>
+          {/* Пустое поле — не пустая подпись, а возврат к подписи по умолчанию. */}
+          <p className={styles.titleHint}>Пустое название вернёт подпись «{block.badge}»</p>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <div
+      className={`${styles.card}${checked ? ` ${styles.cardDone}` : ''}${
+        editor ? ` ${styles.cardEditable}` : ''
+      }`}
+    >
+      <span className={styles.bar} aria-hidden="true" />
+      <button type="button" className={styles.cardBody} onClick={onOpen}>
+        <span className={styles.cardTitle}>{block.title}</span>
+        <span className={styles.eyebrow}>{block.badge}</span>
+      </button>
+      {editor && (
+        <button
+          type="button"
+          className={styles.renameBtn}
+          aria-label={`Переименовать работу «${block.title}»`}
+          onClick={() => setEditing(true)}
+        >
+          <IconPencil />
+        </button>
+      )}
+      <button
+        type="button"
+        className={`${styles.check} ${checked ? styles.checkOn : ''}`}
+        aria-pressed={checked}
+        aria-label={
+          checked
+            ? `${block.title}: снять отметку «пройдено»`
+            : `${block.title}: отметить «пройдено»`
+        }
+        onClick={onToggle}
+      >
+        <CheckMark className={styles.checkTick} />
+      </button>
+    </div>
+  );
+}
+
+/**
  * Разбор блока: карусель-степпер по задачам, карточка активной задачи (картинка
  * задания = условие, «Показать ответ» раскрывает реальный ответ). Отметку «пройдено»
  * ставят на весь блок из списка работ, на самой карточке задачи её нет.
  */
 function BlockDetail({
   courseId,
-  face,
   block,
   initialTask,
   onBack,
@@ -309,7 +456,6 @@ function BlockDetail({
   onVideoChanged,
 }: {
   courseId: string;
-  face: Face;
   block: NumberBlock;
   initialTask?: number;
   onBack: () => void;
@@ -404,7 +550,7 @@ function BlockDetail({
       <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
         <div className={styles.qTop}>
           <span className={styles.qBadge}>
-            {FACE_META[face].heading} · Задача {index + 1}
+            {block.title} · Задача {index + 1}
           </span>
           <button
             type="button"

@@ -13,6 +13,7 @@ from fastapi import APIRouter, File, Form, UploadFile, status
 from app.api.deps import (
     AdminDep,
     AnnouncementServiceDep,
+    BlockServiceDep,
     ContentServiceDep,
     CourseAccessDep,
     CurrentUserIdDep,
@@ -25,6 +26,8 @@ from app.services.content import FileSlot, UploadedFile
 from sfc_schemas.content import (
     AnnouncementIn,
     AnnouncementSchema,
+    BlockTitle,
+    BlockTitleIn,
     NumberDetail,
     NumberSkeleton,
     NumberSummary,
@@ -149,6 +152,27 @@ async def replace_task_file(
     if upload is None:
         raise ValidationError("файл не выбран")
     return await service.replace_file(task_id, slot, upload)
+
+
+# Названия работ номера. Слаг работы менять нельзя (по нему стоят отметки
+# «пройдено»), поэтому название ходит отдельной строкой: читается вместе с
+# номером (NumberDetail.blocks), пишется редактором, удаляется админом.
+
+
+@router.put("/blocks", response_model=list[BlockTitle])
+async def set_block_title(
+    update: BlockTitleIn, editor: EditorDep, service: BlockServiceDep
+) -> list[BlockTitle]:
+    """Назвать работу номера. Пустое название возвращает подпись по умолчанию."""
+    return await service.set_title(update.number, update.gran_slug, update.title)
+
+
+@router.delete("/blocks", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_block_title(
+    number: str, block: str, admin: AdminDep, service: BlockServiceDep
+) -> None:
+    """Убрать название работы: она вернётся к подписи по умолчанию."""
+    await service.delete(number, block)
 
 
 # Видео-разборы работ номера. Чтение — по доступу к курсу (как и сам контент),
