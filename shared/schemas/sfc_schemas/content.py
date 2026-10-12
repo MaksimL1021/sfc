@@ -65,11 +65,35 @@ class NumberSummary(BaseModel):
     task_count: int
 
 
+class BlockTitle(BaseModel):
+    """Название одной работы номера, заданное редактором.
+
+    Работы адресуются слагом папки из выгрузки (`кр1`, `сплиты_дз`), и он же
+    служит ключом отметки «пройдено», поэтому переименовать саму работу нельзя —
+    название ходит рядом. Работы, которой название не задали, в списке просто нет:
+    страница подписывает её значением по умолчанию.
+    """
+
+    gran_slug: str
+    title: str
+
+
+class BlockTitleIn(BaseModel):
+    """Правка названия работы из админки. Пустой `title` стирает название и
+    возвращает работе подпись по умолчанию."""
+
+    number: str = Field(min_length=1, max_length=16)
+    gran_slug: str = Field(min_length=1, max_length=96)
+    title: str = Field(max_length=120)
+
+
 class NumberDetail(BaseModel):
-    """Номер целиком: его задачи (с подписанными ссылками на картинки)."""
+    """Номер целиком: его задачи (с подписанными ссылками на картинки) и названия
+    работ, которые задал редактор."""
 
     id: str
     tasks: list[TaskOut]
+    blocks: list[BlockTitle] = Field(default_factory=list)
 
 
 class FaceBlocks(BaseModel):
