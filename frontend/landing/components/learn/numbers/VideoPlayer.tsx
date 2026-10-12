@@ -1,0 +1,605 @@
+'use client';
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+
+import { formatTime, toSeconds, type Timecode } from '@/lib/razbor';
+
+import styles from './VideoPlayer.module.css';
+
+/**
+ * Плеер разбора. Файл лежит в нашем хранилище, сюда приходит подписанная ссылка,
+ * поэтому внутри обычный `<video>`, а не чужой встроенный кадр. Нативную панель
+ * браузера не показываем: она у каждого своя, в неё не положить таймкоды работы и
+ * она не умеет наших горячих клавиш.
+ *
+ * Рамка подстраивается под кадр. Пропорция берётся из самого файла
+ * (`videoWidth/videoHeight`) на `loadedmetadata`, поэтому у 16:9, 4:3 и вертикальной
+ * записи рамка своя и чёрных полей по краям не остаётся. До метаданных держим 16/9:
+ * это пропорция почти всех разборов, и кадр не прыгает при загрузке.
+ *
+ * Пункта «Качество» в настройках НЕТ намеренно: разбор лежит одним файлом, вторых
+ * дорожек не существует. Появятся (транскодирование при заливке) — тогда и меню.
+ *
+ * `preload="metadata"` — тянем только заголовок файла: разборы тяжёлые, и качать их
+ * целиком при открытии страницы незачем, пока ученик не нажал play.
+ */
+
+/** Запрос перемотки от панели таймкодов. `nonce` меняется ТОЛЬКО по клику ученика:
+ *  позиция плеера живёт внутри него, и перематывать на каждый ререндер нельзя. */
+export interface SeekRequest {
+  seconds: number;
+  nonce: number;
+}
+
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+/** Насколько прыгают стрелки и j/l — как на YouTube. */
+const STEP_SMALL = 5;
+const STEP_BIG = 10;
+/** Через сколько панель прячется при неподвижной мыши во время воспроизведения. */
+const HIDE_AFTER_MS = 2500;
+
+const VOLUME_KEY = 'sfc:player:volume';
+const RATE_KEY = 'sfc:player:rate';
+
+/** Запомненное число из localStorage. Хранилище может быть недоступно (приватное
+ *  окно, запрет на данные сайта), поэтому молча падаем на значение по умолчанию. */
+function remembered(key: string, fallback: number, min: number, max: number): number {
+  try {
+    const raw = window.localStorage.getItem(key);
+    const value = raw === null ? NaN : Number(raw);
+    return Number.isFinite(value) && value >= min && value <= max ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function remember(key: string, value: number): void {
+  try {
+    window.localStorage.setItem(key, String(value));
+  } catch {
+    /* не беда: громкость просто не переживёт перезагрузку */
+  }
+}
+
+const svgBase = {
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+} as const;
+
+function IconPlay() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z" />
+    </svg>
+  );
+}
+function IconPause() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="6" y="4" width="4" height="16" rx="1" />
+      <rect x="14" y="4" width="4" height="16" rx="1" />
+    </svg>
+  );
+}
+function IconVolume({ muted }: { muted: boolean }) {
+  return (
+    <svg {...svgBase} aria-hidden="true">
+      <path d="M5 9v6h4l5 4V5L9 9H5z" />
+      {muted ? (
+        <>
+          <path d="M17 9l4 6" />
+          <path d="M21 9l-4 6" />
+        </>
+      ) : (
+        <>
+          <path d="M17 9a4 4 0 0 1 0 6" />
+          <path d="M19.5 7a7 7 0 0 1 0 10" />
+        </>
+      )}
+    </svg>
+  );
+}
+function IconGear() {
+  return (
+    <svg {...svgBase} aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  );
+}
+function IconExpand({ exit }: { exit: boolean }) {
+  return (
+    <svg {...svgBase} aria-hidden="true">
+      {exit ? (
+        <>
+          <path d="M9 4v5H4" />
+          <path d="M15 4v5h5" />
+          <path d="M9 20v-5H4" />
+          <path d="M15 20v-5h5" />
+        </>
+      ) : (
+        <>
+          <path d="M4 9V4h5" />
+          <path d="M20 9V4h-5" />
+          <path d="M4 15v5h5" />
+          <path d="M20 15v5h-5" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Доля 0..1 по позиции указателя внутри дорожки. */
+function ratioAt(track: HTMLElement, clientX: number): number {
+  const box = track.getBoundingClientRect();
+  if (box.width === 0) return 0;
+  return Math.min(1, Math.max(0, (clientX - box.left) / box.width));
+}
+
+/**
+ * Позиция разбора для пары «плеер + панель таймкодов».
+ *
+ * Разделение важное: `at` это ПОДСВЕЧЕННАЯ в панели глава, и её двигает само
+ * воспроизведение; `seek` это ЗАПРОС перемотки, и он меняется только по клику
+ * ученика. Если бы плеер перематывался на каждое изменение `at`, подсветка,
+ * идущая за видео, тут же возвращала бы его на начало главы.
+ */
+export function useRazborPosition(timecodes: Timecode[]) {
+  const [at, setAt] = useState(0);
+  const [seek, setSeek] = useState<SeekRequest | null>(null);
+  const seekTo = useCallback(
+    (index: number) => {
+      setAt(index);
+      setSeek((prev) => ({
+        seconds: toSeconds(timecodes[index]?.time ?? '0'),
+        nonce: (prev?.nonce ?? 0) + 1,
+      }));
+    },
+    [timecodes],
+  );
+  return { at, setAt, seek, seekTo };
+}
+
+export function VideoPlayer({
+  src,
+  label,
+  chapters = [],
+  seek = null,
+  onChapterChange,
+}: {
+  src: string;
+  /** Доступная подпись плеера: что это за разбор. */
+  label: string;
+  /** Таймкоды работы: ими линия делится на главы, как на YouTube. */
+  chapters?: Timecode[];
+  /** Перемотка по клику в панели таймкодов. */
+  seek?: SeekRequest | null;
+  /** Воспроизведение перешло в другую главу (подсветка в панели идёт за видео). */
+  onChapterChange?: (index: number) => void;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [ratio, setRatio] = useState(16 / 9);
+  const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [buffered, setBuffered] = useState(0);
+  const [volume, setVolume] = useState(() => remembered(VOLUME_KEY, 1, 0, 1));
+  const [muted, setMuted] = useState(false);
+  const [rate, setRate] = useState(() => remembered(RATE_KEY, 1, 0.25, 2));
+  const [fullscreen, setFullscreen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const [scrubbing, setScrubbing] = useState(false);
+  /** Подсказка над линией: куда попадёт клик. null — указателя на линии нет. */
+  const [hoverAt, setHoverAt] = useState<number | null>(null);
+
+  /** Секунды начала каждой главы (главы приходят уже по возрастанию времени). */
+  const marks = chapters.map((c) => toSeconds(c.time));
+
+  /* ── Громкость и скорость: ставим на элемент и запоминаем ──────────────────── */
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.volume = volume;
+    video.muted = muted;
+    remember(VOLUME_KEY, volume);
+  }, [volume, muted]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.playbackRate = rate;
+    remember(RATE_KEY, rate);
+  }, [rate]);
+
+  /* ── Перемотка по клику в панели таймкодов ────────────────────────────────── */
+  // Реагируем на `nonce`, а не на секунды: один и тот же таймкод можно нажать
+  // дважды, и оба раза это осмысленная перемотка (вернуться к началу главы).
+  const nonce = seek?.nonce ?? null;
+  useLayoutEffect(() => {
+    const video = videoRef.current;
+    if (!video || seek === null) return;
+    if (video.readyState >= 1) {
+      video.currentTime = seek.seconds;
+      return;
+    }
+    const onReady = () => {
+      video.currentTime = seek.seconds;
+    };
+    video.addEventListener('loadedmetadata', onReady, { once: true });
+    return () => video.removeEventListener('loadedmetadata', onReady);
+    // seek целиком в зависимости не берём: ссылка на объект меняется и без клика.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nonce]);
+
+  /* ── Полноэкранный режим ──────────────────────────────────────────────────── */
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === wrapRef.current);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    if (document.fullscreenElement === wrap) void document.exitFullscreen();
+    else void wrap.requestFullscreen().catch(() => setFullscreen(false));
+  }, []);
+
+  /* ── Панель: показываем по движению, прячем в покое во время воспроизведения ─ */
+  const wake = useCallback(() => {
+    setIdle(false);
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setIdle(true), HIDE_AFTER_MS);
+  }, []);
+
+  useEffect(() => () => void (hideTimer.current && clearTimeout(hideTimer.current)), []);
+
+  // Прячем панель, только когда видео реально идёт и ученик ничего не делает: на
+  // паузе, в открытом меню и при перетаскивании ползунка она нужна на месте.
+  const controlsHidden = playing && idle && !menu && !scrubbing && hoverAt === null;
+
+  /* ── Команды плеера ───────────────────────────────────────────────────────── */
+  const togglePlay = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) void video.play().catch(() => setPlaying(false));
+    else video.pause();
+  }, []);
+
+  const seekBy = useCallback((delta: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = Math.min(video.duration || 0, Math.max(0, video.currentTime + delta));
+  }, []);
+
+  const seekToSeconds = useCallback((seconds: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = Math.min(video.duration || 0, Math.max(0, seconds));
+  }, []);
+
+  const changeVolume = useCallback((next: number) => {
+    const value = Math.min(1, Math.max(0, next));
+    setVolume(value);
+    // Громкость крутили руками — значит, звук нужен: снимаем «без звука».
+    if (value > 0) setMuted(false);
+  }, []);
+
+  /* ── События самого <video> ───────────────────────────────────────────────── */
+  const onLoadedMetadata = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    setDuration(video.duration || 0);
+    if (video.videoWidth > 0 && video.videoHeight > 0) {
+      setRatio(video.videoWidth / video.videoHeight);
+    }
+  };
+
+  const onTimeUpdate = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    setCurrent(video.currentTime);
+    if (video.buffered.length > 0) {
+      setBuffered(video.buffered.end(video.buffered.length - 1));
+    }
+    if (!onChapterChange || marks.length === 0) return;
+    // Последняя глава, которая уже началась. Подсветку в панели двигает видео, а
+    // не клик, поэтому обратно наверх идёт только индекс — без запроса перемотки.
+    let index = 0;
+    for (let i = 0; i < marks.length; i++) if (video.currentTime + 0.25 >= marks[i]) index = i;
+    onChapterChange(index);
+  };
+
+  /* ── Линия прогресса ──────────────────────────────────────────────────────── */
+  const applyScrub = (clientX: number) => {
+    const track = trackRef.current;
+    if (!track || duration === 0) return;
+    seekToSeconds(ratioAt(track, clientX) * duration);
+  };
+
+  const onTrackDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setScrubbing(true);
+    applyScrub(event.clientX);
+  };
+  const onTrackMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const track = trackRef.current;
+    if (track && duration > 0) setHoverAt(ratioAt(track, event.clientX) * duration);
+    if (scrubbing) applyScrub(event.clientX);
+  };
+  const onTrackUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setScrubbing(false);
+  };
+
+  /* ── Горячие клавиши ──────────────────────────────────────────────────────── */
+  // Висят на обёртке, а не на документе: пробел на странице скроллит, и перехватывать
+  // его, пока ученик читает условие под плеером, нельзя.
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const key = event.key;
+    const handled = () => {
+      event.preventDefault();
+      wake();
+    };
+    if (key === ' ' || key === 'k' || key === 'K' || key === 'л' || key === 'Л') {
+      handled();
+      togglePlay();
+    } else if (key === 'ArrowRight') {
+      handled();
+      seekBy(STEP_SMALL);
+    } else if (key === 'ArrowLeft') {
+      handled();
+      seekBy(-STEP_SMALL);
+    } else if (key === 'l' || key === 'L' || key === 'д' || key === 'Д') {
+      handled();
+      seekBy(STEP_BIG);
+    } else if (key === 'j' || key === 'J' || key === 'о' || key === 'О') {
+      handled();
+      seekBy(-STEP_BIG);
+    } else if (key === 'ArrowUp') {
+      handled();
+      changeVolume(volume + 0.05);
+    } else if (key === 'ArrowDown') {
+      handled();
+      changeVolume(volume - 0.05);
+    } else if (key === 'm' || key === 'M' || key === 'ь' || key === 'Ь') {
+      handled();
+      setMuted((on) => !on);
+    } else if (key === 'f' || key === 'F' || key === 'а' || key === 'А') {
+      handled();
+      toggleFullscreen();
+    } else if (key === 'Escape' && menu) {
+      handled();
+      setMenu(false);
+    } else if (key >= '0' && key <= '9') {
+      handled();
+      seekToSeconds((duration * Number(key)) / 10);
+    } else if (key === '>' || key === '<') {
+      handled();
+      const step = key === '>' ? 1 : -1;
+      const next = SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, SPEEDS.indexOf(rate) + step))];
+      setRate(next ?? 1);
+    }
+  };
+
+  const progress = duration > 0 ? current / duration : 0;
+  const playedChapter =
+    marks.length === 0
+      ? null
+      : chapters[marks.reduce((best, m, i) => (current + 0.25 >= m ? i : best), 0)];
+  const hoverChapter =
+    hoverAt === null || marks.length === 0
+      ? null
+      : chapters[marks.reduce((best, m, i) => (hoverAt + 0.25 >= m ? i : best), 0)];
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`${styles.player}${controlsHidden ? ` ${styles.quiet}` : ''}${
+        fullscreen ? ` ${styles.full}` : ''
+      }`}
+      style={{ ['--ratio' as string]: String(ratio) }}
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      onPointerMove={wake}
+      onPointerLeave={() => setIdle(playing)}
+    >
+      <video
+        ref={videoRef}
+        className={styles.video}
+        src={src}
+        preload="metadata"
+        playsInline
+        onLoadedMetadata={onLoadedMetadata}
+        onTimeUpdate={onTimeUpdate}
+        onProgress={onTimeUpdate}
+        onDurationChange={onLoadedMetadata}
+        onPlay={() => {
+          setPlaying(true);
+          setStarted(true);
+          wake();
+        }}
+        onPause={() => {
+          setPlaying(false);
+          setIdle(false);
+        }}
+        onEnded={() => setPlaying(false)}
+        onClick={togglePlay}
+        onDoubleClick={toggleFullscreen}
+      />
+
+      {/* Крупная кнопка по центру — пока разбор не запускали. Дальше управление
+          целиком в нижней панели, как в любом привычном плеере. */}
+      {!started && (
+        <button
+          type="button"
+          className={styles.bigPlay}
+          aria-label="Запустить разбор"
+          onClick={togglePlay}
+        >
+          <IconPlay />
+        </button>
+      )}
+
+      <div className={styles.bar} onPointerMove={wake}>
+        <div
+          ref={trackRef}
+          className={styles.track}
+          role="slider"
+          tabIndex={0}
+          aria-label="Позиция в разборе"
+          aria-valuemin={0}
+          aria-valuemax={Math.round(duration)}
+          aria-valuenow={Math.round(current)}
+          aria-valuetext={`${formatTime(current)} из ${formatTime(duration)}`}
+          onPointerDown={onTrackDown}
+          onPointerMove={onTrackMove}
+          onPointerUp={onTrackUp}
+          onPointerCancel={onTrackUp}
+          onPointerLeave={() => setHoverAt(null)}
+        >
+          {/* Главы: линия режется по таймкодам работы, между кусками зазор. У разбора
+              без таймкодов остаётся одна сплошная полоса. */}
+          <div className={styles.segments}>
+            {(marks.length > 0 ? marks : [0]).map((from, i) => {
+              const to = i + 1 < marks.length ? marks[i + 1] : duration || from + 1;
+              const width = duration > 0 ? ((to - from) / duration) * 100 : 100;
+              const done = duration > 0 ? (current - from) / Math.max(to - from, 0.001) : 0;
+              const buf = duration > 0 ? (buffered - from) / Math.max(to - from, 0.001) : 0;
+              return (
+                <div key={i} className={styles.segment} style={{ width: `${width}%` }}>
+                  <span
+                    className={styles.segBuffered}
+                    style={{ transform: `scaleX(${Math.min(1, Math.max(0, buf))})` }}
+                  />
+                  <span
+                    className={styles.segPlayed}
+                    style={{ transform: `scaleX(${Math.min(1, Math.max(0, done))})` }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          <span className={styles.thumb} style={{ left: `${progress * 100}%` }} />
+          {hoverAt !== null && (
+            <span
+              className={styles.tip}
+              style={{ left: `${duration > 0 ? (hoverAt / duration) * 100 : 0}%` }}
+            >
+              <span className={styles.tipTime}>{formatTime(hoverAt)}</span>
+              {hoverChapter && <span className={styles.tipLabel}>{hoverChapter.label}</span>}
+            </span>
+          )}
+        </div>
+
+        <div className={styles.buttons}>
+          <button
+            type="button"
+            className={styles.btn}
+            aria-label={playing ? 'Пауза' : 'Смотреть'}
+            onClick={togglePlay}
+          >
+            {playing ? <IconPause /> : <IconPlay />}
+          </button>
+
+          <div className={styles.volume}>
+            <button
+              type="button"
+              className={styles.btn}
+              aria-label={muted || volume === 0 ? 'Включить звук' : 'Выключить звук'}
+              aria-pressed={muted}
+              onClick={() => setMuted((on) => !on)}
+            >
+              <IconVolume muted={muted || volume === 0} />
+            </button>
+            <input
+              className={styles.volumeRange}
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={muted ? 0 : volume}
+              aria-label="Громкость"
+              aria-valuetext={`${Math.round((muted ? 0 : volume) * 100)} процентов`}
+              onChange={(e) => changeVolume(Number(e.target.value))}
+            />
+          </div>
+
+          <span className={styles.time}>
+            {formatTime(current)} <span className={styles.timeTotal}>/ {formatTime(duration)}</span>
+          </span>
+
+          {/* Текущая глава подписью в панели: во весь экран боковой список таймкодов
+              не виден, и без неё непонятно, какую задачу сейчас разбирают. */}
+          {playedChapter && <span className={styles.chapter}>{playedChapter.label}</span>}
+
+          <span className={styles.spacer} />
+
+          <div className={styles.menuWrap}>
+            <button
+              type="button"
+              className={styles.btn}
+              aria-label="Настройки"
+              aria-expanded={menu}
+              aria-haspopup="menu"
+              onClick={() => setMenu((open) => !open)}
+            >
+              <IconGear />
+            </button>
+            {menu && (
+              <div className={styles.menu} role="menu" aria-label="Скорость воспроизведения">
+                <p className={styles.menuHead}>Скорость</p>
+                {SPEEDS.map((speed) => (
+                  <button
+                    key={speed}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={speed === rate}
+                    className={`${styles.menuItem}${speed === rate ? ` ${styles.menuOn}` : ''}`}
+                    onClick={() => {
+                      setRate(speed);
+                      setMenu(false);
+                    }}
+                  >
+                    {speed === 1 ? 'Обычная' : `${speed}×`}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className={styles.btn}
+            aria-label={fullscreen ? 'Выйти из полного экрана' : 'Во весь экран'}
+            onClick={toggleFullscreen}
+          >
+            <IconExpand exit={fullscreen} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

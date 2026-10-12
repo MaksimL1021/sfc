@@ -1,0 +1,324 @@
+/* Плеер разбора. Рамка = кадр: пропорцию задаёт сам файл (`--ratio` ставит
+   компонент по метаданным), поэтому чёрных полей по краям не остаётся. Высоту
+   ограничиваем `--cap`, но не обрезкой, а шириной: иначе при упоре в потолок
+   пропорция ломалась бы и поля возвращались. */
+.player {
+  --cap: min(62vh, 620px);
+  position: relative;
+  width: min(100%, calc(var(--cap) * var(--ratio)));
+  aspect-ratio: var(--ratio);
+  margin-inline: auto;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+}
+.player:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+/* Во весь экран плеер занимает его целиком: своей пропорции у него тут нет, а
+   кадр вписывается (`contain`) — на чужом экране пропорция совпадает не всегда. */
+.full {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* Ученик смотрит и не трогает мышь — панель и курсор уходят с кадра. */
+.quiet {
+  cursor: none;
+}
+.quiet .bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Крупная кнопка по центру, пока разбор не запускали. */
+.bigPlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  color: #fff;
+  background: rgba(24, 35, 29, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    background 0.16s,
+    transform 0.16s;
+}
+.bigPlay svg {
+  width: 28px;
+  height: 28px;
+  /* треугольник оптически уводит влево, поэтому сдвигаем его в центр кружка */
+  margin-left: 4px;
+}
+.bigPlay:hover {
+  background: var(--green);
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+/* ── Панель управления ────────────────────────────────────────────────────── */
+.bar {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 12px 8px;
+  /* Затемнение снизу: панель читается и на светлом кадре. */
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
+  opacity: 1;
+  transition: opacity 0.2s;
+}
+
+/* Дорожка: зона попадания высокая (24px), сама линия тонкая и толстеет под
+   указателем — как в привычных плеерах. */
+.track {
+  position: relative;
+  height: 24px;
+  cursor: pointer;
+  touch-action: none;
+}
+.segments {
+  position: absolute;
+  inset: 50% 0 auto 0;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+  height: 4px;
+  transition: height 0.12s;
+}
+.track:hover .segments {
+  height: 6px;
+}
+.segment {
+  position: relative;
+  overflow: hidden;
+  min-width: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+/* Прогресс и буфер рисуем масштабом, а не шириной: так браузер двигает их на
+   композиторе и линия не дёргается на каждом timeupdate. */
+.segBuffered,
+.segPlayed {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+}
+.segBuffered {
+  background: rgba(255, 255, 255, 0.45);
+}
+.segPlayed {
+  background: var(--green);
+}
+.thumb {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--green);
+  transform: translateY(-50%) scale(0);
+  transition: transform 0.12s;
+}
+.track:hover .thumb {
+  transform: translateY(-50%) scale(1);
+}
+/* Подсказка над линией: время и глава, в которую попадёт клик. */
+.tip {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 6px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: 240px;
+  padding: 5px 9px;
+  background: rgba(24, 35, 29, 0.92);
+  border-radius: 8px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.tipTime {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+.tipLabel {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #fff;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    color 0.16s,
+    background 0.16s;
+}
+.btn svg {
+  width: 20px;
+  height: 20px;
+}
+.btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+/* Ползунок громкости раскрывается при наведении на пару «кнопка + ползунок»:
+   в покое панель остаётся короткой, как в привычных плеерах. */
+.volume {
+  display: flex;
+  align-items: center;
+}
+.volumeRange {
+  width: 0;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  accent-color: var(--green);
+  cursor: pointer;
+  transition:
+    width 0.16s,
+    opacity 0.16s,
+    margin 0.16s;
+}
+.volume:hover .volumeRange,
+.volume:focus-within .volumeRange {
+  width: 76px;
+  margin-inline: 4px 6px;
+  opacity: 1;
+}
+
+.time {
+  padding-left: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.timeTotal {
+  color: rgba(255, 255, 255, 0.65);
+}
+/* Название текущей главы. На узком экране прячем: там в панели и так тесно. */
+.chapter {
+  overflow: hidden;
+  max-width: 34ch;
+  padding-left: 10px;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgba(255, 255, 255, 0.8);
+}
+.spacer {
+  flex: 1;
+}
+
+/* ── Настройки (пока только скорость) ─────────────────────────────────────── */
+.menuWrap {
+  position: relative;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 2;
+  min-width: 150px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px;
+  background: rgba(24, 35, 29, 0.96);
+  border-radius: 12px;
+  box-shadow: var(--shadow-soft);
+}
+.menuHead {
+  margin: 2px 8px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+.menuItem {
+  appearance: none;
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: #fff;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.menuItem:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.menuOn {
+  background: rgba(255, 255, 255, 0.14);
+  font-weight: 600;
+}
+
+/* Узкий экран: ползунок громкости не раскрываем (места нет), звук переключается
+   кнопкой. */
+@media (max-width: 560px) {
+  .chapter {
+    display: none;
+  }
+  .volume:hover .volumeRange,
+  .volume:focus-within .volumeRange {
+    width: 0;
+    margin-inline: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .segments,
+  .thumb,
+  .volumeRange,
+  .bigPlay {
+    transition: none;
+  }
+}

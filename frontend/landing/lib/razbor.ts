@@ -46,3 +46,22 @@ export function razborSize(file: File): string {
   const mb = file.size / 1024 / 1024;
   return mb < 1 ? 'меньше 1 МБ' : `${mb.toFixed(0)} МБ`;
 }
+
+/** «02:40» или «1:02:40» → секунды. Мусор считаем нулём: лучше начать сначала,
+ *  чем уронить страницу из-за опечатки в таймкоде. */
+export function toSeconds(time: string): number {
+  const parts = time.split(':').map((p) => Number(p.trim()));
+  if (parts.some((n) => !Number.isFinite(n))) return 0;
+  return parts.reduce((acc, n) => acc * 60 + n, 0);
+}
+
+/** Секунды → «2:40» или «1:02:40». Часы показываем, только если они есть: у
+ *  разбора одной работы их не бывает, и «0:02:40» читалось бы длиннее, чем надо. */
+export function formatTime(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  const s = total % 60;
+  const m = Math.floor(total / 60) % 60;
+  const h = Math.floor(total / 3600);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
