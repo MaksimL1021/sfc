@@ -1,6 +1,7 @@
 /* Ресет UA-хрома для «голых» кнопок (в globals.css общего ресета фона нет). */
 .cardBody,
 .check,
+.renameBtn,
 .back,
 .tcItem,
 .carBtn {
@@ -191,6 +192,89 @@
   color: var(--graphite);
   padding-right: 26px;
 }
+/* Метка грани под названием: КР1/ДЗ2 — адрес работы, по нему же стоит отметка
+   «пройдено», поэтому он остаётся на карточке и когда у работы есть своё название. */
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+/* Карандаш «переименовать» — только редактору: стоит слева от отметки «пройдено».
+   Обе кнопки абсолютные, на габарит карточки не влияют, поэтому у ученика карточка
+   остаётся ровно такой же; место под карандаш освобождает `.cardEditable`. */
+.renameBtn {
+  position: absolute;
+  top: 50%;
+  right: 48px;
+  transform: translateY(-50%);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--muted-2);
+  transition:
+    color 0.16s,
+    background 0.16s;
+}
+.renameBtn svg {
+  width: 16px;
+  height: 16px;
+}
+.renameBtn:hover {
+  color: var(--green);
+  background: var(--highlight);
+}
+/* У редактора в правом поле карточки живут две кнопки, а не одна, поэтому название
+   отодвигаем сильнее: иначе длинная тема заезжает под карандаш. */
+.cardEditable .cardTitle {
+  padding-right: 60px;
+}
+/* Карточка в режиме правки названия: тот же габарит и та же акцент-полоса, но внутри
+   форма, а не кликабельное тело. */
+.cardEdit {
+  cursor: default;
+}
+.cardEditBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 20px 16px 24px;
+}
+.titleInput {
+  width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--graphite);
+  background: var(--white);
+  border: 1px solid var(--border-input);
+  border-radius: 10px;
+}
+.titleInput:focus-visible {
+  outline: none;
+  border-color: var(--green);
+}
+.titleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.titleHint,
+.titleError {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted-2);
+}
+.titleError {
+  color: var(--error);
+}
 /* Отметка «пройдено» 1:1 как галочка маршрута (RouteVariants .box/.check/.checkPath):
    коробка 24×24 radius 7, галочка — SVG, «прорисовывается» по stroke. */
 .check {
@@ -235,7 +319,7 @@
   }
 }
 
-/* Пустая грань. */
+/* Колонка, пока контент номера ещё едет («Загрузка…»). */
 .empty {
   margin: 0;
   padding: 14px 6px;
@@ -258,11 +342,9 @@
   color: var(--muted-3);
 }
 
-/* Кнопка «+ Задача» в колонке NEW: видна только редактору, габарит как у карточки
-   работы, но пунктиром — это не работа, а место для новой. */
-/* Грань NEW без содержимого: за год новых типов ещё не добавили. Тот же габарит, что
-   и карточка-работа (min-height, radius, паддинги), но не карточка: прозрачный фон,
-   пунктирная обводка, без заливки и акцент-полосы. */
+/* Пустая грань: работ в ней нет (у NEW это норма весь год, у пустого
+   номера — все четыре). Тот же габарит, что и карточка-работа (min-height, radius,
+   паддинги), но не карточка: прозрачный фон, пунктирная обводка, без акцент-полосы. */
 .newEmpty {
   display: flex;
   align-items: center;
@@ -557,6 +639,16 @@
   /* Обложка лежит подложкой в полный размер, поэтому её углы надо обрезать по
      радиусу плеера: иначе скругление и рамка теряются под картинкой. */
   overflow: hidden;
+}
+/* Внутри колонки настоящий плеер: рамку, пропорцию и фон рисует он сам по
+   метаданным файла, поэтому колонка снимает свои 16/9 и свою рамку. Иначе кадр
+   вписывался бы в чужую пропорцию и по краям оставались бы чёрные поля. */
+.videoFits {
+  aspect-ratio: auto;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  overflow: visible;
 }
 /* Плеер там, где разбора нет: тот же габарит и то же место в сетке, но пунктир
    вместо рамки и без заливки — как пустая грань «NEW» в таблице работ. Внутри

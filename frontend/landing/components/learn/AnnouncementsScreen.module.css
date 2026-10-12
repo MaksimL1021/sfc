@@ -62,9 +62,43 @@
   font-size: var(--fs-body);
   line-height: 1.55;
   color: var(--muted-3);
-  /* Текст пишет редактор руками: переносы строк и пустые строки между абзацами
-     сохраняем как набрано. */
+}
+/* Текст пишет редактор руками: переносы строк сохраняем как набрано. `pre-wrap`
+   висит на абзацах и пунктах, а не на всей карточке: между блоками markdown
+   оставляет служебные переводы строки, и на карточке они дали бы пустые полосы. */
+.text p,
+.text li {
+  margin: 0;
   white-space: pre-wrap;
+}
+.text p + p,
+.text p + ul,
+.text p + ol,
+.text ul + p,
+.text ol + p {
+  margin-top: 10px;
+}
+.text ul,
+.text ol {
+  margin: 0;
+  padding-left: 22px;
+}
+/* Ссылка внутри фразы: зелёная и подчёркнутая, чтобы её было видно как ссылку, но
+   без смены кегля - она часть текста объявления, а не кнопка. */
+.link {
+  color: var(--green);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-thickness 0.16s;
+}
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+.link:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 /* Подвал карточки: слева отметка «прочитано», справа редакторские действия. */
@@ -207,6 +241,38 @@
 
 .dateInput,
 .titleInput,
+/* Панель над полем текста: пока в ней одна кнопка - вставить ссылку. Подсказка
+   рядом, чтобы было видно, как ссылка выглядит в наборе. */
+.textTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+.toolBtn {
+  appearance: none;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--green);
+  background: transparent;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition:
+    border-color 0.16s,
+    background 0.16s;
+}
+.toolBtn:hover {
+  border-color: var(--green);
+  background: var(--highlight);
+}
+.textHint {
+  font-size: 12px;
+  color: var(--muted-2);
+}
 .textInput {
   width: 100%;
   font-family: inherit;

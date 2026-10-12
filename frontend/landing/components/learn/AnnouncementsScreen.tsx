@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 import { ApiError } from '@/lib/api';
 import { formatAnnouncementDate } from '@/lib/announcements-data';
@@ -24,6 +26,9 @@ import styles from './AnnouncementsScreen.module.css';
  * прямо в ленте — форма это та же карточка, что и опубликованное объявление,
  * чтобы видеть результат на месте. Ученик редакторских кнопок не видит, а если
  * увидит (подменив роль в браузере), запись всё равно отобьёт бэкенд.
+ *
+ * Текст объявления - markdown узкого набора (`AnnouncementText`): ссылку прячем под
+ * словом, чтобы в ленте не висели голые адреса.
  */
 export function AnnouncementsScreen() {
   const { user } = useAuth();
@@ -138,7 +143,7 @@ function Card({
       {!isRead && <span className={styles.unread} aria-label="Не прочитано" />}
       <div className={styles.date}>{formatAnnouncementDate(item.date)}</div>
       <h2 className={styles.cardTitle}>{item.title}</h2>
-      <p className={styles.text}>{item.text}</p>
+      <AnnouncementText>{item.text}</AnnouncementText>
       <div className={styles.cardFoot}>
         <label className={styles.readRow}>
           <input type="checkbox" checked={isRead} onChange={onToggle} />
@@ -204,6 +209,66 @@ function Card({
   );
 }
 
+/** Что разрешено в тексте объявления. Список белый, а не чёрный: объявление это
+ *  короткая новость курса, заголовки, картинки и таблицы ей не нужны, а всё, чего
+ *  тут нет, отрисуется обычным текстом. */
+const ALLOWED = ['p', 'a', 'strong', 'em', 'del', 'ul', 'ol', 'li', 'code', 'br'];
+
+/** Протоколы, которым разрешено становиться ссылкой. Текст объявления пишет человек,
+ *  но прав у помощника меньше, чем у админа, и `javascript:` в ленте курса не должен
+ *  становиться кликабельным ни при какой опечатке. */
+function safeHref(url: string): string {
+  try {
+    const parsed = new URL(url, 'https://sfc.invalid');
+    return ['http:', 'https:', 'mailto:'].includes(parsed.protocol) ? url : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Текст объявления: markdown, из которого реально нужна одна вещь - ссылка под
+ * словом («запись [тут](https://…)»), а не голый адрес посреди фразы. Стек тот же,
+ * что у условий задач (`CondMarkdown`), формул тут не бывает, поэтому KaTeX не
+ * подключаем.
+ *
+ * Переносы строк редактор ставит руками и ждёт их на экране, поэтому `pre-wrap`
+ * висит на абзацах и пунктах списка (в markdown одиночный перенос схлопнулся бы в
+ * пробел). На всей карточке его держать нельзя: между блоками остаются служебные
+ * переводы строки, и они дали бы пустые полосы.
+ */
+function AnnouncementText({ children }: { children: string }) {
+  return (
+    <div className={styles.text}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        allowedElements={ALLOWED}
+        unwrapDisallowed
+        urlTransform={safeHref}
+        components={{
+          a: ({ href, children: label }) =>
+            // Адрес не прошёл проверку (urlTransform вернул пустую строку) - оставляем
+            // подпись обычным текстом: пустой href увёл бы по клику на саму страницу.
+            href ? (
+              <a
+                className={styles.link}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+              >
+                {label}
+              </a>
+            ) : (
+              <>{label}</>
+            ),
+        }}
+      >
+        {children}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
 /** Сегодняшняя дата как «YYYY-MM-DD» по местному времени (не UTC: иначе вечером
  *  форма подставляет завтрашний день). */
 function today(): string {
@@ -232,6 +297,27 @@ function AnnouncementForm({
   const [text, setText] = useState(initial?.text ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+
+  /** Обернуть выделенное слово в ссылку и поставить курсор в адрес. Руками набирать
+   *  квадратные скобки с круглыми - ровно та морока, из-за которой ссылку в итоге
+   *  вставляют голым адресом. */
+  function insertLink() {
+    const field = textRef.current;
+    if (!field) return;
+    const from = field.selectionStart;
+    const to = field.selectionEnd;
+    const label = text.slice(from, to) || 'текст ссылки';
+    const PREFIX = 'https://';
+    setText(`${text.slice(0, from)}[${label}](${PREFIX})${text.slice(to)}`);
+    // Курсор - сразу после «https://», чтобы дописать адрес. Ставим после перерисовки:
+    // до неё в поле ещё старый текст, и позиция уехала бы.
+    const caret = from + 1 + label.length + 2 + PREFIX.length;
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(caret, caret);
+    });
+  }
 
   const filled = title.trim() !== '' && text.trim() !== '' && date !== '';
 
@@ -279,8 +365,17 @@ function AnnouncementForm({
       <label className="sr-only" htmlFor="ann-text">
         Текст объявления
       </label>
+      <div className={styles.textTools}>
+        <button type="button" className={styles.toolBtn} onClick={insertLink}>
+          Ссылка
+        </button>
+        <span className={styles.textHint}>
+          Ссылка прячется под словом: [разбор вчерашней работы](адрес)
+        </span>
+      </div>
       <textarea
         id="ann-text"
+        ref={textRef}
         className={styles.textInput}
         placeholder="Текст объявления: что произошло и что делать ученику."
         value={text}
