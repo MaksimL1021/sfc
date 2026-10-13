@@ -12,6 +12,15 @@ class Settings(BaseSettings):
 
     # Shared infra database (the access service owns the ``access_grants`` table).
     database_url: str
+    # Потолок соединений с базой на процесс: pool_size + max_overflow. Базу делят
+    # все сервисы, поэтому сумма потолков должна влезать в её max_connections
+    # (100): семь сервисов с базой по 10 = 70, остальное остаётся миграциям,
+    # бэкапу и ручному psql.
+    db_pool_size: int = 5
+    db_max_overflow: int = 5
+    # Не держим соединение в пуле дольше получаса: так из него уходят те, что
+    # молча умерли на стороне сети или постгреса.
+    db_pool_recycle: int = 1800
     # Same JWT secret as auth, so access tokens validate here without a network hop.
     secret_key: str
     jwt_algorithm: str = "HS256"
