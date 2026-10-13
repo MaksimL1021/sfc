@@ -43,6 +43,32 @@ services:
       timeout: 3s
       retries: 10
 
+  # Ежедневный дамп базы с ротацией (deploy/backup.sh). Отдельный контейнер, а не
+  # systemd-таймер на хосте: так расписание лежит в репозитории, уезжает
+  # автодеплоем и видно в `docker compose ps` и в логах стека.
+  #
+  # Дампы в именованном томе `backups`, НЕ в bind-mount внутрь /root/sfc: там
+  # git clone, который автодеплой каждый раз откатывает `reset --hard`.
+  backup:
+    image: postgres:16-alpine
+    container_name: sfc-backup
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-sfc}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      PGDATABASE: ${POSTGRES_DB:-sfc}
+      BACKUP_KEEP: ${BACKUP_KEEP:-2}
+      BACKUP_INTERVAL: ${BACKUP_INTERVAL:-86400}
+    volumes:
+      - ./deploy/backup.sh:/usr/local/bin/backup.sh:ro
+      - backups:/backups
+    # Минуя штатный entrypoint образа postgres: нам нужен не сервер, а скрипт.
+    entrypoint: ["sh", "/usr/local/bin/backup.sh"]
+
   redis:
     image: redis:7-alpine
     container_name: sfc-redis
@@ -301,5 +327,6 @@ services:
 
 volumes:
   pgdata:
+  backups:
   redisdata:
   miniodata:
