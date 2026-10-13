@@ -106,7 +106,9 @@ export function toSeconds(time: string): number {
 /** Секунды → «2:40» или «1:02:40». Часы показываем, только если они есть: у
  *  разбора одной работы их не бывает, и «0:02:40» читалось бы длиннее, чем надо. */
 export function formatTime(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds || 0));
+  // Неизвестная длительность (`Infinity`, `NaN`) показывается нулём, а не
+  // «Infinity:NaN:NaN».
+  const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   const s = total % 60;
   const m = Math.floor(total / 60) % 60;
   const h = Math.floor(total / 3600);

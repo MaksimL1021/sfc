@@ -427,20 +427,46 @@ export function VideoPlayer({
   }, [muted, volume]);
 
   /* ── События самого <video> ───────────────────────────────────────────────── */
+  /** Длительность ещё выясняем прыжком в конец файла (см. `onLoadedMetadata`). */
+  const probing = useRef(false);
+
+  /** Файл готов: продолжить с запомненного места, если оно есть. */
+  const applyResume = (video: HTMLVideoElement) => {
+    video.playbackRate = rate;
+    const from = resume.current;
+    if (!from) return;
+    resume.current = null;
+    video.currentTime = from.time;
+    if (from.play) void video.play().catch(() => setPlaying(false));
+  };
+
   const onLoadedMetadata = () => {
     const video = videoRef.current;
     if (!video) return;
-    setDuration(video.duration || 0);
     // Файл загрузился: следующая ошибка снова заслуживает тихого повтора.
     retried.current = false;
     setFailed(false);
-    video.playbackRate = rate;
-    const from = resume.current;
-    if (from) {
-      resume.current = null;
-      video.currentTime = from.time;
-      if (from.play) void video.play().catch(() => setPlaying(false));
+    // У webm, записанного прямо в браузере, длительности в заголовке нет
+    // (`Infinity`), и время показывалось как «Infinity:NaN:NaN». Известный приём:
+    // прыжок далеко за конец заставляет браузер дочитать файл и узнать длину,
+    // после чего `durationchange` возвращает нас в начало.
+    if (!Number.isFinite(video.duration)) {
+      probing.current = true;
+      video.currentTime = 1e101;
+      return;
     }
+    setDuration(video.duration);
+    applyResume(video);
+  };
+
+  const onDurationChange = () => {
+    const video = videoRef.current;
+    if (!video || !Number.isFinite(video.duration)) return;
+    setDuration(video.duration);
+    if (!probing.current) return;
+    probing.current = false;
+    video.currentTime = 0;
+    applyResume(video);
   };
 
   /** Загрузить файл заново со свежей ссылкой, продолжив с того же места. Если
@@ -461,6 +487,7 @@ export function VideoPlayer({
   // Кольцо показываем с задержкой: короткая перемотка по уже скачанному иначе
   // давала бы мигание на долю секунды.
   const startBuffering = () => {
+    if (probing.current) return;
     if (bufferTimer.current) return;
     bufferTimer.current = setTimeout(() => setBuffering(true), 200);
   };
@@ -492,7 +519,7 @@ export function VideoPlayer({
 
   const onTimeUpdate = () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || probing.current) return;
     setCurrent(video.currentTime);
     // Скачанное считаем от текущего места: после перемотки вперёд скачанных
     // кусков несколько, и конец последнего из них показывал бы «загружено» там,
@@ -699,7 +726,7 @@ export function VideoPlayer({
         onLoadedMetadata={onLoadedMetadata}
         onTimeUpdate={onTimeUpdate}
         onProgress={onTimeUpdate}
-        onDurationChange={onLoadedMetadata}
+        onDurationChange={onDurationChange}
         onPlay={() => {
           setPlaying(true);
           setStarted(true);
