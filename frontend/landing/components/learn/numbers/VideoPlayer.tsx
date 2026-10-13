@@ -1060,6 +1060,7 @@ export function VideoPlayer({
                 value={muted ? 0 : volume}
                 aria-label="Громкость"
                 aria-valuetext={`${Math.round((muted ? 0 : volume) * 100)} процентов`}
+                style={{ ['--fill' as string]: `${(muted ? 0 : volume) * 100}%` }}
                 onChange={(e) => changeVolume(Number(e.target.value))}
               />
             </div>
