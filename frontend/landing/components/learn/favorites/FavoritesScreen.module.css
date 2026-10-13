@@ -1,6 +1,5 @@
 /* Ресет UA-хрома для «голых» кнопок (общего ресета фона в globals.css нет). */
-.tab,
-.more {
+.tab {
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
@@ -10,58 +9,31 @@
   color: inherit;
 }
 
-/* Второй шапки-строки у раздела нет. Фильтр по номерам стоит слева узкой зелёной
-   капсулой-индексом: она занимает ширину по содержимому, а не колонку во всю высоту,
-   поэтому карточкам достаётся почти весь экран. --head = высота шапки курса
-   (74px + 1px бордер). */
-.layout {
+/* Поля страницы даёт глобальный `.container`, как у номеров: карточки тянутся от
+   «К курсам» до профиля в шапке курса. --head = высота шапки курса (74px + 1px). */
+.page {
   --head: 75px;
-  --cap-w: 58px;
-  /* Высота полосы. Ограничение своё, а не «сколько влезет в окно»: капсула должна
-     оставаться короткой пилюлей у края, а не тянуться во весь экран. Что не влезло,
-     доступно прокруткой внутри неё, о ней говорит стрелка снизу. */
-  --cap-h: clamp(240px, 46dvh, 400px);
-  /* Ось капсулы: вертикаль, по которой она центрируется. Задана отдельно от ширины
-     специально, чтобы капсулу можно было сужать и расширять, а её середина при этом
-     оставалась на месте. 29px = половина ширины. */
-  --cap-axis: calc(var(--edge) + 29px);
-  /* Отбивка капсулы от карточек. */
-  --cap-gap: clamp(20px, 3vw, 44px);
-  /* Левое поле страницы: то же место, где начинается контент во всех остальных
-     разделах. Капсула зафиксирована, а значит про `.container` ничего не знает, и
-     без этого расчёта прижималась бы к краю окна, залезая на поля. Первый член
-     работает, пока окно уже `--maxw`, второй ловит совсем широкие экраны, где
-     контейнер уже центрируется. */
-  --edge: max(var(--gutter), calc((100vw - var(--maxw)) / 2 + var(--gutter)));
-  position: relative;
+  padding-top: clamp(20px, 2.4vw, 36px);
+  padding-bottom: clamp(60px, 8vw, 120px);
 }
 
-/* ── Капсула-индекс ──────────────────────────────────────────────────────── */
-/* Зелёное тело: оно НЕ скроллится, поэтому стрелка внизу может лежать поверх списка
-   и не уезжать вместе с ним. Прокручивается только `.tabs` внутри. */
-.capsule {
-  position: fixed;
-  top: calc(var(--head) + (100dvh - var(--head)) / 2);
-  left: var(--cap-axis);
-  transform: translate(-50%, -50%);
-  z-index: 10;
-  width: var(--cap-w);
-  max-height: min(var(--cap-h), calc(100dvh - var(--head) - 48px));
+/* ── Сегмент-контрол по номерам ──────────────────────────────────────────── */
+/* Светлая пилюля-подложка, выбранный номер белым «бегунком» с лёгкой тенью. Номеров
+   может стать много: тогда полоса прокручивается вбок, а не переносится. */
+.bar {
   display: flex;
-  flex-direction: column;
-  padding: 9px 4px;
-  border-radius: var(--radius-pill);
-  background: var(--green);
+  margin-bottom: clamp(16px, 2vw, 24px);
 }
 .tabs {
-  min-height: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 9px;
-  overflow-y: auto;
-  overscroll-behavior: contain; /* оверскролл капсулы не уходит на документ */
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  border-radius: var(--radius-pill);
+  background: var(--highlight);
 }
 .tabs::-webkit-scrollbar {
   display: none;
@@ -69,71 +41,31 @@
 
 .tab {
   flex: none;
-  width: 46px;
-  height: 30px;
-  display: grid;
-  place-items: center;
+  height: 36px;
+  padding: 0 18px;
   border-radius: var(--radius-pill);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  /* Приглушённо-белый, а не сплошной: иначе все номера кричат одинаково громко и
-     выбранный перестаёт выделяться. */
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--muted-3);
   white-space: nowrap;
   transition:
     background 0.16s,
-    color 0.16s;
+    color 0.16s,
+    box-shadow 0.16s;
 }
 .tab:hover {
-  color: #ffffff;
+  color: var(--graphite);
 }
 .tab:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: -1px;
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
 }
-.tabOn {
+.tabOn,
+.tabOn:hover {
   background: var(--white);
   color: var(--green);
-}
-
-/* Стрелка «есть ещё»: растушёвка из зелёного в прозрачный, из-под которой выглядывает
-   край следующего номера, плюс шеврон. Появляется, только когда список не домотан. */
-.more {
-  position: absolute;
-  left: 1px;
-  right: 1px;
-  bottom: 1px;
-  height: 36px;
-  display: grid;
-  place-items: end center;
-  padding-bottom: 6px;
-  border-radius: 0 0 var(--radius-pill) var(--radius-pill);
-  background: linear-gradient(to bottom, rgba(47, 90, 67, 0) 0%, var(--green) 62%);
-  color: rgba(255, 255, 255, 0.85);
-}
-.more:hover {
-  color: #ffffff;
-}
-.more:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: -3px;
-}
-.more svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* ── Колонка карточек ────────────────────────────────────────────────────── */
-/* Колонка начинается сразу за капсулой и кончается на правом поле страницы. */
-.main {
-  margin-left: calc(var(--cap-axis) + var(--cap-w) / 2 + var(--cap-gap));
-  padding: clamp(26px, 3.5vw, 52px) var(--edge) clamp(60px, 8vw, 120px) 0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 /* Заголовок раздела скрыт визуально, но остаётся для скринридера. */
@@ -156,7 +88,6 @@
   gap: clamp(16px, 2vw, 24px);
   margin: 0;
   padding: 0;
-  max-width: 1040px;
   list-style: none;
 }
 
@@ -164,15 +95,14 @@
 /* Зелёный пунктирный бокс — тот же язык, что у пустой грани «NEW» в таблице номера
    (`.newEmpty`): прозрачная заливка, dashed-обводка цвета `--green`, текст по центру. */
 /* Пустое состояние занимает весь экран под шапкой курса: область раздувается на всю
-   высоту вьюпорта (`.mainEmpty`), а сам пунктирный блок растягивается на неё целиком
+   высоту вьюпорта (`.pageEmpty`), а сам пунктирный блок растягивается на неё целиком
    (`flex: 1` по ширине, `align-items: stretch` по высоте). Так снизу не остаётся
    пустоты, а блок читается как полноценный экран, а не карточка в углу. */
-.mainEmpty {
+.pageEmpty {
   min-height: calc(100dvh - var(--head));
   display: flex;
   align-items: stretch;
-  padding-top: clamp(26px, 3.5vw, 52px);
-  padding-bottom: clamp(26px, 3.5vw, 52px);
+  padding-bottom: clamp(20px, 2.4vw, 36px);
 }
 .empty {
   flex: 1;
@@ -217,33 +147,4 @@
   font-size: var(--fs-lead);
   line-height: 1.5;
   color: var(--muted-3);
-}
-
-/* ── Узкие экраны ────────────────────────────────────────────────────────── */
-/* Капсула ложится набок и встаёт строкой над карточками: столбик у края съедал бы
-   треть ширины телефона. Номера прокручиваются вбок. */
-@media (max-width: 900px) {
-  .capsule {
-    position: static;
-    transform: none;
-    width: auto;
-    max-height: none;
-    margin: 16px var(--gutter) 0;
-    padding: 5px 6px;
-  }
-  .tabs {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 6px;
-    overflow-x: auto;
-    overflow-y: visible;
-  }
-  /* Лёжа капсула прокручивается вбок, и стрелка вниз врала бы. */
-  .more {
-    display: none;
-  }
-  .main {
-    margin-left: 0;
-    padding: clamp(20px, 4vw, 32px) var(--gutter) clamp(60px, 8vw, 100px);
-  }
 }
