@@ -223,25 +223,3 @@
     --cols: 1;
   }
 }
-
-/* Вход в админский экран «дыр» над сеткой. Видна только редактору. */
-.gapsLink {
-  display: inline-block;
-  margin-bottom: 16px;
-  padding: 9px 18px;
-  border: 1px dashed var(--border-soft);
-  border-radius: var(--radius-pill);
-  background: none;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--green);
-  cursor: pointer;
-  transition:
-    border-color 0.18s,
-    background 0.18s;
-}
-.gapsLink:hover {
-  border-color: var(--green);
-  background: var(--green-tint);
-}
