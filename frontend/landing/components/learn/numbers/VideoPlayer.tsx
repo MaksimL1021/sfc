@@ -20,10 +20,10 @@ import styles from './VideoPlayer.module.css';
  * браузера не показываем: она у каждого своя, в неё не положить таймкоды работы и
  * она не умеет наших горячих клавиш.
  *
- * Рамка подстраивается под кадр. Пропорция берётся из самого файла
- * (`videoWidth/videoHeight`) на `loadedmetadata`, поэтому у 16:9, 4:3 и вертикальной
- * записи рамка своя и чёрных полей по краям не остаётся. До метаданных держим 16/9:
- * это пропорция почти всех разборов, и кадр не прыгает при загрузке.
+ * Рамку задаёт не файл, а место на странице, как у YouTube: плеер занимает ровно
+ * тот прямоугольник строго 16/9, что и пустая пунктирная рамка «разбора пока нет»
+ * (`.video` в `WorkMedia`). Кадр вписывается целиком (`contain`): запись 16/9
+ * ложится без полей, другая пропорция получает полосы внутри рамки, но не обрезку.
  *
  * Пункта «Качество» в настройках НЕТ намеренно: разбор лежит одним файлом, вторых
  * дорожек не существует. Появятся (транскодирование при заливке) — тогда и меню.
@@ -194,7 +194,6 @@ export function VideoPlayer({
   const trackRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [ratio, setRatio] = useState(16 / 9);
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -308,9 +307,6 @@ export function VideoPlayer({
     const video = videoRef.current;
     if (!video) return;
     setDuration(video.duration || 0);
-    if (video.videoWidth > 0 && video.videoHeight > 0) {
-      setRatio(video.videoWidth / video.videoHeight);
-    }
   };
 
   const onTimeUpdate = () => {
@@ -418,7 +414,6 @@ export function VideoPlayer({
       className={`${styles.player}${controlsHidden ? ` ${styles.quiet}` : ''}${
         fullscreen ? ` ${styles.full}` : ''
       }`}
-      style={{ ['--ratio' as string]: String(ratio) }}
       role="region"
       aria-label={label}
       tabIndex={0}
