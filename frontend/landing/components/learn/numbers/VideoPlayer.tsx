@@ -85,6 +85,14 @@ function IconPlay() {
     </svg>
   );
 }
+function IconReplay({ className }: { className?: string }) {
+  return (
+    <svg {...svgBase} className={className} aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
+    </svg>
+  );
+}
 function IconPause() {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -210,6 +218,8 @@ export function VideoPlayer({
 
   const [playing, setPlaying] = useState(false);
   const [started, setStarted] = useState(false);
+  /** Видео досмотрено до конца: кнопки предлагают посмотреть заново, как на YouTube. */
+  const [ended, setEnded] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [buffered, setBuffered] = useState(0);
@@ -729,6 +739,7 @@ export function VideoPlayer({
         onDurationChange={onDurationChange}
         onPlay={() => {
           setPlaying(true);
+          setEnded(false);
           setStarted(true);
           wake();
         }}
@@ -736,10 +747,20 @@ export function VideoPlayer({
           setPlaying(false);
           setIdle(false);
         }}
-        onEnded={() => setPlaying(false)}
+        onEnded={() => {
+          setPlaying(false);
+          setEnded(true);
+          setIdle(false);
+          // Последний кадр: дотягиваем позицию и подсветку главы до конца, иначе
+          // они замирали на последнем timeupdate за долю секунды до финала.
+          onTimeUpdate();
+        }}
         onError={onError}
         onWaiting={startBuffering}
-        onSeeking={startBuffering}
+        onSeeking={() => {
+          setEnded(false);
+          startBuffering();
+        }}
         onPlaying={stopBuffering}
         onSeeked={onSeeked}
         onCanPlay={stopBuffering}
@@ -768,7 +789,7 @@ export function VideoPlayer({
 
       {/* Пауза пальцем: на сенсорном экране вместе с панелью по центру кадра
           стоит кнопка play/pause (её показывает только CSS при `hover: none`). */}
-      {started && !failed && !buffering && (
+      {started && !ended && !failed && !buffering && (
         <button
           type="button"
           className={styles.touchToggle}
@@ -779,6 +800,18 @@ export function VideoPlayer({
           }}
         >
           {playing ? <IconPause /> : <IconPlay />}
+        </button>
+      )}
+
+      {/* Досмотрели до конца: по центру кадра крупная кнопка «заново». */}
+      {ended && !failed && !buffering && (
+        <button
+          type="button"
+          className={styles.bigPlay}
+          aria-label="Смотреть заново"
+          onClick={togglePlay}
+        >
+          <IconReplay className={styles.replay} />
         </button>
       )}
 
@@ -854,10 +887,10 @@ export function VideoPlayer({
           <button
             type="button"
             className={styles.btn}
-            aria-label={playing ? 'Пауза' : 'Смотреть'}
+            aria-label={playing ? 'Пауза' : ended ? 'Смотреть заново' : 'Смотреть'}
             onClick={togglePlay}
           >
-            {playing ? <IconPause /> : <IconPlay />}
+            {playing ? <IconPause /> : ended ? <IconReplay /> : <IconPlay />}
           </button>
 
           <div className={styles.volume}>

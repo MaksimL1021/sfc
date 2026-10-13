@@ -62,6 +62,10 @@
   /* треугольник оптически уводит влево, поэтому сдвигаем его в центр кружка */
   margin-left: 4px;
 }
+/* Стрелка повтора симметрична, сдвиг треугольника ей не нужен. */
+.bigPlay .replay {
+  margin-left: 0;
+}
 @media (hover: hover) {
   .bigPlay:hover {
     background: var(--green);
