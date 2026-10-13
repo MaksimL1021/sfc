@@ -44,13 +44,57 @@
   box-shadow: 0 0 0 4px var(--green-tint);
 }
 
-.date {
-  font-size: var(--fs-small);
+/* Опубликованное объявление: дата отдельной колонкой слева, текст справа. Отступы
+   живут в .cardBody, поэтому у самой карточки их нет, а углы режет overflow. */
+.cardDated {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+}
+.cardBody {
+  position: relative;
+  padding: 22px 26px;
+}
+.dateCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 24px 0;
+  border-right: 1px solid var(--border);
+  background: var(--highlight);
+  transition: background 0.18s;
+}
+.dateDay {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--green);
+}
+.dateMonth {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+}
+.dateYear {
+  font-size: 12px;
   font-weight: 500;
   color: var(--muted-2);
 }
+/* Прочитано: колонка белая, число графитовое, месяц серый (нижний вариант макета). */
+.cardRead .dateCol {
+  background: var(--white);
+}
+.cardRead .dateDay {
+  color: var(--graphite);
+}
+.cardRead .dateMonth {
+  color: var(--muted);
+}
 .cardTitle {
-  margin-top: 6px;
   padding-right: 26px;
   font-size: clamp(19px, 1.5vw, 24px);
   font-weight: 650;
@@ -83,14 +127,26 @@
   margin: 0;
   padding-left: 22px;
 }
-/* Ссылка внутри фразы: зелёная и подчёркнутая, чтобы её было видно как ссылку, но
-   без смены кегля - она часть текста объявления, а не кнопка. */
+/* Ссылка внутри фразы: зелёная, полужирная, подчёркнутая и со стрелкой ↗ в конце,
+   чтобы её было видно как переход. Кегль тот же: она часть текста, а не кнопка. */
 .link {
   color: var(--green);
+  font-weight: 600;
   text-decoration: underline;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
   transition: text-decoration-thickness 0.16s;
+}
+.linkArrow {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-left: 3px;
+  vertical-align: -0.06em;
+  transition: transform 0.16s;
+}
+.link:hover .linkArrow {
+  transform: translate(1px, -1px);
 }
 .link:hover {
   text-decoration-thickness: 2px;
@@ -165,7 +221,8 @@
   stroke-dashoffset: 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .checkPath {
+  .checkPath,
+  .linkArrow {
     transition: none;
   }
 }
@@ -363,6 +420,16 @@
 @media (max-width: 560px) {
   .card {
     padding: 18px 18px;
+  }
+  .cardDated {
+    grid-template-columns: 64px minmax(0, 1fr);
+    padding: 0;
+  }
+  .cardBody {
+    padding: 18px;
+  }
+  .dateDay {
+    font-size: 26px;
   }
   .unread {
     right: 16px;
