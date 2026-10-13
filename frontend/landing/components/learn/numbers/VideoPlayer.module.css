@@ -8,23 +8,21 @@
   overflow: hidden;
   background: #000;
   border-radius: var(--radius-course);
+  /* Обводка снаружи кольцом, а не `border` и не слой поверх кадра. `border`
+     съедал по пикселю с каждого края: область под видео переставала быть ровно
+     16/9, и по бокам шли чёрные щели. Слой поверх кадра на скруглениях
+     накладывался на сглаженный край видео, цвет кадра вылезал за линию, и углы
+     выглядели неровными. Кольцо лежит целиком снаружи обрезки: одна толщина по
+     всему контуру, кадр не трогает. */
+  box-shadow: 0 0 0 1px var(--border);
 }
-/* Обводка рамки рисуется поверх кадра, а не `border` самого блока. Обычный
-   `border` съедал по пикселю с каждого края, область под видео переставала быть
-   ровно 16/9 (959.6×538.9 вместо 960×540), и видео 16/9 вписывалось с щелями
-   ~0.8 px слева и справа: по бокам рамки шли чёрные линии. */
-.player::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  border: 1px solid var(--border);
-  border-radius: inherit;
-  pointer-events: none;
-}
+/* Сам плеер в фокусе ничем не обводим, как у YouTube: фокус на нём ставится
+   программно (после клика по таймкоду или кнопке плеера), и любая клавиша иначе
+   рисовала бы зелёную рамку вокруг всего кадра. Обводка остаётся у кнопок
+   внутри, когда по ним ходят с Tab. */
+.player:focus,
 .player:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
+  outline: none;
 }
 /* Сцена: кадр, всё, что поверх него, и нижняя панель. Занимает всё, что не
    забрала колонка глав; её детям она служит рамкой вместо самого плеера. */
@@ -35,12 +33,10 @@
   height: 100%;
 }
 
-/* Во весь экран плеер без своей обводки и скругления. */
+/* Во весь экран плеер без своего кольца-обводки и скругления. */
 .full {
   border-radius: 0;
-}
-.full::after {
-  display: none;
+  box-shadow: none;
 }
 /* Кадр вписывается целиком (`contain`), как у YouTube: рамка всегда 16/9, видео
    16/9 заполняет её без полей, другая пропорция получает чёрные полосы внутри
@@ -414,73 +410,115 @@
   visibility: visible;
   transition: width 0.28s ease;
 }
+/* Карточка повторяет боковую панель таймкодов на странице (`.tcPanel` и строки
+   `.tcAllItem` в NumberScreen.module.css): те же отступы, шрифты, полоска и
+   подсветка текущей главы, только в тёмных цветах под чёрный экран. */
 .chaptersCard {
+  --ch-bg: #141a17;
+  --ch-line: rgba(255, 255, 255, 0.1);
+  --ch-ink: #ffffff;
+  --ch-muted: rgba(255, 255, 255, 0.55);
+  --ch-green: #8fd0aa;
+  --ch-tint: rgba(143, 208, 170, 0.12);
   display: flex;
   flex-direction: column;
   width: calc(var(--panel) - 12px);
   height: calc(100% - 24px);
   margin: 12px 12px 12px 0;
   overflow: hidden;
-  background: #1a1f1c;
-  border-radius: 12px;
+  background: var(--ch-bg);
+  border-radius: var(--radius-course);
 }
 .chaptersHead {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 6px 6px 16px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 10px 10px 6px 24px;
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ch-muted);
+  border-bottom: 1px solid var(--ch-line);
+}
+.chaptersHead .btn {
+  color: var(--ch-muted);
 }
 .chaptersList {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   margin: 0;
-  padding: 6px;
+  padding: 10px 16px 16px;
   overflow-y: auto;
   list-style: none;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 .chapterItem {
   appearance: none;
-  display: flex;
-  gap: 12px;
-  align-items: baseline;
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
   width: 100%;
-  padding: 9px 10px;
+  padding: 8px 10px 8px 5px;
   font: inherit;
   text-align: left;
-  color: #fff;
+  color: var(--ch-ink);
   background: transparent;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
+  transition: background 0.16s;
 }
 @media (hover: hover) {
   .chapterItem:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.06);
   }
 }
 .chapterItem:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ch-ink);
   outline-offset: -2px;
 }
-.chapterOn {
-  background: rgba(255, 255, 255, 0.16);
+.chapterRail {
+  align-self: stretch;
+  border-radius: 3px;
+  background: transparent;
+}
+.chapterStack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .chapterTime {
-  flex: none;
-  min-width: 4ch;
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-  color: #9fd3b4;
+  color: var(--ch-ink);
 }
 .chapterLabel {
-  font-size: 14px;
+  font-size: 12.5px;
   line-height: 1.35;
+  color: var(--ch-muted);
+}
+.chapterOn {
+  background: var(--ch-tint);
+}
+.chapterOn .chapterRail {
+  background: var(--ch-green);
+}
+.chapterOn .chapterTime {
+  color: var(--ch-green);
+}
+.chapterOn .chapterLabel {
+  color: var(--ch-ink);
 }
 
 .spacer {

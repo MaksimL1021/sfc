@@ -875,6 +875,16 @@ export function VideoPlayer({
       // Фокус с клавиатуры внутри плеера (Tab по кнопкам): панель должна быть
       // видна, иначе фокус стоял бы на невидимой кнопке. Программный фокус на
       // самой обёртке (после клика по таймкоду) сюда не относится.
+      // Клик мышью или пальцем по кнопке плеера возвращает фокус на сам плеер, как
+      // на YouTube. Иначе он оставался на кнопке, и следующая клавиша рисовала
+      // вокруг неё обводку. `detail === 0` это нажатие с клавиатуры (Enter): тогда
+      // фокус остаётся на кнопке, чтобы было видно, где ты. Обработчик на всплытии,
+      // то есть после самой кнопки; меню скорости при открытии переводит фокус на
+      // пункт уже своим эффектом, позже.
+      onClick={(e) => {
+        if (e.detail === 0 || e.target === e.currentTarget) return;
+        e.currentTarget.focus({ preventScroll: true });
+      }}
       onFocus={(e) => {
         if (e.target !== e.currentTarget && e.target.matches(':focus-visible')) setKeyFocus(true);
       }}
@@ -1171,8 +1181,14 @@ export function VideoPlayer({
                         onChapterChange?.(i);
                       }}
                     >
-                      <span className={styles.chapterTime}>{formatTime(marks[i])}</span>
-                      <span className={styles.chapterLabel}>{c.label}</span>
+                      {/* Разметка как у боковой панели таймкодов на странице
+                          (`.tcAllItem`): полоска слева, время крупно, подпись под
+                          ним. Время пишем как в таймкоде («00:40»), как там же. */}
+                      <span className={styles.chapterRail} aria-hidden="true" />
+                      <span className={styles.chapterStack}>
+                        <span className={styles.chapterTime}>{c.time}</span>
+                        <span className={styles.chapterLabel}>{c.label}</span>
+                      </span>
                     </button>
                   </li>
                 );
