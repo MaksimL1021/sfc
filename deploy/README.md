@@ -54,7 +54,11 @@ nano .env
 
 Обязательно заполнить:
 
-- `POSTGRES_PASSWORD` — сильный пароль БД.
+- `POSTGRES_PASSWORD` — сильный пароль суперюзера БД (им ходят бэкапы и psql,
+  но НЕ сервисы).
+- `APP_DB_PASSWORD` и `DATABASE_URL` — пароль роли `sfc_app`, под которой
+  работают сервисы, и строка подключения с ним. На чистом кластере роль
+  заводится сама при первом старте постгреса.
 - `SECRET_KEY`, `INTERNAL_TOKEN` — сгенерировать:
   `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`
 - `S3_ACCESS_KEY` / `S3_SECRET_KEY` — креды MinIO (любые сильные строки; ими же
@@ -144,6 +148,51 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/api/courses # ката
 > прислать уведомление, и доступ не выдастся никогда.
 
 ---
+
+## Роль sfc_app: перевести рантайм с суперюзера (один раз на сервере)
+
+Сервисы должны ходить в базу ролью `sfc_app` без `SUPERUSER`. `sfc` остаётся
+только для бэкапов, восстановления и ручного psql.
+
+На чистой установке роль заводится сама при первом старте постгреса (нужен
+`APP_DB_PASSWORD` в `.env`). На уже работающем сервере `initdb` не запускается,
+поэтому один раз руками:
+
+```bash
+cd ~/sfc
+
+# 1. Придумать пароль и дописать его в .env (в git этого файла нет)
+python3 -c "import secrets; print('APP_DB_PASSWORD=' + secrets.token_urlsafe(24))" >> .env
+
+# 2. Завести роль и передать ей владение таблицами
+set -a; . ./.env; set +a
+docker compose -f docker-compose.prod.yml exec -T postgres \
+  psql -v ON_ERROR_STOP=1 -v pw="$APP_DB_PASSWORD" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  < deploy/sql/app-role.sql
+
+# 3. Переключить строку подключения сервисов (одна строка в .env)
+#    DATABASE_URL=postgresql+asyncpg://sfc_app:<APP_DB_PASSWORD>@postgres:5432/sfc
+
+# 4. Перечитать окружение (простой несколько секунд)
+docker compose -f docker-compose.prod.yml up -d
+```
+
+Проверка:
+
+```bash
+# Роль не суперюзер и владеет таблицами
+docker compose -f docker-compose.prod.yml exec postgres psql -U sfc -d sfc \
+  -c "select rolname, rolsuper from pg_roles where rolname='sfc_app'" \
+  -c "select tableowner, count(*) from pg_tables where schemaname='public' group by 1"
+# Сервисы действительно ходят под ней
+docker compose -f docker-compose.prod.yml exec postgres psql -U sfc -d sfc \
+  -c "select usename, count(*) from pg_stat_activity where datname='sfc' group by 1"
+# Миграции проходят (в логах любого сервиса после рестарта)
+docker compose -f docker-compose.prod.yml logs content | grep -i alembic | tail -3
+```
+
+Если что-то пошло не так, откат это возврат прежней строки `DATABASE_URL`
+(суперюзер `sfc`) и `up -d`: роль и владение таблицами этому не мешают.
 
 ## Обновление после изменений в коде
 
