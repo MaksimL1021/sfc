@@ -63,6 +63,9 @@ interface VariantsValue {
   ) => Promise<void>;
   /** Убрать разбор; сам вариант остаётся в витрине. */
   removeVideo: (id: string) => Promise<void>;
+  /** Перезапросить витрину: свежие подписанные ссылки на разборы, когда старая
+   *  протухла у открытого плеера. */
+  refresh: () => Promise<void>;
 }
 
 const VariantsContext = createContext<VariantsValue | null>(null);
@@ -184,8 +187,18 @@ export function VariantsProvider({
   );
 
   const value = useMemo<VariantsValue>(
-    () => ({ items, years: toYears(items), ready, create, update, remove, saveVideo, removeVideo }),
-    [items, ready, create, update, remove, saveVideo, removeVideo],
+    () => ({
+      items,
+      years: toYears(items),
+      ready,
+      create,
+      update,
+      remove,
+      saveVideo,
+      removeVideo,
+      refresh,
+    }),
+    [items, ready, create, update, remove, saveVideo, removeVideo, refresh],
   );
 
   return <VariantsContext.Provider value={value}>{children}</VariantsContext.Provider>;

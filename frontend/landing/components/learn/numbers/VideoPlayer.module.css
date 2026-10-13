@@ -67,6 +67,53 @@
   transform: translate(-50%, -50%) scale(1.04);
 }
 
+/* Видео не загрузилось и после тихого повтора: сообщение поверх кадра, панель
+   управления под ним не нужна. */
+.failed {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  background: #000;
+}
+.failedText {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
+.failedHint {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+.failedBtn {
+  appearance: none;
+  margin-top: 14px;
+  padding: 10px 20px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--graphite);
+  background: #fff;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.failedBtn:hover {
+  background: var(--highlight);
+}
+.failedBtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 /* ── Панель управления ────────────────────────────────────────────────────── */
 .bar {
   position: absolute;

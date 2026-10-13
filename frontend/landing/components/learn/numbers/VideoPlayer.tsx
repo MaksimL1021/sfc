@@ -187,6 +187,7 @@ export function VideoPlayer({
   chapters = [],
   seek = null,
   onChapterChange,
+  onSourceExpired,
 }: {
   src: string;
   /** Доступная подпись плеера: что это за разбор. */
@@ -197,6 +198,10 @@ export function VideoPlayer({
   seek?: SeekRequest | null;
   /** Воспроизведение перешло в другую главу (подсветка в панели идёт за видео). */
   onChapterChange?: (index: number) => void;
+  /** Видео не загрузилось. Чаще всего протухла подписанная ссылка (живёт 6 ч, а
+   *  вкладку оставляют открытой на ночь): экран перезапрашивает разбор, и плеер
+   *  продолжает со свежей ссылкой с того же места. */
+  onSourceExpired?: () => Promise<void>;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -215,6 +220,15 @@ export function VideoPlayer({
   const [menu, setMenu] = useState(false);
   const [idle, setIdle] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
+  /** Видео не загрузилось и после повтора: вместо кадра сообщение и кнопка. */
+  const [failed, setFailed] = useState(false);
+  /** Тихий повтор со свежей ссылкой уже был: второй раз ошибку показываем. */
+  const retried = useRef(false);
+  /** Откуда и в каком состоянии продолжить, когда файл загрузится заново. */
+  const resume = useRef<{ time: number; play: boolean } | null>(null);
+  /** Текущая ссылка: после перезапроса сравниваем, пришла ли новая. */
+  const srcRef = useRef(src);
+  srcRef.current = src;
   /** Подсказка над линией: куда попадёт клик. null — указателя на линии нет. */
   const [hoverAt, setHoverAt] = useState<number | null>(null);
 
@@ -316,6 +330,48 @@ export function VideoPlayer({
     const video = videoRef.current;
     if (!video) return;
     setDuration(video.duration || 0);
+    // Файл загрузился: следующая ошибка снова заслуживает тихого повтора.
+    retried.current = false;
+    setFailed(false);
+    const from = resume.current;
+    if (from) {
+      resume.current = null;
+      video.currentTime = from.time;
+      if (from.play) void video.play().catch(() => setPlaying(false));
+    }
+  };
+
+  /** Загрузить файл заново со свежей ссылкой, продолжив с того же места. Если
+   *  экран отдал ту же ссылку (перезапрос не удался), перечитываем её сами. */
+  const reloadSource = async (play: boolean) => {
+    const video = videoRef.current;
+    if (!video) return;
+    resume.current = { time: video.currentTime || current, play };
+    const before = srcRef.current;
+    try {
+      await onSourceExpired?.();
+    } catch {
+      /* перезапрос не удался: попробуем ту же ссылку */
+    }
+    if (srcRef.current === before) video.load();
+  };
+
+  const onError = () => {
+    const wasPlaying = playing;
+    setPlaying(false);
+    if (!retried.current) {
+      retried.current = true;
+      void reloadSource(wasPlaying);
+      return;
+    }
+    resume.current = null;
+    setFailed(true);
+  };
+
+  const retry = () => {
+    setFailed(false);
+    retried.current = true;
+    void reloadSource(true);
   };
 
   const onTimeUpdate = () => {
@@ -446,13 +502,24 @@ export function VideoPlayer({
           setIdle(false);
         }}
         onEnded={() => setPlaying(false)}
+        onError={onError}
         onClick={togglePlay}
         onDoubleClick={toggleFullscreen}
       />
 
       {/* Крупная кнопка по центру — пока разбор не запускали. Дальше управление
           целиком в нижней панели, как в любом привычном плеере. */}
-      {!started && (
+      {failed && (
+        <div className={styles.failed} role="alert">
+          <p className={styles.failedText}>Не получилось загрузить разбор</p>
+          <p className={styles.failedHint}>Проверь интернет и попробуй ещё раз.</p>
+          <button type="button" className={styles.failedBtn} onClick={retry}>
+            Попробовать ещё раз
+          </button>
+        </div>
+      )}
+
+      {!started && !failed && (
         <button
           type="button"
           className={styles.bigPlay}

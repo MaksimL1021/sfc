@@ -45,7 +45,7 @@ const DONE_LABEL = 'Вариант пройден';
  */
 export function VariantScreen({ courseId, variantId }: { courseId: string; variantId: string }) {
   const { solved, toggle } = useSolvedVariants(courseId);
-  const { items, ready, saveVideo, removeVideo } = useVariants();
+  const { items, ready, saveVideo, removeVideo, refresh } = useVariants();
 
   const v = items.find((x) => x.id === variantId);
   if (!v) {
@@ -76,6 +76,7 @@ export function VariantScreen({ courseId, variantId }: { courseId: string; varia
             videoUrl={v.video_url}
             isDone={solved.has(v.id)}
             onToggleDone={() => toggle(v.id)}
+            onSourceExpired={refresh}
           />
         ) : (
           <NoRazbor isDone={solved.has(v.id)} onToggleDone={() => toggle(v.id)} />
@@ -104,6 +105,7 @@ function Razbor({
   videoUrl,
   isDone,
   onToggleDone,
+  onSourceExpired,
 }: {
   variant: VariantRow;
   /** Подписанная ссылка на файл разбора — отдельным пропом, потому что сюда
@@ -111,6 +113,8 @@ function Razbor({
   videoUrl: string;
   isDone: boolean;
   onToggleDone: () => void;
+  /** Ссылка на файл протухла: перезапросить витрину со свежими ссылками. */
+  onSourceExpired: () => Promise<void>;
 }) {
   // Позиция разбора: клик по таймкоду перематывает видео (как в разборе работы),
   // а подсветку строки двигает само воспроизведение.
@@ -127,6 +131,7 @@ function Razbor({
           chapters={timecodes}
           seek={seek}
           onChapterChange={setAt}
+          onSourceExpired={onSourceExpired}
         />
       }
       coverFits
