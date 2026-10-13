@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { WorkDone } from './WorkDone';
 import styles from './NumberScreen.module.css';
@@ -48,6 +48,23 @@ type Blank = Common & {
 export function WorkMedia(props: WithVideo | Blank) {
   const { doneLabel, isDone, onToggleDone } = props;
   const blank = props.blank;
+  const at = props.blank ? -1 : props.at;
+
+  // Подсвеченная глава уехала за край панели (видео идёт дальше, а глав много):
+  // докручиваем панель к ней, как список глав на YouTube. Крутим только саму
+  // панель, а не страницу (`scrollIntoView` потянул бы и её), и только если
+  // строка не видна целиком, чтобы панель не дёргалась на каждой смене главы.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = scrollRef.current;
+    const row = box?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!box || !row) return;
+    const top = row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    const bottom = top + row.offsetHeight;
+    if (top < box.scrollTop || bottom > box.scrollTop + box.clientHeight) {
+      box.scrollTo({ top: Math.max(0, top - box.clientHeight / 3), behavior: 'smooth' });
+    }
+  }, [at]);
 
   return (
     <div className={styles.headRow}>
@@ -68,7 +85,7 @@ export function WorkMedia(props: WithVideo | Blank) {
         <div className={styles.tcPanel}>
           <div className={styles.tcPanelInner}>
             <div className={styles.tcPanelHead}>Таймкоды</div>
-            <div className={styles.tcScroll}>
+            <div className={styles.tcScroll} ref={scrollRef}>
               {/* Без разбора список пустой: панель остаётся на месте, но текста
                   в ней нет. */}
               {blank ? null : (
