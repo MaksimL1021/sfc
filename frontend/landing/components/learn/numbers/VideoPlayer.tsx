@@ -141,6 +141,15 @@ function IconExpand({ exit }: { exit: boolean }) {
   );
 }
 
+/** Индекс главы, которая уже началась к моменту `seconds`, или -1, если видео ещё
+ *  до первого таймкода (первая глава не обязана начинаться с нуля). Запас 0.25 с:
+ *  после перемотки на таймкод `currentTime` бывает на долю секунды раньше метки. */
+function chapterAt(marks: number[], seconds: number): number {
+  let index = -1;
+  for (let i = 0; i < marks.length; i++) if (seconds + 0.25 >= marks[i]) index = i;
+  return index;
+}
+
 /** Доля 0..1 по позиции указателя внутри дорожки. */
 function ratioAt(track: HTMLElement, clientX: number): number {
   const box = track.getBoundingClientRect();
@@ -317,11 +326,9 @@ export function VideoPlayer({
       setBuffered(video.buffered.end(video.buffered.length - 1));
     }
     if (!onChapterChange || marks.length === 0) return;
-    // Последняя глава, которая уже началась. Подсветку в панели двигает видео, а
-    // не клик, поэтому обратно наверх идёт только индекс — без запроса перемотки.
-    let index = 0;
-    for (let i = 0; i < marks.length; i++) if (video.currentTime + 0.25 >= marks[i]) index = i;
-    onChapterChange(index);
+    // Последняя глава, которая уже началась (-1 до первого таймкода). Подсветку в
+    // панели двигает видео, а не клик, поэтому наверх идёт только индекс.
+    onChapterChange(chapterAt(marks, video.currentTime));
   };
 
   /* ── Линия прогресса ──────────────────────────────────────────────────────── */
@@ -399,14 +406,12 @@ export function VideoPlayer({
   };
 
   const progress = duration > 0 ? current / duration : 0;
-  const playedChapter =
-    marks.length === 0
-      ? null
-      : chapters[marks.reduce((best, m, i) => (current + 0.25 >= m ? i : best), 0)];
-  const hoverChapter =
-    hoverAt === null || marks.length === 0
-      ? null
-      : chapters[marks.reduce((best, m, i) => (hoverAt + 0.25 >= m ? i : best), 0)];
+  const playedChapter = chapters[chapterAt(marks, current)] ?? null;
+  const hoverChapter = hoverAt === null ? null : (chapters[chapterAt(marks, hoverAt)] ?? null);
+  // Куски линии. Если первый таймкод не с нуля, перед ним стоит безымянный кусок
+  // от начала видео: иначе первые секунды на линии не рисовались бы вовсе, а
+  // ползунок уезжал бы относительно кусков. Без таймкодов линия одна сплошная.
+  const starts = marks.length === 0 || marks[0] > 0 ? [0, ...marks] : marks;
 
   return (
     <div
@@ -475,11 +480,11 @@ export function VideoPlayer({
           onPointerCancel={onTrackUp}
           onPointerLeave={() => setHoverAt(null)}
         >
-          {/* Главы: линия режется по таймкодам работы, между кусками зазор. У разбора
-              без таймкодов остаётся одна сплошная полоса. */}
+          {/* Главы: линия режется по таймкодам работы (`starts`), между кусками
+              зазор. У разбора без таймкодов остаётся одна сплошная полоса. */}
           <div className={styles.segments}>
-            {(marks.length > 0 ? marks : [0]).map((from, i) => {
-              const to = i + 1 < marks.length ? marks[i + 1] : duration || from + 1;
+            {starts.map((from, i) => {
+              const to = i + 1 < starts.length ? starts[i + 1] : duration || from + 1;
               const width = duration > 0 ? ((to - from) / duration) * 100 : 100;
               const done = duration > 0 ? (current - from) / Math.max(to - from, 0.001) : 0;
               const buf = duration > 0 ? (buffered - from) / Math.max(to - from, 0.001) : 0;
