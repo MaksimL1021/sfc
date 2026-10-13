@@ -229,6 +229,8 @@ export function VideoPlayer({
   const [rate, setRate] = useState(() => remembered(RATE_KEY, 1, 0.25, 2));
   const [fullscreen, setFullscreen] = useState(false);
   const [menu, setMenu] = useState(false);
+  /** Список глав поверх видео (как «Главы» на YouTube), открывается из панели. */
+  const [chaptersOpen, setChaptersOpen] = useState(false);
   const [idle, setIdle] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   /** Видео ждёт данные (перемотка в нескачанное, медленная сеть): крутим кольцо. */
@@ -387,7 +389,25 @@ export function VideoPlayer({
 
   // Прячем панель, только когда видео реально идёт и ученик ничего не делает: на
   // паузе, в открытом меню и при перетаскивании ползунка она нужна на месте.
-  const controlsHidden = playing && idle && !menu && !scrubbing && hoverAt === null;
+  const controlsHidden =
+    playing && idle && !menu && !chaptersOpen && !scrubbing && hoverAt === null;
+
+  /* ── Главы поверх видео ───────────────────────────────────────────────────── */
+  // Как на YouTube: во весь экран название текущей главы в панели становится
+  // кнопкой и открывает список всех глав справа поверх кадра. В обычном режиме
+  // он не нужен: панель таймкодов и так видна рядом с видео (на телефоне под ним).
+  const canOpenChapters = chapters.length > 0 && fullscreen;
+  useEffect(() => {
+    if (!canOpenChapters) setChaptersOpen(false);
+  }, [canOpenChapters]);
+  const chaptersListRef = useRef<HTMLUListElement>(null);
+  // Открыли список: текущая глава сразу на виду.
+  useEffect(() => {
+    if (!chaptersOpen) return;
+    const list = chaptersListRef.current;
+    const row = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (list && row) list.scrollTop = Math.max(0, row.offsetTop - list.clientHeight / 3);
+  }, [chaptersOpen]);
 
   /* ── Касания (телефон, планшет), как в мобильном YouTube ──────────────────── */
   // Тап по кадру показывает или прячет панель, а не ставит паузу: пауза у пальца
@@ -713,6 +733,9 @@ export function VideoPlayer({
     } else if (key === 'f' || key === 'F' || key === 'а' || key === 'А') {
       handled();
       toggleFullscreen();
+    } else if (key === 'Escape' && chaptersOpen) {
+      handled();
+      setChaptersOpen(false);
     } else if (key === 'Escape' && menu) {
       handled();
       setMenu(false);
@@ -863,6 +886,50 @@ export function VideoPlayer({
         </button>
       )}
 
+      {chaptersOpen && (
+        <div className={styles.chapters} role="dialog" aria-label="Таймкоды">
+          <div className={styles.chaptersHead}>
+            <span>Таймкоды</span>
+            <button
+              type="button"
+              className={styles.btn}
+              aria-label="Закрыть таймкоды"
+              onClick={() => setChaptersOpen(false)}
+            >
+              <svg {...svgBase} aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+          <ul className={styles.chaptersList} ref={chaptersListRef}>
+            {chapters.map((c, i) => {
+              const on = i === chapterAt(marks, shown);
+              return (
+                <li key={i}>
+                  <button
+                    type="button"
+                    className={`${styles.chapterItem}${on ? ` ${styles.chapterOn}` : ''}`}
+                    aria-current={on ? 'true' : undefined}
+                    onClick={() => {
+                      // Как клик по таймкоду в боковой панели: перемотка и запуск.
+                      // Список остаётся открытым, как на YouTube.
+                      const video = videoRef.current;
+                      if (!video) return;
+                      video.currentTime = marks[i];
+                      if (video.paused) void video.play().catch(() => setPlaying(false));
+                      onChapterChange?.(i);
+                    }}
+                  >
+                    <span className={styles.chapterTime}>{formatTime(marks[i])}</span>
+                    <span className={styles.chapterLabel}>{c.label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       <div className={styles.bar} onPointerMove={wake}>
         <div
           ref={trackRef}
@@ -957,7 +1024,22 @@ export function VideoPlayer({
 
           {/* Текущая глава подписью в панели: во весь экран боковой список таймкодов
               не виден, и без неё непонятно, какую задачу сейчас разбирают. */}
-          {playedChapter && <span className={styles.chapter}>{playedChapter.label}</span>}
+          {canOpenChapters ? (
+            <button
+              type="button"
+              className={styles.chapterBtn}
+              aria-expanded={chaptersOpen}
+              aria-label={`${playedChapter ? `${playedChapter.label}. ` : ''}Все таймкоды`}
+              onClick={() => setChaptersOpen((open) => !open)}
+            >
+              <span className={styles.chapterText}>{playedChapter?.label ?? 'Таймкоды'}</span>
+              <svg {...svgBase} aria-hidden="true">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
+          ) : (
+            playedChapter && <span className={styles.chapter}>{playedChapter.label}</span>
+          )}
 
           <span className={styles.spacer} />
 

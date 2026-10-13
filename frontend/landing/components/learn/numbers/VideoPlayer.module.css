@@ -338,6 +338,8 @@
 
 .time {
   padding-left: 6px;
+  /* «2:30 / 3:00» одной строкой: на узкой панели оно переносилось надвое. */
+  white-space: nowrap;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: #fff;
@@ -355,6 +357,120 @@
   text-overflow: ellipsis;
   color: rgba(255, 255, 255, 0.8);
 }
+/* То же название главы, но кнопкой: во весь экран открывает список глав поверх
+   кадра (боковой панели таймкодов там не видно). */
+.chapterBtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 34ch;
+  height: 32px;
+  margin-left: 6px;
+  padding: 0 6px 0 10px;
+  font: inherit;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.chapterBtn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.chapterText {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) {
+  .chapterBtn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+}
+.chapterBtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+/* Список глав поверх кадра, справа, над нижней панелью (её кнопки не
+   перекрывает). Как «Главы» на YouTube: текущая подсвечена, клик перематывает. */
+.chapters {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 72px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100% - 24px));
+  overflow: hidden;
+  background: rgba(15, 20, 17, 0.94);
+  border-radius: 12px;
+}
+.chaptersHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 6px 6px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.chaptersList {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+.chapterItem {
+  appearance: none;
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  width: 100%;
+  padding: 9px 10px;
+  font: inherit;
+  text-align: left;
+  color: #fff;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .chapterItem:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+.chapterItem:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.chapterOn {
+  background: rgba(255, 255, 255, 0.16);
+}
+.chapterTime {
+  flex: none;
+  min-width: 4ch;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #9fd3b4;
+}
+.chapterLabel {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
 .spacer {
   flex: 1;
 }
@@ -413,6 +529,10 @@
 @media (max-width: 560px) {
   .chapter {
     display: none;
+  }
+  /* Во весь экран на телефоне кнопка главы нужна, но короче. */
+  .chapterBtn {
+    max-width: 38vw;
   }
   .volume:hover .volumeRange,
   .volume:focus-within .volumeRange {
