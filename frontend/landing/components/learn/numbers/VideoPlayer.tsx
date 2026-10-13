@@ -321,12 +321,29 @@ export function VideoPlayer({
     video.currentTime = Math.min(video.duration || 0, Math.max(0, seconds));
   }, []);
 
+  /** Последняя слышимая громкость: к ней возвращает «Включить звук», если
+   *  ползунок довели до нуля (иначе кнопка снимала бы «без звука» при громкости 0
+   *  и звука всё равно не было бы). */
+  const audible = useRef(volume > 0 ? volume : 1);
+
   const changeVolume = useCallback((next: number) => {
     const value = Math.min(1, Math.max(0, next));
     setVolume(value);
+    if (value > 0) audible.current = value;
     // Громкость крутили руками — значит, звук нужен: снимаем «без звука».
     if (value > 0) setMuted(false);
   }, []);
+
+  /** Кнопка звука и клавиша M, как на YouTube: тишина (выключено или ноль на
+   *  ползунке) → звук на прежней громкости; звук → без звука. */
+  const toggleMute = useCallback(() => {
+    if (muted || volume === 0) {
+      setMuted(false);
+      if (volume === 0) setVolume(audible.current);
+    } else {
+      setMuted(true);
+    }
+  }, [muted, volume]);
 
   /* ── События самого <video> ───────────────────────────────────────────────── */
   const onLoadedMetadata = () => {
@@ -460,7 +477,7 @@ export function VideoPlayer({
       changeVolume(volume - 0.05);
     } else if (key === 'm' || key === 'M' || key === 'ь' || key === 'Ь') {
       handled();
-      setMuted((on) => !on);
+      toggleMute();
     } else if (key === 'f' || key === 'F' || key === 'а' || key === 'А') {
       handled();
       toggleFullscreen();
@@ -626,8 +643,8 @@ export function VideoPlayer({
               type="button"
               className={styles.btn}
               aria-label={muted || volume === 0 ? 'Включить звук' : 'Выключить звук'}
-              aria-pressed={muted}
-              onClick={() => setMuted((on) => !on)}
+              aria-pressed={muted || volume === 0}
+              onClick={toggleMute}
             >
               <IconVolume muted={muted || volume === 0} />
             </button>
