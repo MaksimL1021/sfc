@@ -37,50 +37,14 @@
   height: 100%;
   object-fit: contain;
 }
-/* Ученик смотрит и не трогает мышь — панель и курсор уходят с кадра. */
+/* Панель спрятана: мышь не над кадром или не двигается во время просмотра.
+   Курсор над кадром тоже прячем, чтобы не мешал смотреть. */
 .quiet {
   cursor: none;
 }
 .quiet .bar {
   opacity: 0;
   pointer-events: none;
-}
-
-/* Крупная кнопка по центру, пока разбор не запускали. */
-.bigPlay {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  padding: 0;
-  color: #fff;
-  background: rgba(24, 35, 29, 0.6);
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
-  border-radius: 50%;
-  cursor: pointer;
-  transition:
-    background 0.16s,
-    transform 0.16s;
-}
-.bigPlay svg {
-  width: 28px;
-  height: 28px;
-  /* треугольник оптически уводит влево, поэтому сдвигаем его в центр кружка */
-  margin-left: 4px;
-}
-/* Стрелка повтора симметрична, сдвиг треугольника ей не нужен. */
-.bigPlay .replay {
-  margin-left: 0;
-}
-@media (hover: hover) {
-  .bigPlay:hover {
-    background: var(--green);
-    transform: translate(-50%, -50%) scale(1.04);
-  }
 }
 
 /* Кольцо загрузки по центру кадра, пока видео ждёт данные. Клики проходят
@@ -151,38 +115,6 @@
 .failedBtn:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
-}
-
-/* Кнопка play/pause по центру для пальца. На устройствах с мышью её нет (пауза
-   кликом по кадру), на сенсорных она живёт и прячется вместе с панелью. */
-.touchToggle {
-  display: none;
-}
-@media (hover: none) {
-  .touchToggle {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    margin: -32px 0 0 -32px;
-    padding: 0;
-    color: #fff;
-    background: rgba(0, 0, 0, 0.45);
-    border: none;
-    border-radius: 50%;
-    transition: opacity 0.2s;
-  }
-  .touchToggle svg {
-    width: 26px;
-    height: 26px;
-  }
-  .quiet .touchToggle {
-    opacity: 0;
-    pointer-events: none;
-  }
 }
 
 /* ── Панель управления ────────────────────────────────────────────────────── */
@@ -587,8 +519,7 @@
   .bar,
   .segments,
   .thumb,
-  .volumeRange,
-  .bigPlay {
+  .volumeRange {
     transition: none;
   }
 }

@@ -86,9 +86,9 @@ function IconPlay() {
     </svg>
   );
 }
-function IconReplay({ className }: { className?: string }) {
+function IconReplay() {
   return (
-    <svg {...svgBase} className={className} aria-hidden="true">
+    <svg {...svgBase} aria-hidden="true">
       <path d="M3 12a9 9 0 1 0 3-6.7" />
       <path d="M3 4v5h5" />
     </svg>
@@ -218,7 +218,6 @@ export function VideoPlayer({
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [playing, setPlaying] = useState(false);
-  const [started, setStarted] = useState(false);
   /** Видео досмотрено до конца: кнопки предлагают посмотреть заново, как на YouTube. */
   const [ended, setEnded] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -231,7 +230,11 @@ export function VideoPlayer({
   const [menu, setMenu] = useState(false);
   /** Список глав поверх видео (как «Главы» на YouTube), открывается из панели. */
   const [chaptersOpen, setChaptersOpen] = useState(false);
-  const [idle, setIdle] = useState(false);
+  // При загрузке с мышью панель спрятана (появится при наведении), а на сенсорном
+  // экране видна: наведения там нет, и без неё непонятно, где запуск.
+  const [idle, setIdle] = useState(
+    () => typeof window === 'undefined' || !window.matchMedia('(hover: none)').matches,
+  );
   const [scrubbing, setScrubbing] = useState(false);
   /** Видео ждёт данные (перемотка в нескачанное, медленная сеть): крутим кольцо. */
   const [buffering, setBuffering] = useState(false);
@@ -334,12 +337,29 @@ export function VideoPlayer({
     void wrap.requestFullscreen().catch(() => setFullscreen(false));
   }, []);
 
-  /* ── Панель: показываем по движению, прячем в покое во время воспроизведения ─ */
+  /* ── Нижняя панель: появляется при наведении, как на YouTube ─────────────── */
+  // Мышь над кадром: панель видна; на паузе стоит, пока мышь над видео, а во
+  // время просмотра прячется через 2.5 с покоя. Мышь ушла: панель прячется сразу.
+  // Палец (наведения нет): тап показывает и прячет панель, на паузе она стоит до
+  // следующего тапа. Клавиши показывают её ненадолго, а при переходе по кнопкам
+  // с Tab она видна всё время, пока фокус внутри. Крупных кнопок по центру
+  // кадра нет: запуск только кнопкой в панели.
+  const [hovered, setHovered] = useState(false);
+  const [keyFocus, setKeyFocus] = useState(false);
+  const touchMode = useRef(false);
   const wake = useCallback(() => {
     setIdle(false);
     if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = null;
+    // На паузе палец сам решает, когда спрятать панель (следующим тапом).
+    if (touchMode.current && videoRef.current?.paused) return;
     hideTimer.current = setTimeout(() => setIdle(true), HIDE_AFTER_MS);
   }, []);
+  const sleep = () => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = null;
+    setIdle(true);
+  };
 
   useEffect(() => () => void (hideTimer.current && clearTimeout(hideTimer.current)), []);
 
@@ -389,8 +409,16 @@ export function VideoPlayer({
 
   // Прячем панель, только когда видео реально идёт и ученик ничего не делает: на
   // паузе, в открытом меню и при перетаскивании ползунка она нужна на месте.
-  const controlsHidden =
-    playing && idle && !menu && !chaptersOpen && !scrubbing && hoverAt === null;
+  const controlsHidden = !(
+    !idle ||
+    (hovered && !playing) ||
+    keyFocus ||
+    menu ||
+    chaptersOpen ||
+    scrubbing ||
+    hoverAt !== null ||
+    failed
+  );
 
   /* ── Главы поверх видео ───────────────────────────────────────────────────── */
   // Как на YouTube: во весь экран название текущей главы в панели становится
@@ -436,7 +464,7 @@ export function VideoPlayer({
       return;
     }
     if (controlsHidden) wake();
-    else if (playing) setIdle(true);
+    else sleep();
   };
 
   /* ── Команды плеера ───────────────────────────────────────────────────────── */
@@ -775,11 +803,31 @@ export function VideoPlayer({
       role="region"
       aria-label={label}
       tabIndex={0}
-      onPointerMove={wake}
+      onPointerDown={(e) => {
+        touchMode.current = e.pointerType === 'touch';
+      }}
+      onPointerMove={(e) => {
+        // Палец двигается только во время тапа или свайпа, это не наведение.
+        if (e.pointerType === 'touch') return;
+        touchMode.current = false;
+        setHovered(true);
+        wake();
+      }}
       // После каждого касания браузер шлёт «указатель ушёл»: для пальца это не
       // уход с кадра, иначе панель пряталась бы сразу после тапа.
       onPointerLeave={(e) => {
-        if (e.pointerType !== 'touch') setIdle(playing);
+        if (e.pointerType === 'touch') return;
+        setHovered(false);
+        sleep();
+      }}
+      // Фокус с клавиатуры внутри плеера (Tab по кнопкам): панель должна быть
+      // видна, иначе фокус стоял бы на невидимой кнопке. Программный фокус на
+      // самой обёртке (после клика по таймкоду) сюда не относится.
+      onFocus={(e) => {
+        if (e.target !== e.currentTarget && e.target.matches(':focus-visible')) setKeyFocus(true);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKeyFocus(false);
       }}
     >
       {/* Сцена: кадр, кнопки поверх него и нижняя панель. Рядом с ней выезжает
@@ -802,17 +850,16 @@ export function VideoPlayer({
           onPlay={() => {
             setPlaying(true);
             setEnded(false);
-            setStarted(true);
             wake();
           }}
           onPause={() => {
             setPlaying(false);
-            setIdle(false);
+            wake();
           }}
           onEnded={() => {
             setPlaying(false);
             setEnded(true);
-            setIdle(false);
+            wake();
             // Последний кадр: дотягиваем позицию и подсветку главы до конца, иначе
             // они замирали на последнем timeupdate за долю секунды до финала.
             onTimeUpdate();
@@ -847,47 +894,6 @@ export function VideoPlayer({
 
         {buffering && !failed && (
           <span className={styles.spinner} role="status" aria-label="Загрузка видео" />
-        )}
-
-        {/* Пауза пальцем: на сенсорном экране вместе с панелью по центру кадра
-          стоит кнопка play/pause (её показывает только CSS при `hover: none`). */}
-        {started && !ended && !failed && !buffering && (
-          <button
-            type="button"
-            className={styles.touchToggle}
-            aria-label={playing ? 'Пауза' : 'Смотреть'}
-            onClick={() => {
-              togglePlay();
-              wake();
-            }}
-          >
-            {playing ? <IconPause /> : <IconPlay />}
-          </button>
-        )}
-
-        {/* Досмотрели до конца: по центру кадра крупная кнопка «заново». */}
-        {ended && !failed && !buffering && (
-          <button
-            type="button"
-            className={styles.bigPlay}
-            aria-label="Смотреть заново"
-            onClick={togglePlay}
-          >
-            <IconReplay className={styles.replay} />
-          </button>
-        )}
-
-        {/* Крупная кнопка по центру — пока разбор не запускали. Дальше управление
-          целиком в нижней панели, как в любом привычном плеере. */}
-        {!started && !failed && !buffering && (
-          <button
-            type="button"
-            className={styles.bigPlay}
-            aria-label="Запустить разбор"
-            onClick={togglePlay}
-          >
-            <IconPlay />
-          </button>
         )}
 
         <div className={styles.bar} onPointerMove={wake}>
