@@ -719,9 +719,10 @@ export function VideoPlayer({
     } else if (key >= '0' && key <= '9') {
       handled();
       seekToSeconds((duration * Number(key)) / 10);
-    } else if (key === '>' || key === '<') {
+    } else if (key === '>' || key === '<' || key === 'Ю' || key === 'Б') {
+      // Shift+. и Shift+, как на YouTube; в русской раскладке это «Ю» и «Б».
       handled();
-      const step = key === '>' ? 1 : -1;
+      const step = key === '>' || key === 'Ю' ? 1 : -1;
       const next = SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, SPEEDS.indexOf(rate) + step))];
       setRate(next ?? 1);
     }
@@ -761,7 +762,10 @@ export function VideoPlayer({
       <video
         ref={videoRef}
         className={styles.video}
-        src={src}
+        // `#t=0.1`: обложки у разборов нет, и Safari до запуска показывал чёрный
+        // прямоугольник. С фрагментом браузер подгружает и рисует кадр с начала.
+        // На запрос он не влияет: часть после `#` на сервер не уходит.
+        src={`${src}#t=0.1`}
         preload="metadata"
         playsInline
         onLoadedMetadata={onLoadedMetadata}
