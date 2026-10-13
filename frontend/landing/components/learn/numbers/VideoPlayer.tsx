@@ -220,6 +220,9 @@ export function VideoPlayer({
   const [menu, setMenu] = useState(false);
   const [idle, setIdle] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
+  /** Видео ждёт данные (перемотка в нескачанное, медленная сеть): крутим кольцо. */
+  const [buffering, setBuffering] = useState(false);
+  const bufferTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Видео не загрузилось и после повтора: вместо кадра сообщение и кнопка. */
   const [failed, setFailed] = useState(false);
   /** Тихий повтор со свежей ссылкой уже был: второй раз ошибку показываем. */
@@ -356,7 +359,21 @@ export function VideoPlayer({
     if (srcRef.current === before) video.load();
   };
 
+  // Кольцо показываем с задержкой: короткая перемотка по уже скачанному иначе
+  // давала бы мигание на долю секунды.
+  const startBuffering = () => {
+    if (bufferTimer.current) return;
+    bufferTimer.current = setTimeout(() => setBuffering(true), 200);
+  };
+  const stopBuffering = () => {
+    if (bufferTimer.current) clearTimeout(bufferTimer.current);
+    bufferTimer.current = null;
+    setBuffering(false);
+  };
+  useEffect(() => () => void (bufferTimer.current && clearTimeout(bufferTimer.current)), []);
+
   const onError = () => {
+    stopBuffering();
     const wasPlaying = playing;
     setPlaying(false);
     if (!retried.current) {
@@ -503,6 +520,11 @@ export function VideoPlayer({
         }}
         onEnded={() => setPlaying(false)}
         onError={onError}
+        onWaiting={startBuffering}
+        onSeeking={startBuffering}
+        onPlaying={stopBuffering}
+        onSeeked={stopBuffering}
+        onCanPlay={stopBuffering}
         onClick={togglePlay}
         onDoubleClick={toggleFullscreen}
       />
@@ -519,7 +541,11 @@ export function VideoPlayer({
         </div>
       )}
 
-      {!started && !failed && (
+      {buffering && !failed && (
+        <span className={styles.spinner} role="status" aria-label="Загрузка видео" />
+      )}
+
+      {!started && !failed && !buffering && (
         <button
           type="button"
           className={styles.bigPlay}
