@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -344,6 +345,32 @@ export function VideoPlayer({
   // Иначе оно висело открытым, а с ним и панель, которая при открытом меню не
   // прячется никогда.
   const menuRef = useRef<HTMLDivElement>(null);
+  const gearRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  // Открыли меню: фокус на выбранную скорость, дальше стрелками (WAI-ARIA menu).
+  useEffect(() => {
+    if (!menu) return;
+    listRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }, [menu]);
+  const onMenuKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = [
+      ...(listRef.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? []),
+    ];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const go = (i: number) => {
+      event.preventDefault();
+      items[(i + items.length) % items.length]?.focus();
+    };
+    if (event.key === 'ArrowDown') go(at + 1);
+    else if (event.key === 'ArrowUp') go(at - 1);
+    else if (event.key === 'Home') go(0);
+    else if (event.key === 'End') go(items.length - 1);
+    else if (event.key === 'Escape') {
+      event.preventDefault();
+      setMenu(false);
+      gearRef.current?.focus();
+    } else if (event.key === 'Tab') setMenu(false);
+  };
   const swallowClick = useRef(false);
   useEffect(() => {
     if (!menu) return;
@@ -645,6 +672,8 @@ export function VideoPlayer({
     const typing =
       !!target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
     if (typing && !range) return;
+    // В открытом меню скорости свои клавиши (стрелки, Esc), см. `onMenuKey`.
+    if (target?.closest('[role="menu"]')) return;
     const key = event.key;
     // Ползунок громкости сам двигается стрелками.
     if (range && key.startsWith('Arrow')) return;
@@ -655,7 +684,9 @@ export function VideoPlayer({
       wake();
     };
     if (key === ' ') {
-      if (!inside && control) return;
+      // Пробел на кнопке нажимает её саму, и в плеере тоже («во весь экран»,
+      // «звук»): так ведёт себя любая кнопка, и на это рассчитывает клавиатура.
+      if (control) return;
       handled();
       togglePlay();
     } else if (key === 'k' || key === 'K' || key === 'л' || key === 'Л') {
@@ -928,6 +959,7 @@ export function VideoPlayer({
 
           <div className={styles.menuWrap} ref={menuRef}>
             <button
+              ref={gearRef}
               type="button"
               className={styles.btn}
               aria-label="Настройки"
@@ -938,7 +970,13 @@ export function VideoPlayer({
               <IconGear />
             </button>
             {menu && (
-              <div className={styles.menu} role="menu" aria-label="Скорость воспроизведения">
+              <div
+                ref={listRef}
+                className={styles.menu}
+                role="menu"
+                aria-label="Скорость воспроизведения"
+                onKeyDown={onMenuKey}
+              >
                 <p className={styles.menuHead}>Скорость</p>
                 {SPEEDS.map((speed) => (
                   <button
@@ -946,10 +984,12 @@ export function VideoPlayer({
                     type="button"
                     role="menuitemradio"
                     aria-checked={speed === rate}
+                    tabIndex={speed === rate ? 0 : -1}
                     className={`${styles.menuItem}${speed === rate ? ` ${styles.menuOn}` : ''}`}
                     onClick={() => {
                       setRate(speed);
                       setMenu(false);
+                      gearRef.current?.focus();
                     }}
                   >
                     {speed === 1 ? 'Обычная' : `${speed}×`}

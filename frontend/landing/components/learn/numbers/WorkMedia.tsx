@@ -72,10 +72,12 @@ export function WorkMedia(props: WithVideo | Blank) {
         className={`${styles.video}${blank ? ` ${styles.videoBlank}` : ''}${
           !blank && props.coverFits ? ` ${styles.videoFits}` : ''
         }`}
-        // У пустой рамки внутри живой текст, поэтому она не картинка: иначе
-        // скринридер прочитал бы подпись вместо самой фразы.
-        role={blank ? undefined : 'img'}
-        aria-label={blank ? undefined : props.videoLabel}
+        // Картинкой помечаем только неподвижную обложку. У пустой рамки внутри
+        // живой текст, а у настоящего плеера кнопки: роль `img` делает всё
+        // содержимое «частью картинки», и скринридер не видел бы ни фразы, ни
+        // кнопок плеера (у плеера своя подпись, `role="region"`).
+        role={blank || props.coverFits ? undefined : 'img'}
+        aria-label={blank || props.coverFits ? undefined : props.videoLabel}
       >
         {/* Обложка занимает плеер целиком; кнопки и таймкода поверх нет, позицию
             показывает панель «Таймкоды» справа. Настоящий плеер получит `at`. */}
