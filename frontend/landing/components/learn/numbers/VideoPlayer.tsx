@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
@@ -289,8 +290,20 @@ export function VideoPlayer({
   const toggleFullscreen = useCallback(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
-    if (document.fullscreenElement === wrap) void document.exitFullscreen();
-    else void wrap.requestFullscreen().catch(() => setFullscreen(false));
+    if (document.fullscreenElement === wrap) {
+      void document.exitFullscreen();
+      return;
+    }
+    // Safari на iPhone не разворачивает на весь экран обычный блок, только само
+    // видео (`webkitEnterFullscreen`), и тогда кадр идёт с системными кнопками.
+    // Так же поступает и YouTube в мобильном браузере.
+    if (!document.fullscreenEnabled || typeof wrap.requestFullscreen !== 'function') {
+      const video = videoRef.current as
+        (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+      video?.webkitEnterFullscreen?.();
+      return;
+    }
+    void wrap.requestFullscreen().catch(() => setFullscreen(false));
   }, []);
 
   /* ── Панель: показываем по движению, прячем в покое во время воспроизведения ─ */
@@ -305,6 +318,32 @@ export function VideoPlayer({
   // Прячем панель, только когда видео реально идёт и ученик ничего не делает: на
   // паузе, в открытом меню и при перетаскивании ползунка она нужна на месте.
   const controlsHidden = playing && idle && !menu && !scrubbing && hoverAt === null;
+
+  /* ── Касания (телефон, планшет), как в мобильном YouTube ──────────────────── */
+  // Тап по кадру показывает или прячет панель, а не ставит паузу: пауза у пальца
+  // под рукой в центре кадра. Двойной тап по левой или правой трети кадра
+  // перематывает на 10 секунд. Мышь ведёт себя по-старому: клик это пауза.
+  const pointerType = useRef('mouse');
+  const lastTap = useRef<{ at: number; zone: 'left' | 'center' | 'right' } | null>(null);
+  const onVideoClick = (event: ReactMouseEvent<HTMLVideoElement>) => {
+    if (pointerType.current !== 'touch') {
+      togglePlay();
+      return;
+    }
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const zone = x < 1 / 3 ? 'left' : x > 2 / 3 ? 'right' : 'center';
+    const now = Date.now();
+    const prev = lastTap.current;
+    lastTap.current = { at: now, zone };
+    if (prev && now - prev.at < 350 && zone !== 'center' && zone === prev.zone) {
+      seekBy(zone === 'left' ? -STEP_BIG : STEP_BIG);
+      wake();
+      return;
+    }
+    if (controlsHidden) wake();
+    else if (playing) setIdle(true);
+  };
 
   /* ── Команды плеера ───────────────────────────────────────────────────────── */
   const togglePlay = useCallback(() => {
@@ -539,7 +578,11 @@ export function VideoPlayer({
       aria-label={label}
       tabIndex={0}
       onPointerMove={wake}
-      onPointerLeave={() => setIdle(playing)}
+      // После каждого касания браузер шлёт «указатель ушёл»: для пальца это не
+      // уход с кадра, иначе панель пряталась бы сразу после тапа.
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'touch') setIdle(playing);
+      }}
     >
       <video
         ref={videoRef}
@@ -567,12 +610,15 @@ export function VideoPlayer({
         onPlaying={stopBuffering}
         onSeeked={stopBuffering}
         onCanPlay={stopBuffering}
-        onClick={togglePlay}
-        onDoubleClick={toggleFullscreen}
+        onPointerDown={(e) => {
+          pointerType.current = e.pointerType;
+        }}
+        onClick={onVideoClick}
+        onDoubleClick={() => {
+          if (pointerType.current !== 'touch') toggleFullscreen();
+        }}
       />
 
-      {/* Крупная кнопка по центру — пока разбор не запускали. Дальше управление
-          целиком в нижней панели, как в любом привычном плеере. */}
       {failed && (
         <div className={styles.failed} role="alert">
           <p className={styles.failedText}>Не получилось загрузить разбор</p>
@@ -587,6 +633,24 @@ export function VideoPlayer({
         <span className={styles.spinner} role="status" aria-label="Загрузка видео" />
       )}
 
+      {/* Пауза пальцем: на сенсорном экране вместе с панелью по центру кадра
+          стоит кнопка play/pause (её показывает только CSS при `hover: none`). */}
+      {started && !failed && !buffering && (
+        <button
+          type="button"
+          className={styles.touchToggle}
+          aria-label={playing ? 'Пауза' : 'Смотреть'}
+          onClick={() => {
+            togglePlay();
+            wake();
+          }}
+        >
+          {playing ? <IconPause /> : <IconPlay />}
+        </button>
+      )}
+
+      {/* Крупная кнопка по центру — пока разбор не запускали. Дальше управление
+          целиком в нижней панели, как в любом привычном плеере. */}
       {!started && !failed && !buffering && (
         <button
           type="button"

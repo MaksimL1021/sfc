@@ -62,9 +62,11 @@
   /* треугольник оптически уводит влево, поэтому сдвигаем его в центр кружка */
   margin-left: 4px;
 }
-.bigPlay:hover {
-  background: var(--green);
-  transform: translate(-50%, -50%) scale(1.04);
+@media (hover: hover) {
+  .bigPlay:hover {
+    background: var(--green);
+    transform: translate(-50%, -50%) scale(1.04);
+  }
 }
 
 /* Кольцо загрузки по центру кадра, пока видео ждёт данные. Клики проходят
@@ -135,6 +137,38 @@
 .failedBtn:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+/* Кнопка play/pause по центру для пальца. На устройствах с мышью её нет (пауза
+   кликом по кадру), на сенсорных она живёт и прячется вместе с панелью. */
+.touchToggle {
+  display: none;
+}
+@media (hover: none) {
+  .touchToggle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    padding: 0;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.45);
+    border: none;
+    border-radius: 50%;
+    transition: opacity 0.2s;
+  }
+  .touchToggle svg {
+    width: 26px;
+    height: 26px;
+  }
+  .quiet .touchToggle {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 /* ── Панель управления ────────────────────────────────────────────────────── */
@@ -261,8 +295,12 @@
   width: 20px;
   height: 20px;
 }
-.btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+/* Подсветка наведения только там, где есть мышь: на сенсорном экране :hover
+   «залипает» на кнопке после тапа. */
+@media (hover: hover) {
+  .btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
 }
 .btn:focus-visible {
   outline: 2px solid #fff;
@@ -356,8 +394,10 @@
   border-radius: 8px;
   cursor: pointer;
 }
-.menuItem:hover {
-  background: rgba(255, 255, 255, 0.14);
+@media (hover: hover) {
+  .menuItem:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
 }
 .menuOn {
   background: rgba(255, 255, 255, 0.14);
@@ -375,6 +415,14 @@
     width: 0;
     margin-inline: 0;
     opacity: 0;
+  }
+}
+
+/* Ползунок линии на сенсорном экране виден всегда: наведения там нет. Стоит
+   после базового `.thumb`, иначе при равной специфичности тот бы победил. */
+@media (hover: none) {
+  .thumb {
+    transform: translateY(-50%) scale(1);
   }
 }
 
