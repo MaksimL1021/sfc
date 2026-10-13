@@ -483,8 +483,12 @@ export function VideoPlayer({
           {/* Главы: линия режется по таймкодам работы (`starts`), между кусками
               зазор. У разбора без таймкодов остаётся одна сплошная полоса. */}
           <div className={styles.segments}>
-            {starts.map((from, i) => {
-              const to = i + 1 < starts.length ? starts[i + 1] : duration || from + 1;
+            {starts.map((start, i) => {
+              // Метка дальше конца видео (таймкоды набирали под другой файл) даёт
+              // кусок нулевой ширины, а не отрицательной: линия не разъезжается.
+              const end = duration || Infinity;
+              const from = Math.min(start, end);
+              const to = Math.min(i + 1 < starts.length ? starts[i + 1] : end, end);
               const width = duration > 0 ? ((to - from) / duration) * 100 : 100;
               const done = duration > 0 ? (current - from) / Math.max(to - from, 0.001) : 0;
               const buf = duration > 0 ? (buffered - from) / Math.max(to - from, 0.001) : 0;

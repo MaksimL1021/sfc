@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import { normalizeTimecodes } from '@/lib/razbor';
 import { useSolvedVariants } from '@/lib/use-solved-variants';
 import { sourceLabel, useVariants } from '@/lib/variants';
 import type { VariantRow } from '@/lib/variants-api';
@@ -113,23 +114,24 @@ function Razbor({
 }) {
   // Позиция разбора: клик по таймкоду перематывает видео (как в разборе работы),
   // а подсветку строки двигает само воспроизведение.
-  const { at, setAt, seek, seekTo } = useRazborPosition(variant.timecodes);
+  // Метки чистим на входе (порядок, повторы, опечатки в старых данных): плеер и
+  // панель таймкодов берут один и тот же список, индекс главы у них общий.
+  const timecodes = useMemo(() => normalizeTimecodes(variant.timecodes), [variant.timecodes]);
+  const { at, setAt, seek, seekTo } = useRazborPosition(timecodes);
   return (
     <WorkMedia
       cover={
         <VideoPlayer
           src={videoUrl}
           label={`Видео разбора варианта «${variant.name}»`}
-          chapters={variant.timecodes}
+          chapters={timecodes}
           seek={seek}
           onChapterChange={setAt}
         />
       }
       coverFits
-      videoLabel={`Видео разбора: ${variant.name}, позиция ${
-        variant.timecodes[at]?.time ?? '00:00'
-      }`}
-      timecodes={variant.timecodes.map((t) => ({ tc: t.time, label: t.label }))}
+      videoLabel={`Видео разбора: ${variant.name}, позиция ${timecodes[at]?.time ?? '00:00'}`}
+      timecodes={timecodes.map((t) => ({ tc: t.time, label: t.label }))}
       at={at}
       onSeek={seekTo}
       doneLabel={DONE_LABEL}

@@ -5,6 +5,7 @@ entitlement checks (via the access service) come on top of auth later.
 """
 
 import json
+import re
 from typing import Annotated
 from uuid import UUID
 
@@ -84,12 +85,37 @@ async def _read_upload(file: UploadFile | None) -> UploadedFile | None:
     )
 
 
+# Время метки: «02:40», «75:00» или «1:02:40». Пара к `parseTime` во фронте
+# (`lib/razbor.ts`): секунды и минуты при часах двузначные и до 59.
+_TIME_RE = re.compile(r"^(?:(\d{1,2}):([0-5]\d)|(\d{1,3})):([0-5]\d)$")
+
+
+def _time_seconds(time: str) -> int:
+    match = _TIME_RE.match(time.strip())
+    if match is None:
+        raise ValidationError(f"«{time}» не похоже на время: пиши как 02:40 или 1:02:40")
+    hours, minutes_with_hours, minutes, seconds = match.groups()
+    if hours is not None:
+        return int(hours) * 3600 + int(minutes_with_hours) * 60 + int(seconds)
+    return int(minutes) * 60 + int(seconds)
+
+
 def _parse_timecodes(raw: str) -> list[Timecode]:
-    """Таймкоды едут в форме строкой JSON: multipart других структур не знает."""
+    """Таймкоды едут в форме строкой JSON: multipart других структур не знает.
+
+    Проверяем формат времени и кладём по возрастанию: плеер режет линию на главы
+    по порядку меток, и перепутанный порядок давал бы куски отрицательной ширины.
+    Форма проверяет то же самое, но запрос может прийти и в обход неё.
+    """
     try:
-        return [Timecode(**item) for item in json.loads(raw)]
+        items = [Timecode(**item) for item in json.loads(raw)]
     except (ValueError, TypeError) as exc:
         raise ValidationError("таймкоды пришли в непонятном виде") from exc
+    timed = sorted(((_time_seconds(t.time), t) for t in items), key=lambda pair: pair[0])
+    for (prev, _), (cur, t) in zip(timed, timed[1:], strict=False):
+        if prev == cur:
+            raise ValidationError(f"две метки на одно время: {t.time}")
+    return [t for _, t in timed]
 
 
 # Правка задач из админки. Права те же, что и у объявлений: пишет редактор (админ

@@ -27,6 +27,7 @@ import { getAccessToken, requireAccessToken } from '@/lib/auth-api';
 import { isEditor, useAuth } from '@/lib/auth';
 import { useWorksDone } from '@/lib/works-done';
 import { useFavorites } from '@/lib/favorites';
+import { normalizeTimecodes } from '@/lib/razbor';
 
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
 import { VideoPlayer, useRazborPosition } from './VideoPlayer';
@@ -156,7 +157,11 @@ export function NumberScreen({
     const token = getAccessToken();
     if (!token) return;
     getNumberVideos(courseId, cardId, token)
-      .then(setVideos)
+      // Метки чистим один раз на входе: и плеер, и панель таймкодов берут их
+      // отсюда, поэтому индекс подсвеченной главы у них общий.
+      .then((list) =>
+        setVideos(list.map((v) => ({ ...v, timecodes: normalizeTimecodes(v.timecodes) }))),
+      )
       .catch(() => {
         /* без разборов страница работает, просто с пустым плеером */
       });
