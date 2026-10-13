@@ -2,6 +2,7 @@
    пустого разбора), плеер заполняет её целиком: рамка не зависит от файла. */
 .player {
   position: relative;
+  display: flex;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -13,6 +14,15 @@
   outline: 2px solid var(--green);
   outline-offset: 2px;
 }
+/* Сцена: кадр, всё, что поверх него, и нижняя панель. Занимает всё, что не
+   забрала колонка глав; её детям она служит рамкой вместо самого плеера. */
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
 /* Во весь экран плеер без своей обводки и скругления. */
 .full {
   border: 0;
@@ -397,19 +407,35 @@
   outline-offset: -2px;
 }
 
-/* Список глав поверх кадра, справа, над нижней панелью (её кнопки не
-   перекрывает). Как «Главы» на YouTube: текущая подсвечена, клик перематывает. */
+/* Колонка глав во весь экран, как «В этом видео» на YouTube: выезжает справа и
+   отодвигает видео, а не накрывает его. Ширина анимируется от нуля, карточка
+   внутри своей ширины, поэтому текст не переносится заново, пока колонка едет.
+   Закрытая колонка `visibility: hidden`: её кнопки не ловят фокус и не видны
+   скринридеру (смена видимости отложена до конца анимации). */
 .chapters {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  bottom: 72px;
-  z-index: 2;
+  --panel: min(400px, 32vw);
+  flex: none;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  visibility: hidden;
+  transition:
+    width 0.28s ease,
+    visibility 0s linear 0.28s;
+}
+.chaptersOpen {
+  width: var(--panel);
+  visibility: visible;
+  transition: width 0.28s ease;
+}
+.chaptersCard {
   display: flex;
   flex-direction: column;
-  width: min(360px, calc(100% - 24px));
+  width: calc(var(--panel) - 12px);
+  height: calc(100% - 24px);
+  margin: 12px 12px 12px 0;
   overflow: hidden;
-  background: rgba(15, 20, 17, 0.94);
+  background: #1a1f1c;
   border-radius: 12px;
 }
 .chaptersHead {
@@ -551,6 +577,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chapters,
+  .chaptersOpen {
+    transition: none;
+  }
   .spinner {
     animation-duration: 2.4s;
   }

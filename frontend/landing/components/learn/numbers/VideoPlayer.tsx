@@ -782,319 +782,329 @@ export function VideoPlayer({
         if (e.pointerType !== 'touch') setIdle(playing);
       }}
     >
-      <video
-        ref={videoRef}
-        className={styles.video}
-        // `#t=0.1`: обложки у разборов нет, и Safari до запуска показывал чёрный
-        // прямоугольник. С фрагментом браузер подгружает и рисует кадр с начала.
-        // На запрос он не влияет: часть после `#` на сервер не уходит.
-        src={`${src}#t=0.1`}
-        preload="metadata"
-        playsInline
-        onLoadedMetadata={onLoadedMetadata}
-        onTimeUpdate={onTimeUpdate}
-        onProgress={onTimeUpdate}
-        onDurationChange={onDurationChange}
-        onPlay={() => {
-          setPlaying(true);
-          setEnded(false);
-          setStarted(true);
-          wake();
-        }}
-        onPause={() => {
-          setPlaying(false);
-          setIdle(false);
-        }}
-        onEnded={() => {
-          setPlaying(false);
-          setEnded(true);
-          setIdle(false);
-          // Последний кадр: дотягиваем позицию и подсветку главы до конца, иначе
-          // они замирали на последнем timeupdate за долю секунды до финала.
-          onTimeUpdate();
-        }}
-        onError={onError}
-        onWaiting={startBuffering}
-        onSeeking={() => {
-          setEnded(false);
-          startBuffering();
-        }}
-        onPlaying={stopBuffering}
-        onSeeked={onSeeked}
-        onCanPlay={stopBuffering}
-        onPointerDown={(e) => {
-          pointerType.current = e.pointerType;
-        }}
-        onClick={onVideoClick}
-        onDoubleClick={() => {
-          if (pointerType.current !== 'touch') toggleFullscreen();
-        }}
-      />
-
-      {failed && (
-        <div className={styles.failed} role="alert">
-          <p className={styles.failedText}>Не получилось загрузить разбор</p>
-          <p className={styles.failedHint}>Проверь интернет и попробуй ещё раз.</p>
-          <button type="button" className={styles.failedBtn} onClick={retry}>
-            Попробовать ещё раз
-          </button>
-        </div>
-      )}
-
-      {buffering && !failed && (
-        <span className={styles.spinner} role="status" aria-label="Загрузка видео" />
-      )}
-
-      {/* Пауза пальцем: на сенсорном экране вместе с панелью по центру кадра
-          стоит кнопка play/pause (её показывает только CSS при `hover: none`). */}
-      {started && !ended && !failed && !buffering && (
-        <button
-          type="button"
-          className={styles.touchToggle}
-          aria-label={playing ? 'Пауза' : 'Смотреть'}
-          onClick={() => {
-            togglePlay();
+      {/* Сцена: кадр, кнопки поверх него и нижняя панель. Рядом с ней выезжает
+          колонка глав, и сцена сужается, как на YouTube: список не накрывает
+          видео, а отодвигает его. */}
+      <div className={styles.stage}>
+        <video
+          ref={videoRef}
+          className={styles.video}
+          // `#t=0.1`: обложки у разборов нет, и Safari до запуска показывал чёрный
+          // прямоугольник. С фрагментом браузер подгружает и рисует кадр с начала.
+          // На запрос он не влияет: часть после `#` на сервер не уходит.
+          src={`${src}#t=0.1`}
+          preload="metadata"
+          playsInline
+          onLoadedMetadata={onLoadedMetadata}
+          onTimeUpdate={onTimeUpdate}
+          onProgress={onTimeUpdate}
+          onDurationChange={onDurationChange}
+          onPlay={() => {
+            setPlaying(true);
+            setEnded(false);
+            setStarted(true);
             wake();
           }}
-        >
-          {playing ? <IconPause /> : <IconPlay />}
-        </button>
-      )}
+          onPause={() => {
+            setPlaying(false);
+            setIdle(false);
+          }}
+          onEnded={() => {
+            setPlaying(false);
+            setEnded(true);
+            setIdle(false);
+            // Последний кадр: дотягиваем позицию и подсветку главы до конца, иначе
+            // они замирали на последнем timeupdate за долю секунды до финала.
+            onTimeUpdate();
+          }}
+          onError={onError}
+          onWaiting={startBuffering}
+          onSeeking={() => {
+            setEnded(false);
+            startBuffering();
+          }}
+          onPlaying={stopBuffering}
+          onSeeked={onSeeked}
+          onCanPlay={stopBuffering}
+          onPointerDown={(e) => {
+            pointerType.current = e.pointerType;
+          }}
+          onClick={onVideoClick}
+          onDoubleClick={() => {
+            if (pointerType.current !== 'touch') toggleFullscreen();
+          }}
+        />
 
-      {/* Досмотрели до конца: по центру кадра крупная кнопка «заново». */}
-      {ended && !failed && !buffering && (
-        <button
-          type="button"
-          className={styles.bigPlay}
-          aria-label="Смотреть заново"
-          onClick={togglePlay}
-        >
-          <IconReplay className={styles.replay} />
-        </button>
-      )}
-
-      {/* Крупная кнопка по центру — пока разбор не запускали. Дальше управление
-          целиком в нижней панели, как в любом привычном плеере. */}
-      {!started && !failed && !buffering && (
-        <button
-          type="button"
-          className={styles.bigPlay}
-          aria-label="Запустить разбор"
-          onClick={togglePlay}
-        >
-          <IconPlay />
-        </button>
-      )}
-
-      {chaptersOpen && (
-        <div className={styles.chapters} role="dialog" aria-label="Таймкоды">
-          <div className={styles.chaptersHead}>
-            <span>Таймкоды</span>
-            <button
-              type="button"
-              className={styles.btn}
-              aria-label="Закрыть таймкоды"
-              onClick={() => setChaptersOpen(false)}
-            >
-              <svg {...svgBase} aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
+        {failed && (
+          <div className={styles.failed} role="alert">
+            <p className={styles.failedText}>Не получилось загрузить разбор</p>
+            <p className={styles.failedHint}>Проверь интернет и попробуй ещё раз.</p>
+            <button type="button" className={styles.failedBtn} onClick={retry}>
+              Попробовать ещё раз
             </button>
           </div>
-          <ul className={styles.chaptersList} ref={chaptersListRef}>
-            {chapters.map((c, i) => {
-              const on = i === chapterAt(marks, shown);
-              return (
-                <li key={i}>
-                  <button
-                    type="button"
-                    className={`${styles.chapterItem}${on ? ` ${styles.chapterOn}` : ''}`}
-                    aria-current={on ? 'true' : undefined}
-                    onClick={() => {
-                      // Как клик по таймкоду в боковой панели: перемотка и запуск.
-                      // Список остаётся открытым, как на YouTube.
-                      const video = videoRef.current;
-                      if (!video) return;
-                      video.currentTime = marks[i];
-                      if (video.paused) void video.play().catch(() => setPlaying(false));
-                      onChapterChange?.(i);
-                    }}
-                  >
-                    <span className={styles.chapterTime}>{formatTime(marks[i])}</span>
-                    <span className={styles.chapterLabel}>{c.label}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
+        )}
 
-      <div className={styles.bar} onPointerMove={wake}>
-        <div
-          ref={trackRef}
-          className={styles.track}
-          role="slider"
-          tabIndex={0}
-          aria-label="Позиция в разборе"
-          aria-valuemin={0}
-          aria-valuemax={Math.round(duration)}
-          aria-valuenow={Math.round(shown)}
-          aria-valuetext={`${formatTime(shown)} из ${formatTime(duration)}`}
-          onPointerDown={onTrackDown}
-          onPointerMove={onTrackMove}
-          onPointerUp={onTrackUp}
-          onPointerCancel={onTrackUp}
-          onPointerLeave={() => setHoverAt(null)}
-        >
-          {/* Главы: линия режется по таймкодам работы (`starts`), между кусками
-              зазор. У разбора без таймкодов остаётся одна сплошная полоса. */}
-          <div className={styles.segments}>
-            {starts.map((start, i) => {
-              // Метка дальше конца видео (таймкоды набирали под другой файл) даёт
-              // кусок нулевой ширины, а не отрицательной: линия не разъезжается.
-              const end = duration || Infinity;
-              const from = Math.min(start, end);
-              const to = Math.min(i + 1 < starts.length ? starts[i + 1] : end, end);
-              const width = duration > 0 ? ((to - from) / duration) * 100 : 100;
-              const done = duration > 0 ? (shown - from) / Math.max(to - from, 0.001) : 0;
-              const buf = duration > 0 ? (buffered - from) / Math.max(to - from, 0.001) : 0;
-              return (
-                <div key={i} className={styles.segment} style={{ width: `${width}%` }}>
-                  <span
-                    className={styles.segBuffered}
-                    style={{ transform: `scaleX(${Math.min(1, Math.max(0, buf))})` }}
-                  />
-                  <span
-                    className={styles.segPlayed}
-                    style={{ transform: `scaleX(${Math.min(1, Math.max(0, done))})` }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          <span className={styles.thumb} style={{ left: `${progress * 100}%` }} />
-          {hoverAt !== null && (
-            <span
-              className={styles.tip}
-              style={{ left: `${duration > 0 ? (hoverAt / duration) * 100 : 0}%` }}
-            >
-              <span className={styles.tipTime}>{formatTime(hoverAt)}</span>
-              {hoverChapter && <span className={styles.tipLabel}>{hoverChapter.label}</span>}
-            </span>
-          )}
-        </div>
+        {buffering && !failed && (
+          <span className={styles.spinner} role="status" aria-label="Загрузка видео" />
+        )}
 
-        <div className={styles.buttons}>
+        {/* Пауза пальцем: на сенсорном экране вместе с панелью по центру кадра
+          стоит кнопка play/pause (её показывает только CSS при `hover: none`). */}
+        {started && !ended && !failed && !buffering && (
           <button
             type="button"
-            className={styles.btn}
-            aria-label={playing ? 'Пауза' : ended ? 'Смотреть заново' : 'Смотреть'}
+            className={styles.touchToggle}
+            aria-label={playing ? 'Пауза' : 'Смотреть'}
+            onClick={() => {
+              togglePlay();
+              wake();
+            }}
+          >
+            {playing ? <IconPause /> : <IconPlay />}
+          </button>
+        )}
+
+        {/* Досмотрели до конца: по центру кадра крупная кнопка «заново». */}
+        {ended && !failed && !buffering && (
+          <button
+            type="button"
+            className={styles.bigPlay}
+            aria-label="Смотреть заново"
             onClick={togglePlay}
           >
-            {playing ? <IconPause /> : ended ? <IconReplay /> : <IconPlay />}
+            <IconReplay className={styles.replay} />
           </button>
+        )}
 
-          <div className={styles.volume}>
-            <button
-              type="button"
-              className={styles.btn}
-              aria-label={muted || volume === 0 ? 'Включить звук' : 'Выключить звук'}
-              aria-pressed={muted || volume === 0}
-              onClick={toggleMute}
-            >
-              <IconVolume muted={muted || volume === 0} />
-            </button>
-            <input
-              className={styles.volumeRange}
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={muted ? 0 : volume}
-              aria-label="Громкость"
-              aria-valuetext={`${Math.round((muted ? 0 : volume) * 100)} процентов`}
-              onChange={(e) => changeVolume(Number(e.target.value))}
-            />
-          </div>
+        {/* Крупная кнопка по центру — пока разбор не запускали. Дальше управление
+          целиком в нижней панели, как в любом привычном плеере. */}
+        {!started && !failed && !buffering && (
+          <button
+            type="button"
+            className={styles.bigPlay}
+            aria-label="Запустить разбор"
+            onClick={togglePlay}
+          >
+            <IconPlay />
+          </button>
+        )}
 
-          <span className={styles.time}>
-            {formatTime(shown)} <span className={styles.timeTotal}>/ {formatTime(duration)}</span>
-          </span>
-
-          {/* Текущая глава подписью в панели: во весь экран боковой список таймкодов
-              не виден, и без неё непонятно, какую задачу сейчас разбирают. */}
-          {canOpenChapters ? (
-            <button
-              type="button"
-              className={styles.chapterBtn}
-              aria-expanded={chaptersOpen}
-              aria-label={`${playedChapter ? `${playedChapter.label}. ` : ''}Все таймкоды`}
-              onClick={() => setChaptersOpen((open) => !open)}
-            >
-              <span className={styles.chapterText}>{playedChapter?.label ?? 'Таймкоды'}</span>
-              <svg {...svgBase} aria-hidden="true">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </button>
-          ) : (
-            playedChapter && <span className={styles.chapter}>{playedChapter.label}</span>
-          )}
-
-          <span className={styles.spacer} />
-
-          <div className={styles.menuWrap} ref={menuRef}>
-            <button
-              ref={gearRef}
-              type="button"
-              className={styles.btn}
-              aria-label="Настройки"
-              aria-expanded={menu}
-              aria-haspopup="menu"
-              onClick={() => setMenu((open) => !open)}
-            >
-              <IconGear />
-            </button>
-            {menu && (
-              <div
-                ref={listRef}
-                className={styles.menu}
-                role="menu"
-                aria-label="Скорость воспроизведения"
-                onKeyDown={onMenuKey}
+        <div className={styles.bar} onPointerMove={wake}>
+          <div
+            ref={trackRef}
+            className={styles.track}
+            role="slider"
+            tabIndex={0}
+            aria-label="Позиция в разборе"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(duration)}
+            aria-valuenow={Math.round(shown)}
+            aria-valuetext={`${formatTime(shown)} из ${formatTime(duration)}`}
+            onPointerDown={onTrackDown}
+            onPointerMove={onTrackMove}
+            onPointerUp={onTrackUp}
+            onPointerCancel={onTrackUp}
+            onPointerLeave={() => setHoverAt(null)}
+          >
+            {/* Главы: линия режется по таймкодам работы (`starts`), между кусками
+              зазор. У разбора без таймкодов остаётся одна сплошная полоса. */}
+            <div className={styles.segments}>
+              {starts.map((start, i) => {
+                // Метка дальше конца видео (таймкоды набирали под другой файл) даёт
+                // кусок нулевой ширины, а не отрицательной: линия не разъезжается.
+                const end = duration || Infinity;
+                const from = Math.min(start, end);
+                const to = Math.min(i + 1 < starts.length ? starts[i + 1] : end, end);
+                const width = duration > 0 ? ((to - from) / duration) * 100 : 100;
+                const done = duration > 0 ? (shown - from) / Math.max(to - from, 0.001) : 0;
+                const buf = duration > 0 ? (buffered - from) / Math.max(to - from, 0.001) : 0;
+                return (
+                  <div key={i} className={styles.segment} style={{ width: `${width}%` }}>
+                    <span
+                      className={styles.segBuffered}
+                      style={{ transform: `scaleX(${Math.min(1, Math.max(0, buf))})` }}
+                    />
+                    <span
+                      className={styles.segPlayed}
+                      style={{ transform: `scaleX(${Math.min(1, Math.max(0, done))})` }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <span className={styles.thumb} style={{ left: `${progress * 100}%` }} />
+            {hoverAt !== null && (
+              <span
+                className={styles.tip}
+                style={{ left: `${duration > 0 ? (hoverAt / duration) * 100 : 0}%` }}
               >
-                <p className={styles.menuHead}>Скорость</p>
-                {SPEEDS.map((speed) => (
-                  <button
-                    key={speed}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={speed === rate}
-                    tabIndex={speed === rate ? 0 : -1}
-                    className={`${styles.menuItem}${speed === rate ? ` ${styles.menuOn}` : ''}`}
-                    onClick={() => {
-                      setRate(speed);
-                      setMenu(false);
-                      gearRef.current?.focus();
-                    }}
-                  >
-                    {speed === 1 ? 'Обычная' : `${speed}×`}
-                  </button>
-                ))}
-              </div>
+                <span className={styles.tipTime}>{formatTime(hoverAt)}</span>
+                {hoverChapter && <span className={styles.tipLabel}>{hoverChapter.label}</span>}
+              </span>
             )}
           </div>
 
-          <button
-            type="button"
-            className={styles.btn}
-            aria-label={fullscreen ? 'Выйти из полного экрана' : 'Во весь экран'}
-            onClick={toggleFullscreen}
-          >
-            <IconExpand exit={fullscreen} />
-          </button>
+          <div className={styles.buttons}>
+            <button
+              type="button"
+              className={styles.btn}
+              aria-label={playing ? 'Пауза' : ended ? 'Смотреть заново' : 'Смотреть'}
+              onClick={togglePlay}
+            >
+              {playing ? <IconPause /> : ended ? <IconReplay /> : <IconPlay />}
+            </button>
+
+            <div className={styles.volume}>
+              <button
+                type="button"
+                className={styles.btn}
+                aria-label={muted || volume === 0 ? 'Включить звук' : 'Выключить звук'}
+                aria-pressed={muted || volume === 0}
+                onClick={toggleMute}
+              >
+                <IconVolume muted={muted || volume === 0} />
+              </button>
+              <input
+                className={styles.volumeRange}
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={muted ? 0 : volume}
+                aria-label="Громкость"
+                aria-valuetext={`${Math.round((muted ? 0 : volume) * 100)} процентов`}
+                onChange={(e) => changeVolume(Number(e.target.value))}
+              />
+            </div>
+
+            <span className={styles.time}>
+              {formatTime(shown)} <span className={styles.timeTotal}>/ {formatTime(duration)}</span>
+            </span>
+
+            {/* Текущая глава подписью в панели: во весь экран боковой список таймкодов
+              не виден, и без неё непонятно, какую задачу сейчас разбирают. */}
+            {canOpenChapters ? (
+              <button
+                type="button"
+                className={styles.chapterBtn}
+                aria-expanded={chaptersOpen}
+                aria-label={`${playedChapter ? `${playedChapter.label}. ` : ''}Все таймкоды`}
+                onClick={() => setChaptersOpen((open) => !open)}
+              >
+                <span className={styles.chapterText}>{playedChapter?.label ?? 'Таймкоды'}</span>
+                <svg {...svgBase} aria-hidden="true">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </button>
+            ) : (
+              playedChapter && <span className={styles.chapter}>{playedChapter.label}</span>
+            )}
+
+            <span className={styles.spacer} />
+
+            <div className={styles.menuWrap} ref={menuRef}>
+              <button
+                ref={gearRef}
+                type="button"
+                className={styles.btn}
+                aria-label="Настройки"
+                aria-expanded={menu}
+                aria-haspopup="menu"
+                onClick={() => setMenu((open) => !open)}
+              >
+                <IconGear />
+              </button>
+              {menu && (
+                <div
+                  ref={listRef}
+                  className={styles.menu}
+                  role="menu"
+                  aria-label="Скорость воспроизведения"
+                  onKeyDown={onMenuKey}
+                >
+                  <p className={styles.menuHead}>Скорость</p>
+                  {SPEEDS.map((speed) => (
+                    <button
+                      key={speed}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={speed === rate}
+                      tabIndex={speed === rate ? 0 : -1}
+                      className={`${styles.menuItem}${speed === rate ? ` ${styles.menuOn}` : ''}`}
+                      onClick={() => {
+                        setRate(speed);
+                        setMenu(false);
+                        gearRef.current?.focus();
+                      }}
+                    >
+                      {speed === 1 ? 'Обычная' : `${speed}×`}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className={styles.btn}
+              aria-label={fullscreen ? 'Выйти из полного экрана' : 'Во весь экран'}
+              onClick={toggleFullscreen}
+            >
+              <IconExpand exit={fullscreen} />
+            </button>
+          </div>
         </div>
       </div>
+
+      {canOpenChapters && (
+        <aside
+          className={`${styles.chapters}${chaptersOpen ? ` ${styles.chaptersOpen}` : ''}`}
+          aria-label="Таймкоды"
+        >
+          <div className={styles.chaptersCard}>
+            <div className={styles.chaptersHead}>
+              <span>Таймкоды</span>
+              <button
+                type="button"
+                className={styles.btn}
+                aria-label="Закрыть таймкоды"
+                onClick={() => setChaptersOpen(false)}
+              >
+                <svg {...svgBase} aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+            <ul className={styles.chaptersList} ref={chaptersListRef}>
+              {chapters.map((c, i) => {
+                const on = i === chapterAt(marks, shown);
+                return (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      className={`${styles.chapterItem}${on ? ` ${styles.chapterOn}` : ''}`}
+                      aria-current={on ? 'true' : undefined}
+                      onClick={() => {
+                        // Как клик по таймкоду в боковой панели: перемотка и запуск.
+                        // Список остаётся открытым, как на YouTube.
+                        const video = videoRef.current;
+                        if (!video) return;
+                        video.currentTime = marks[i];
+                        if (video.paused) void video.play().catch(() => setPlaying(false));
+                        onChapterChange?.(i);
+                      }}
+                    >
+                      <span className={styles.chapterTime}>{formatTime(marks[i])}</span>
+                      <span className={styles.chapterLabel}>{c.label}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </aside>
+      )}
     </div>
   );
 }
