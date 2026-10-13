@@ -11,6 +11,15 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str
+    # Потолок соединений с базой на процесс: pool_size + max_overflow. Базу делят
+    # все сервисы, поэтому сумма потолков должна влезать в её max_connections
+    # (100): семь сервисов с базой по 10 = 70, остальное остаётся миграциям,
+    # бэкапу и ручному psql.
+    db_pool_size: int = 5
+    db_max_overflow: int = 5
+    # Не держим соединение в пуле дольше получаса: так из него уходят те, что
+    # молча умерли на стороне сети или постгреса.
+    db_pool_recycle: int = 1800
     secret_key: str
     jwt_algorithm: str = "HS256"
     jwt_access_expire_minutes: int = 60
