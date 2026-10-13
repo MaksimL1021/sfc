@@ -84,7 +84,35 @@ function send(path: string, options: RequestOptions, token: string | null): Prom
   });
 }
 
+/** Склонение минут: 1 минуту, 2 минуты, 5 минут. */
+function minutesWord(minutes: number): string {
+  const tail = minutes % 100;
+  if (tail >= 11 && tail <= 14) return 'минут';
+  const last = minutes % 10;
+  if (last === 1) return 'минуту';
+  if (last >= 2 && last <= 4) return 'минуты';
+  return 'минут';
+}
+
+/**
+ * Текст для 429. Сервер говорит, сколько ждать, заголовком Retry-After, а его
+ * `detail` по-английски и одинаков для всех лимитов: он намеренно не выдаёт,
+ * на что именно сработал лимит. Поэтому фразу собираем здесь, в одном месте на
+ * все экраны, а не ловим 429 в каждой форме.
+ */
+function tooManyAttemptsMessage(response: Response): string {
+  const seconds = Number(response.headers.get('Retry-After'));
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return 'Слишком много попыток. Попробуйте позже.';
+  }
+  const minutes = Math.ceil(seconds / 60);
+  return `Слишком много попыток. Попробуйте через ${minutes} ${minutesWord(minutes)}.`;
+}
+
 async function toResult<T>(response: Response): Promise<T> {
+  if (response.status === 429) {
+    throw new ApiError(429, tooManyAttemptsMessage(response));
+  }
   if (!response.ok) {
     let detail = response.statusText;
     try {
