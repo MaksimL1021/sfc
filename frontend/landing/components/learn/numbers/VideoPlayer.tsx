@@ -705,15 +705,37 @@ export function VideoPlayer({
     return () => cancelAnimationFrame(frame);
   }, [playing]);
 
+  /* ── Подсказка поверх кадра (как у YouTube) ───────────────────────────────── */
+  // Клавиша сработала, а панель может быть спрятана: короткая плашка говорит, что
+  // произошло. Перемотка показывается сбоку (куда прыгнули), громкость, скорость
+  // и звук сверху по центру. Кнопок по центру кадра нет намеренно.
+  const [toast, setToast] = useState<{
+    text: string;
+    side: 'left' | 'right' | 'top';
+    id: number;
+  } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flash = (text: string, side: 'left' | 'right' | 'top' = 'top') => {
+    setToast((prev) => ({ text, side, id: (prev?.id ?? 0) + 1 }));
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 700);
+  };
+  useEffect(() => () => void (toastTimer.current && clearTimeout(toastTimer.current)), []);
+
   /* ── Горячие клавиши ──────────────────────────────────────────────────────── */
   // Как на YouTube: клавиши работают со всей страницы, а не только в фокусе плеера.
-  // Не трогаем набор текста (ответ задачи, форма редактора), сочетания с Ctrl/Cmd/
-  // Alt (это команды браузера) и пробел на чужой кнопке или ссылке: он её нажимает.
-  // Стрелки вверх и вниз меняют громкость только в фокусе плеера, иначе листают
-  // страницу. Обработчик в ref, чтобы слушатель документа видел свежее состояние.
+  // Буквы берём по физической клавише (`event.code`), поэтому они работают в
+  // любой раскладке. Не трогаем набор текста (ответ задачи, форма редактора) и
+  // сочетания с Cmd/Alt (команды браузера). Пробел внутри плеера всегда пауза,
+  // даже если фокус на его кнопке: после клика мышью по «во весь экран» или
+  // «звуку» фокус остаётся на ней, и пробел нажимал её снова (выходил из полного
+  // экрана). Кнопку с клавиатуры нажимает Enter. Вне плеера пробел на чужой
+  // кнопке или ссылке нажимает её. Стрелки вверх и вниз меняют громкость только в
+  // фокусе плеера, иначе листают страницу. Обработчик в ref, чтобы слушатель
+  // документа видел свежее состояние.
   const onKey = useRef<(event: KeyboardEvent) => void>(() => {});
   onKey.current = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.defaultPrevented || event.metaKey || event.altKey) return;
     const target = event.target instanceof HTMLElement ? event.target : null;
     const inside = !!target && !!wrapRef.current?.contains(target);
     const range = inside && target instanceof HTMLInputElement && target.type === 'range';
@@ -722,60 +744,90 @@ export function VideoPlayer({
     if (typing && !range) return;
     // В открытом меню скорости свои клавиши (стрелки, Esc), см. `onMenuKey`.
     if (target?.closest('[role="menu"]')) return;
-    const key = event.key;
+    const { code } = event;
     // Ползунок громкости сам двигается стрелками.
-    if (range && key.startsWith('Arrow')) return;
-    const control =
-      !!target && !!target.closest('button, a[href], summary, [role="button"], [role="tab"]');
+    if (range && code.startsWith('Arrow')) return;
     const handled = () => {
       event.preventDefault();
       wake();
     };
-    if (key === ' ') {
-      // Пробел на кнопке нажимает её саму, и в плеере тоже («во весь экран»,
-      // «звук»): так ведёт себя любая кнопка, и на это рассчитывает клавиатура.
-      if (control) return;
+    const video = videoRef.current;
+
+    // Ctrl+←/→: предыдущая и следующая глава. Остальные сочетания с Ctrl не наши.
+    if (event.ctrlKey) {
+      if ((code === 'ArrowLeft' || code === 'ArrowRight') && video && marks.length > 0) {
+        handled();
+        const at = chapterAt(marks, video.currentTime);
+        // Назад: к началу текущей главы, а если мы в первых 2 с главы, к прошлой.
+        const back = at >= 0 && video.currentTime - marks[at] > 2 ? at : Math.max(0, at - 1);
+        const i = code === 'ArrowRight' ? Math.min(marks.length - 1, at + 1) : back;
+        seekToSeconds(marks[i]);
+        flash(chapters[i]?.label ?? '', code === 'ArrowRight' ? 'right' : 'left');
+      }
+      return;
+    }
+
+    if (code === 'Space' || code === 'KeyK') {
+      if (code === 'Space' && !inside) {
+        const control = target?.closest('button, a[href], summary, [role="button"], [role="tab"]');
+        if (control) return;
+      }
+      // Зажатый пробел не должен мигать паузой; прокрутку страницы всё равно гасим.
+      if (event.repeat) {
+        event.preventDefault();
+        return;
+      }
       handled();
       togglePlay();
-    } else if (key === 'k' || key === 'K' || key === 'л' || key === 'Л') {
+    } else if (code === 'ArrowRight' || code === 'ArrowLeft') {
       handled();
-      togglePlay();
-    } else if (key === 'ArrowRight') {
+      const forward = code === 'ArrowRight';
+      seekBy(forward ? STEP_SMALL : -STEP_SMALL);
+      flash(`${STEP_SMALL} с`, forward ? 'right' : 'left');
+    } else if (code === 'KeyL' || code === 'KeyJ') {
       handled();
-      seekBy(STEP_SMALL);
-    } else if (key === 'ArrowLeft') {
+      const forward = code === 'KeyL';
+      seekBy(forward ? STEP_BIG : -STEP_BIG);
+      flash(`${STEP_BIG} с`, forward ? 'right' : 'left');
+    } else if ((code === 'ArrowUp' || code === 'ArrowDown') && (inside || fullscreen)) {
       handled();
-      seekBy(-STEP_SMALL);
-    } else if (key === 'l' || key === 'L' || key === 'д' || key === 'Д') {
+      const next = Math.min(1, Math.max(0, volume + (code === 'ArrowUp' ? 0.05 : -0.05)));
+      changeVolume(next);
+      flash(`${Math.round(next * 100)}%`);
+    } else if (code === 'KeyM') {
+      if (event.repeat) return;
       handled();
-      seekBy(STEP_BIG);
-    } else if (key === 'j' || key === 'J' || key === 'о' || key === 'О') {
-      handled();
-      seekBy(-STEP_BIG);
-    } else if ((key === 'ArrowUp' || key === 'ArrowDown') && inside) {
-      handled();
-      changeVolume(volume + (key === 'ArrowUp' ? 0.05 : -0.05));
-    } else if (key === 'm' || key === 'M' || key === 'ь' || key === 'Ь') {
-      handled();
+      const silent = muted || volume === 0;
       toggleMute();
-    } else if (key === 'f' || key === 'F' || key === 'а' || key === 'А') {
+      flash(silent ? `${Math.round((volume || audible.current) * 100)}%` : 'Без звука');
+    } else if (code === 'KeyF') {
+      if (event.repeat) return;
       handled();
       toggleFullscreen();
-    } else if (key === 'Escape' && chaptersOpen) {
+    } else if (code === 'Escape' && chaptersOpen) {
       handled();
       setChaptersOpen(false);
-    } else if (key === 'Escape' && menu) {
+    } else if (code === 'Escape' && menu) {
       handled();
       setMenu(false);
-    } else if (key >= '0' && key <= '9') {
+    } else if (code === 'Home' || code === 'End') {
       handled();
-      seekToSeconds((duration * Number(key)) / 10);
-    } else if (key === '>' || key === '<' || key === 'Ю' || key === 'Б') {
-      // Shift+. и Shift+, как на YouTube; в русской раскладке это «Ю» и «Б».
+      seekToSeconds(code === 'Home' ? 0 : duration);
+    } else if (/^(Digit|Numpad)[0-9]$/.test(code)) {
       handled();
-      const step = key === '>' || key === 'Ю' ? 1 : -1;
-      const next = SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, SPEEDS.indexOf(rate) + step))];
-      setRate(next ?? 1);
+      seekToSeconds((duration * Number(code.slice(-1))) / 10);
+    } else if ((code === 'Comma' || code === 'Period') && event.shiftKey) {
+      // Shift+, и Shift+. (в русской раскладке Б и Ю): скорость, как на YouTube.
+      handled();
+      const step = code === 'Period' ? 1 : -1;
+      const next =
+        SPEEDS[Math.min(SPEEDS.length - 1, Math.max(0, SPEEDS.indexOf(rate) + step))] ?? 1;
+      setRate(next);
+      flash(next === 1 ? 'Обычная скорость' : `${next}×`);
+    } else if ((code === 'Comma' || code === 'Period') && video?.paused) {
+      // На паузе , и . шагают на кадр назад и вперёд (кадр считаем за 1/30 с).
+      handled();
+      seekBy(code === 'Period' ? 1 / 30 : -1 / 30);
     }
   };
   useEffect(() => {
@@ -890,6 +942,24 @@ export function VideoPlayer({
               Попробовать ещё раз
             </button>
           </div>
+        )}
+
+        {toast && (
+          <span
+            key={toast.id}
+            className={`${styles.toast} ${
+              toast.side === 'left'
+                ? styles.toastLeft
+                : toast.side === 'right'
+                  ? styles.toastRight
+                  : styles.toastTop
+            }`}
+            role="status"
+          >
+            {toast.side === 'left' && '« '}
+            {toast.text}
+            {toast.side === 'right' && ' »'}
+          </span>
         )}
 
         {buffering && !failed && (

@@ -61,6 +61,46 @@
   pointer-events: none;
 }
 
+/* Плашка-подсказка после клавиши: что произошло, пока панель спрятана. */
+.toast {
+  position: absolute;
+  z-index: 2;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+  animation: playerToast 0.7s ease forwards;
+}
+.toastTop {
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.toastLeft {
+  top: 50%;
+  left: 12%;
+  transform: translateY(-50%);
+}
+.toastRight {
+  top: 50%;
+  right: 12%;
+  transform: translateY(-50%);
+}
+@keyframes playerToast {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Кольцо загрузки по центру кадра, пока видео ждёт данные. Клики проходят
    сквозь него на видео. Keyframes в этом же модуле: css-loader скоупит имя. */
 .spinner {
