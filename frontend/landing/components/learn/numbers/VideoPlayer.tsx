@@ -6,7 +6,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
@@ -261,6 +260,9 @@ export function VideoPlayer({
   useLayoutEffect(() => {
     const video = videoRef.current;
     if (!video || seek === null) return;
+    // Фокус переезжает в плеер, как на YouTube после клика по главе: иначе он
+    // оставался на кнопке таймкода, и пробел нажимал её снова вместо паузы.
+    wrapRef.current?.focus({ preventScroll: true });
     if (video.readyState >= 1) {
       video.currentTime = seek.seconds;
       return;
@@ -446,15 +448,34 @@ export function VideoPlayer({
   };
 
   /* ── Горячие клавиши ──────────────────────────────────────────────────────── */
-  // Висят на обёртке, а не на документе: пробел на странице скроллит, и перехватывать
-  // его, пока ученик читает условие под плеером, нельзя.
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+  // Как на YouTube: клавиши работают со всей страницы, а не только в фокусе плеера.
+  // Не трогаем набор текста (ответ задачи, форма редактора), сочетания с Ctrl/Cmd/
+  // Alt (это команды браузера) и пробел на чужой кнопке или ссылке: он её нажимает.
+  // Стрелки вверх и вниз меняют громкость только в фокусе плеера, иначе листают
+  // страницу. Обработчик в ref, чтобы слушатель документа видел свежее состояние.
+  const onKey = useRef<(event: KeyboardEvent) => void>(() => {});
+  onKey.current = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    const inside = !!target && !!wrapRef.current?.contains(target);
+    const range = inside && target instanceof HTMLInputElement && target.type === 'range';
+    const typing =
+      !!target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+    if (typing && !range) return;
     const key = event.key;
+    // Ползунок громкости сам двигается стрелками.
+    if (range && key.startsWith('Arrow')) return;
+    const control =
+      !!target && !!target.closest('button, a[href], summary, [role="button"], [role="tab"]');
     const handled = () => {
       event.preventDefault();
       wake();
     };
-    if (key === ' ' || key === 'k' || key === 'K' || key === 'л' || key === 'Л') {
+    if (key === ' ') {
+      if (!inside && control) return;
+      handled();
+      togglePlay();
+    } else if (key === 'k' || key === 'K' || key === 'л' || key === 'Л') {
       handled();
       togglePlay();
     } else if (key === 'ArrowRight') {
@@ -469,12 +490,9 @@ export function VideoPlayer({
     } else if (key === 'j' || key === 'J' || key === 'о' || key === 'О') {
       handled();
       seekBy(-STEP_BIG);
-    } else if (key === 'ArrowUp') {
+    } else if ((key === 'ArrowUp' || key === 'ArrowDown') && inside) {
       handled();
-      changeVolume(volume + 0.05);
-    } else if (key === 'ArrowDown') {
-      handled();
-      changeVolume(volume - 0.05);
+      changeVolume(volume + (key === 'ArrowUp' ? 0.05 : -0.05));
     } else if (key === 'm' || key === 'M' || key === 'ь' || key === 'Ь') {
       handled();
       toggleMute();
@@ -494,6 +512,11 @@ export function VideoPlayer({
       setRate(next ?? 1);
     }
   };
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onKey.current(event);
+    document.addEventListener('keydown', listener);
+    return () => document.removeEventListener('keydown', listener);
+  }, []);
 
   const progress = duration > 0 ? current / duration : 0;
   const playedChapter = chapters[chapterAt(marks, current)] ?? null;
@@ -512,7 +535,6 @@ export function VideoPlayer({
       role="region"
       aria-label={label}
       tabIndex={0}
-      onKeyDown={onKeyDown}
       onPointerMove={wake}
       onPointerLeave={() => setIdle(playing)}
     >
