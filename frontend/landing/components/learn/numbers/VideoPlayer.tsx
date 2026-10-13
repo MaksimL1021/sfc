@@ -504,28 +504,86 @@ export function VideoPlayer({
   };
 
   /* ── Линия прогресса ──────────────────────────────────────────────────────── */
-  const applyScrub = (clientX: number) => {
+  // Перетаскивание как на YouTube: линия и время сразу идут за указателем
+  // (`scrubAt`), видео на это время на паузе, а перемотка к серверу уходит не
+  // чаще, чем он успевает ответить: пока идёт одна, следующая ждёт в
+  // `pendingSeek`. Раньше каждое движение мыши было отдельным запросом куска
+  // файла, и на тяжёлом разборе это тормозило.
+  const [scrubAt, setScrubAt] = useState<number | null>(null);
+  const pendingSeek = useRef<number | null>(null);
+  const playAfterScrub = useRef(false);
+
+  const scrubSeek = (seconds: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.seeking) pendingSeek.current = seconds;
+    else video.currentTime = seconds;
+  };
+  const onSeeked = () => {
+    stopBuffering();
+    const video = videoRef.current;
+    const next = pendingSeek.current;
+    if (video && next !== null) {
+      pendingSeek.current = null;
+      video.currentTime = next;
+    }
+  };
+
+  const secondsAt = (clientX: number): number | null => {
     const track = trackRef.current;
-    if (!track || duration === 0) return;
-    seekToSeconds(ratioAt(track, clientX) * duration);
+    if (!track || duration === 0) return null;
+    return ratioAt(track, clientX) * duration;
   };
 
   const onTrackDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const video = videoRef.current;
+    const seconds = secondsAt(event.clientX);
+    if (!video || seconds === null) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setScrubbing(true);
-    applyScrub(event.clientX);
+    playAfterScrub.current = !video.paused;
+    video.pause();
+    setScrubAt(seconds);
+    scrubSeek(seconds);
   };
   const onTrackMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const track = trackRef.current;
-    if (track && duration > 0) setHoverAt(ratioAt(track, event.clientX) * duration);
-    if (scrubbing) applyScrub(event.clientX);
+    const seconds = secondsAt(event.clientX);
+    if (seconds === null) return;
+    setHoverAt(seconds);
+    if (!scrubbing) return;
+    setScrubAt(seconds);
+    scrubSeek(seconds);
   };
   const onTrackUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
+    if (!scrubbing) return;
     setScrubbing(false);
+    const video = videoRef.current;
+    const seconds = secondsAt(event.clientX) ?? scrubAt;
+    setScrubAt(null);
+    if (!video || seconds === null) return;
+    // Отпустили: точное место важнее очереди, поэтому ставим его сразу.
+    pendingSeek.current = null;
+    video.currentTime = seconds;
+    setCurrent(seconds);
+    if (playAfterScrub.current) void video.play().catch(() => setPlaying(false));
   };
+
+  // Пока видео идёт, позицию берём на каждом кадре экрана: `timeupdate` приходит
+  // всего около 4 раз в секунду, и полоса с временем двигались бы рывками.
+  useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    const tick = () => {
+      const video = videoRef.current;
+      if (video) setCurrent(video.currentTime);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
 
   /* ── Горячие клавиши ──────────────────────────────────────────────────────── */
   // Как на YouTube: клавиши работают со всей страницы, а не только в фокусе плеера.
@@ -598,8 +656,10 @@ export function VideoPlayer({
     return () => document.removeEventListener('keydown', listener);
   }, []);
 
-  const progress = duration > 0 ? current / duration : 0;
-  const playedChapter = chapters[chapterAt(marks, current)] ?? null;
+  // Что показывать: во время перетаскивания место под указателем, иначе видео.
+  const shown = scrubAt ?? current;
+  const progress = duration > 0 ? shown / duration : 0;
+  const playedChapter = chapters[chapterAt(marks, shown)] ?? null;
   const hoverChapter = hoverAt === null ? null : (chapters[chapterAt(marks, hoverAt)] ?? null);
   // Куски линии. Если первый таймкод не с нуля, перед ним стоит безымянный кусок
   // от начала видео: иначе первые секунды на линии не рисовались бы вовсе, а
@@ -646,7 +706,7 @@ export function VideoPlayer({
         onWaiting={startBuffering}
         onSeeking={startBuffering}
         onPlaying={stopBuffering}
-        onSeeked={stopBuffering}
+        onSeeked={onSeeked}
         onCanPlay={stopBuffering}
         onPointerDown={(e) => {
           pointerType.current = e.pointerType;
@@ -709,8 +769,8 @@ export function VideoPlayer({
           aria-label="Позиция в разборе"
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
-          aria-valuenow={Math.round(current)}
-          aria-valuetext={`${formatTime(current)} из ${formatTime(duration)}`}
+          aria-valuenow={Math.round(shown)}
+          aria-valuetext={`${formatTime(shown)} из ${formatTime(duration)}`}
           onPointerDown={onTrackDown}
           onPointerMove={onTrackMove}
           onPointerUp={onTrackUp}
@@ -727,7 +787,7 @@ export function VideoPlayer({
               const from = Math.min(start, end);
               const to = Math.min(i + 1 < starts.length ? starts[i + 1] : end, end);
               const width = duration > 0 ? ((to - from) / duration) * 100 : 100;
-              const done = duration > 0 ? (current - from) / Math.max(to - from, 0.001) : 0;
+              const done = duration > 0 ? (shown - from) / Math.max(to - from, 0.001) : 0;
               const buf = duration > 0 ? (buffered - from) / Math.max(to - from, 0.001) : 0;
               return (
                 <div key={i} className={styles.segment} style={{ width: `${width}%` }}>
@@ -789,7 +849,7 @@ export function VideoPlayer({
           </div>
 
           <span className={styles.time}>
-            {formatTime(current)} <span className={styles.timeTotal}>/ {formatTime(duration)}</span>
+            {formatTime(shown)} <span className={styles.timeTotal}>/ {formatTime(duration)}</span>
           </span>
 
           {/* Текущая глава подписью в панели: во весь экран боковой список таймкодов
