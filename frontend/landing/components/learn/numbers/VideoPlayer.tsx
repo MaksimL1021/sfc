@@ -494,9 +494,17 @@ export function VideoPlayer({
     const video = videoRef.current;
     if (!video) return;
     setCurrent(video.currentTime);
-    if (video.buffered.length > 0) {
-      setBuffered(video.buffered.end(video.buffered.length - 1));
+    // Скачанное считаем от текущего места: после перемотки вперёд скачанных
+    // кусков несколько, и конец последнего из них показывал бы «загружено» там,
+    // где данных под ползунком нет. Нет куска под ползунком: впереди ничего.
+    const at = video.currentTime;
+    let ahead = at;
+    for (let i = 0; i < video.buffered.length; i++) {
+      if (video.buffered.start(i) <= at + 0.5 && at <= video.buffered.end(i)) {
+        ahead = video.buffered.end(i);
+      }
     }
+    setBuffered(ahead);
     if (!onChapterChange || marks.length === 0) return;
     // Последняя глава, которая уже началась (-1 до первого таймкода). Подсветку в
     // панели двигает видео, а не клик, поэтому наверх идёт только индекс.
