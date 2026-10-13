@@ -250,9 +250,24 @@ export function VideoPlayer({
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    // `defaultPlaybackRate` тоже: при смене ссылки браузер перезагружает файл и
+    // сбрасывает скорость на неё, и меню показывало бы 1.5×, а видео шло на 1×.
+    video.defaultPlaybackRate = rate;
     video.playbackRate = rate;
     remember(RATE_KEY, rate);
   }, [rate]);
+
+  // Ссылка сменилась (экран перезапросил разбор: после правки редактором или
+  // со свежей подписью). Файл перезагрузится с нуля, поэтому продолжаем с того
+  // же места и в том же состоянии. Если продолжение уже задал повтор после
+  // ошибки (`reloadSource`), оставляем его.
+  const prevSrc = useRef(src);
+  useLayoutEffect(() => {
+    if (prevSrc.current === src) return;
+    prevSrc.current = src;
+    if (!resume.current) resume.current = { time: current, play: playing };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- только на смену ссылки
+  }, [src]);
 
   /* ── Перемотка по клику в панели таймкодов ────────────────────────────────── */
   // Реагируем на `nonce`, а не на секунды: один и тот же таймкод можно нажать
@@ -419,6 +434,7 @@ export function VideoPlayer({
     // Файл загрузился: следующая ошибка снова заслуживает тихого повтора.
     retried.current = false;
     setFailed(false);
+    video.playbackRate = rate;
     const from = resume.current;
     if (from) {
       resume.current = null;
