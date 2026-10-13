@@ -7,8 +7,20 @@
   height: 100%;
   overflow: hidden;
   background: #000;
-  border: 1px solid var(--border);
   border-radius: var(--radius-course);
+}
+/* Обводка рамки рисуется поверх кадра, а не `border` самого блока. Обычный
+   `border` съедал по пикселю с каждого края, область под видео переставала быть
+   ровно 16/9 (959.6×538.9 вместо 960×540), и видео 16/9 вписывалось с щелями
+   ~0.8 px слева и справа: по бокам рамки шли чёрные линии. */
+.player::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 1px solid var(--border);
+  border-radius: inherit;
+  pointer-events: none;
 }
 .player:focus-visible {
   outline: 2px solid var(--green);
@@ -25,8 +37,10 @@
 
 /* Во весь экран плеер без своей обводки и скругления. */
 .full {
-  border: 0;
   border-radius: 0;
+}
+.full::after {
+  display: none;
 }
 /* Кадр вписывается целиком (`contain`), как у YouTube: рамка всегда 16/9, видео
    16/9 заполняет её без полей, другая пропорция получает чёрные полосы внутри
