@@ -3,7 +3,13 @@
 import { useState, type FormEvent } from 'react';
 
 import { ApiError } from '@/lib/api';
-import { parseTimecodes, razborSize, RAZBOR_ACCEPT, type Timecode } from '@/lib/razbor';
+import {
+  parseTimecodes,
+  razborSize,
+  RAZBOR_ACCEPT,
+  timecodesError,
+  type Timecode,
+} from '@/lib/razbor';
 import type { VariantDraft, VariantRow } from '@/lib/variants-api';
 
 import styles from './VariantForm.module.css';
@@ -145,6 +151,11 @@ export function VariantForm({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!ready) return;
+    const bad = timecodesError(timecodes);
+    if (bad) {
+      setError(bad);
+      return;
+    }
     setBusy(true);
     setError(null);
     setProgress(null);

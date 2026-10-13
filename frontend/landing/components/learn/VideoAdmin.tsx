@@ -6,6 +6,7 @@ import { ApiError } from '@/lib/api';
 import { isAdmin, isEditor, useAuth } from '@/lib/auth';
 import {
   parseTimecodes,
+  timecodesError,
   razborSize,
   timecodesToText,
   RAZBOR_ACCEPT,
@@ -75,9 +76,14 @@ export function VideoAdmin({
   if (!editor) return null;
 
   async function save() {
+    setNotice(null);
+    const bad = timecodesError(text);
+    if (bad) {
+      setError(bad);
+      return;
+    }
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       await onSave({ timecodes: parseTimecodes(text), file }, setProgress);
       setFile(null);

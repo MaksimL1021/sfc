@@ -2,21 +2,47 @@
    пустого разбора), плеер заполняет её целиком: рамка не зависит от файла. */
 .player {
   position: relative;
+  display: flex;
   width: 100%;
   height: 100%;
+  /* Скругление одной переменной: им же обрезается и само видео (см. `.video`). */
+  --r: var(--radius-course);
   overflow: hidden;
-  background: #000;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-course);
+  /* Чёрный фон даёт само видео (полосы при чужой пропорции), а не рамка: иначе
+     на изгибе угла между двумя сглаженными краями (видео и рамки) просвечивал
+     чёрный, и по скруглению шёл тёмный ободок. */
+  background: transparent;
+  border-radius: var(--r);
+  /* Обводка снаружи кольцом, а не `border` и не слой поверх кадра. `border`
+     съедал по пикселю с каждого края: область под видео переставала быть ровно
+     16/9, и по бокам шли чёрные щели. Слой поверх кадра на скруглениях
+     накладывался на сглаженный край видео, цвет кадра вылезал за линию, и углы
+     выглядели неровными. Кольцо лежит целиком снаружи обрезки: одна толщина по
+     всему контуру, кадр не трогает. */
+  box-shadow: 0 0 0 1px var(--border);
 }
+/* Сам плеер в фокусе ничем не обводим, как у YouTube: фокус на нём ставится
+   программно (после клика по таймкоду или кнопке плеера), и любая клавиша иначе
+   рисовала бы зелёную рамку вокруг всего кадра. Обводка остаётся у кнопок
+   внутри, когда по ним ходят с Tab. */
+.player:focus,
 .player:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
+  outline: none;
 }
-/* Во весь экран плеер без своей обводки и скругления. */
+/* Сцена: кадр, всё, что поверх него, и нижняя панель. Занимает всё, что не
+   забрала колонка глав; её детям она служит рамкой вместо самого плеера. */
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+/* Во весь экран плеер без своего кольца-обводки и скругления. */
 .full {
-  border: 0;
-  border-radius: 0;
+  --r: 0px;
+  box-shadow: none;
+  background: #000;
 }
 /* Кадр вписывается целиком (`contain`), как у YouTube: рамка всегда 16/9, видео
    16/9 заполняет её без полей, другая пропорция получает чёрные полосы внутри
@@ -26,8 +52,17 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  /* Скругление и обрезка на самом видео, а не только на рамке. Во время
+     просмотра браузер (Safari, Chromium на Маке) может выводить кадр отдельным
+     аппаратным слоем, и тогда `overflow: hidden` рамки на него не действует: из
+     под круглой обводки торчали квадратные углы кадра. `clip-path` такой слой
+     соблюдает. На рамку его ставить нельзя: он срезал бы и кольцо-обводку. */
+  border-radius: var(--r);
+  clip-path: inset(0 round var(--r));
+  background: #000;
 }
-/* Ученик смотрит и не трогает мышь — панель и курсор уходят с кадра. */
+/* Панель спрятана: мышь не над кадром или не двигается во время просмотра.
+   Курсор над кадром тоже прячем, чтобы не мешал смотреть. */
 .quiet {
   cursor: none;
 }
@@ -36,35 +71,114 @@
   pointer-events: none;
 }
 
-/* Крупная кнопка по центру, пока разбор не запускали. */
-.bigPlay {
+/* Плашка-подсказка после клавиши: что произошло, пока панель спрятана. */
+.toast {
+  position: absolute;
+  z-index: 2;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+  animation: playerToast 0.7s ease forwards;
+}
+.toastTop {
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.toastLeft {
+  top: 50%;
+  left: 12%;
+  transform: translateY(-50%);
+}
+.toastRight {
+  top: 50%;
+  right: 12%;
+  transform: translateY(-50%);
+}
+@keyframes playerToast {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Кольцо загрузки по центру кадра, пока видео ждёт данные. Клики проходят
+   сквозь него на видео. Keyframes в этом же модуле: css-loader скоупит имя. */
+.spinner {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  padding: 0;
-  color: #fff;
-  background: rgba(24, 35, 29, 0.6);
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border: 4px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
   border-radius: 50%;
+  /* Тень держит кольцо читаемым и на светлом кадре (белый лист кода). */
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+  animation: playerSpin 0.8s linear infinite;
+}
+@keyframes playerSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Видео не загрузилось и после тихого повтора: сообщение поверх кадра, панель
+   управления под ним не нужна. */
+.failed {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  background: #000;
+}
+.failedText {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
+.failedHint {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+.failedBtn {
+  appearance: none;
+  margin-top: 14px;
+  padding: 10px 20px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--graphite);
+  background: #fff;
+  border: none;
+  border-radius: var(--radius-pill);
   cursor: pointer;
-  transition:
-    background 0.16s,
-    transform 0.16s;
 }
-.bigPlay svg {
-  width: 28px;
-  height: 28px;
-  /* треугольник оптически уводит влево, поэтому сдвигаем его в центр кружка */
-  margin-left: 4px;
+.failedBtn:hover {
+  background: var(--highlight);
 }
-.bigPlay:hover {
-  background: var(--green);
-  transform: translate(-50%, -50%) scale(1.04);
+.failedBtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 /* ── Панель управления ────────────────────────────────────────────────────── */
@@ -178,21 +292,24 @@
   width: 36px;
   height: 36px;
   padding: 0;
-  color: #fff;
+  /* Как у YouTube: без подложки, при наведении иконка просто становится ярче. */
+  color: rgba(255, 255, 255, 0.88);
   background: transparent;
   border: none;
   border-radius: 8px;
   cursor: pointer;
-  transition:
-    color 0.16s,
-    background 0.16s;
+  transition: color 0.16s;
 }
 .btn svg {
   width: 20px;
   height: 20px;
 }
-.btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+/* Подсветка наведения только там, где есть мышь: на сенсорном экране :hover
+   «залипает» на кнопке после тапа. */
+@media (hover: hover) {
+  .btn:hover {
+    color: #fff;
+  }
 }
 .btn:focus-visible {
   outline: 2px solid #fff;
@@ -205,27 +322,73 @@
   display: flex;
   align-items: center;
 }
+/* Ползунок громкости как у YouTube: тонкая дорожка 3px, белая до текущей
+   громкости (`--fill` ставит компонент) и полупрозрачная дальше, маленький белый
+   кружок. Стандартный ползунок браузера был толстым и серым. */
 .volumeRange {
+  --fill: 100%;
+  -webkit-appearance: none;
+  appearance: none;
   width: 0;
   height: 20px;
   margin: 0;
+  padding: 0;
   opacity: 0;
-  accent-color: var(--green);
+  background: transparent;
   cursor: pointer;
   transition:
     width 0.16s,
     opacity 0.16s,
     margin 0.16s;
 }
+.volumeRange::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(to right, #fff var(--fill), rgba(255, 255, 255, 0.3) var(--fill));
+}
+.volumeRange::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.volumeRange::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.volumeRange::-moz-range-progress {
+  height: 3px;
+  border-radius: 2px;
+  background: #fff;
+}
+.volumeRange::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.volumeRange:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
 .volume:hover .volumeRange,
 .volume:focus-within .volumeRange {
-  width: 76px;
-  margin-inline: 4px 6px;
+  width: 52px;
+  margin-inline: 2px 10px;
   opacity: 1;
 }
 
 .time {
   padding-left: 6px;
+  /* «2:30 / 3:00» одной строкой: на узкой панели оно переносилось надвое. */
+  white-space: nowrap;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: #fff;
@@ -243,6 +406,178 @@
   text-overflow: ellipsis;
   color: rgba(255, 255, 255, 0.8);
 }
+/* То же название главы, но кнопкой: во весь экран открывает список глав поверх
+   кадра (боковой панели таймкодов там не видно). */
+.chapterBtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 34ch;
+  height: 32px;
+  margin-left: 6px;
+  padding: 0 6px 0 10px;
+  font: inherit;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.chapterBtn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.chapterText {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) {
+  .chapterBtn:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+}
+.chapterBtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+/* Колонка глав во весь экран, как «В этом видео» на YouTube: выезжает справа и
+   отодвигает видео, а не накрывает его. Ширина анимируется от нуля, карточка
+   внутри своей ширины, поэтому текст не переносится заново, пока колонка едет.
+   Закрытая колонка `visibility: hidden`: её кнопки не ловят фокус и не видны
+   скринридеру (смена видимости отложена до конца анимации). */
+.chapters {
+  --panel: min(400px, 32vw);
+  flex: none;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  visibility: hidden;
+  transition:
+    width 0.28s ease,
+    visibility 0s linear 0.28s;
+}
+.chaptersOpen {
+  width: var(--panel);
+  visibility: visible;
+  transition: width 0.28s ease;
+}
+/* Карточка повторяет боковую панель таймкодов на странице (`.tcPanel` и строки
+   `.tcAllItem` в NumberScreen.module.css): те же отступы, шрифты, полоска и
+   подсветка текущей главы, только в тёмных цветах под чёрный экран. */
+.chaptersCard {
+  --ch-bg: #141a17;
+  --ch-line: rgba(255, 255, 255, 0.1);
+  --ch-ink: #ffffff;
+  --ch-muted: rgba(255, 255, 255, 0.55);
+  --ch-green: #8fd0aa;
+  --ch-tint: rgba(143, 208, 170, 0.12);
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--panel) - 12px);
+  height: calc(100% - 24px);
+  margin: 12px 12px 12px 0;
+  overflow: hidden;
+  background: var(--ch-bg);
+  border-radius: var(--radius-course);
+}
+.chaptersHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 6px 24px;
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ch-muted);
+  border-bottom: 1px solid var(--ch-line);
+}
+.chaptersHead .btn {
+  color: var(--ch-muted);
+}
+.chaptersList {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 10px 16px 16px;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.chapterItem {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
+  width: 100%;
+  padding: 8px 10px 8px 5px;
+  font: inherit;
+  text-align: left;
+  color: var(--ch-ink);
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.16s;
+}
+@media (hover: hover) {
+  .chapterItem:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+.chapterItem:focus-visible {
+  outline: 2px solid var(--ch-ink);
+  outline-offset: -2px;
+}
+.chapterRail {
+  align-self: stretch;
+  border-radius: 3px;
+  background: transparent;
+}
+.chapterStack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.chapterTime {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ch-ink);
+}
+.chapterLabel {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ch-muted);
+}
+.chapterOn {
+  background: var(--ch-tint);
+}
+.chapterOn .chapterRail {
+  background: var(--ch-green);
+}
+.chapterOn .chapterTime {
+  color: var(--ch-green);
+}
+.chapterOn .chapterLabel {
+  color: var(--ch-ink);
+}
+
 .spacer {
   flex: 1;
 }
@@ -286,8 +621,10 @@
   border-radius: 8px;
   cursor: pointer;
 }
-.menuItem:hover {
-  background: rgba(255, 255, 255, 0.14);
+@media (hover: hover) {
+  .menuItem:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
 }
 .menuOn {
   background: rgba(255, 255, 255, 0.14);
@@ -300,6 +637,10 @@
   .chapter {
     display: none;
   }
+  /* Во весь экран на телефоне кнопка главы нужна, но короче. */
+  .chapterBtn {
+    max-width: 38vw;
+  }
   .volume:hover .volumeRange,
   .volume:focus-within .volumeRange {
     width: 0;
@@ -308,12 +649,26 @@
   }
 }
 
+/* Ползунок линии на сенсорном экране виден всегда: наведения там нет. Стоит
+   после базового `.thumb`, иначе при равной специфичности тот бы победил. */
+@media (hover: none) {
+  .thumb {
+    transform: translateY(-50%) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .chapters,
+  .chaptersOpen {
+    transition: none;
+  }
+  .spinner {
+    animation-duration: 2.4s;
+  }
   .bar,
   .segments,
   .thumb,
-  .volumeRange,
-  .bigPlay {
+  .volumeRange {
     transition: none;
   }
 }

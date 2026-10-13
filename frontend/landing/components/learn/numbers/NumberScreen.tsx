@@ -27,6 +27,7 @@ import { getAccessToken, requireAccessToken } from '@/lib/auth-api';
 import { isEditor, useAuth } from '@/lib/auth';
 import { useWorksDone } from '@/lib/works-done';
 import { useFavorites } from '@/lib/favorites';
+import { normalizeTimecodes } from '@/lib/razbor';
 
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
 import { VideoPlayer, useRazborPosition } from './VideoPlayer';
@@ -152,16 +153,24 @@ export function NumberScreen({
   // Разборы работ номера: одно видео на блок грани. Грузим вместе с номером, чтобы
   // страница работы открывалась уже с плеером, а не дорисовывала его.
   const [videos, setVideos] = useState<WorkVideo[]>([]);
-  const reloadVideos = useCallback(() => {
+  // Возвращает обещание: плеер ждёт его, когда подписанная ссылка протухла, чтобы
+  // продолжить уже со свежей.
+  const reloadVideos = useCallback(async (): Promise<void> => {
     const token = getAccessToken();
     if (!token) return;
-    getNumberVideos(courseId, cardId, token)
-      .then(setVideos)
+    await getNumberVideos(courseId, cardId, token)
+      // Метки чистим один раз на входе: и плеер, и панель таймкодов берут их
+      // отсюда, поэтому индекс подсвеченной главы у них общий.
+      .then((list) =>
+        setVideos(list.map((v) => ({ ...v, timecodes: normalizeTimecodes(v.timecodes) }))),
+      )
       .catch(() => {
         /* без разборов страница работает, просто с пустым плеером */
       });
   }, [courseId, cardId]);
-  useEffect(reloadVideos, [reloadVideos]);
+  useEffect(() => {
+    void reloadVideos();
+  }, [reloadVideos]);
 
   // Шаблон номера (бывают ли в нём приложенные файлы) тянем один раз на весь
   // экран: по нему решается, показывать ли кнопки файлов у задачи.
@@ -470,7 +479,9 @@ function BlockDetail({
   cardId: string;
   /** Разбор этой работы; null — разбора пока нет. */
   video: WorkVideo | null;
-  onVideoChanged: () => void;
+  /** Перезапросить разборы номера: после правки редактором и когда ссылка на
+   *  файл протухла (плеер ждёт обещание и продолжает со свежей). */
+  onVideoChanged: () => Promise<void>;
 }) {
   const count = block.tasks.length;
   const [i, setI] = useState(initialTask ? Math.min(initialTask, count) - 1 : 0);
@@ -514,6 +525,7 @@ function BlockDetail({
               chapters={video.timecodes}
               seek={seek}
               onChapterChange={setAt}
+              onSourceExpired={onVideoChanged}
             />
           }
           coverFits
@@ -547,11 +559,11 @@ function BlockDetail({
             requireAccessToken(),
             onProgress,
           );
-          onVideoChanged();
+          void onVideoChanged();
         }}
         onDelete={async () => {
           await deleteWorkVideo(cardId, block.id, requireAccessToken());
-          onVideoChanged();
+          void onVideoChanged();
         }}
       />
 
