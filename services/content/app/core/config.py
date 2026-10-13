@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     # картинка условия не грузится. Гейт по доступу к курсу уже отсекает выдачу.
     s3_url_ttl: int = 21600
 
+    # Импорт витрины «Варианты» из архива KompEGE (app.sync_variants): берём учебные
+    # годы начиная с этого. Старые годы архива в витрину не нужны.
+    kege_min_year: str = "2025/2026"
+
 
 @lru_cache
 def get_settings() -> Settings:
