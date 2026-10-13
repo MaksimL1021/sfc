@@ -263,15 +263,18 @@ export function VideoPlayer({
     // Фокус переезжает в плеер, как на YouTube после клика по главе: иначе он
     // оставался на кнопке таймкода, и пробел нажимал её снова вместо паузы.
     wrapRef.current?.focus({ preventScroll: true });
-    if (video.readyState >= 1) {
+    // Клик по главе ещё и запускает видео, как на YouTube: иначе на паузе и до
+    // первого запуска перемотка была незаметна под большой кнопкой «play».
+    const jump = () => {
       video.currentTime = seek.seconds;
+      if (video.paused) void video.play().catch(() => setPlaying(false));
+    };
+    if (video.readyState >= 1) {
+      jump();
       return;
     }
-    const onReady = () => {
-      video.currentTime = seek.seconds;
-    };
-    video.addEventListener('loadedmetadata', onReady, { once: true });
-    return () => video.removeEventListener('loadedmetadata', onReady);
+    video.addEventListener('loadedmetadata', jump, { once: true });
+    return () => video.removeEventListener('loadedmetadata', jump);
     // seek целиком в зависимости не берём: ссылка на объект меняется и без клика.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nonce]);
