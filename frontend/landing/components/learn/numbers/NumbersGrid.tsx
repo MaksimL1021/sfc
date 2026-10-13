@@ -3,12 +3,10 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 
-import { isEditor, useAuth } from '@/lib/auth';
 import { courseHasNumber } from '@/lib/course-profile';
 import { CARDS, progressPct } from '@/lib/numbers-data';
 import { useNumberStats } from '@/lib/number-stats';
 
-import { AnswerGaps } from './AnswerGaps';
 import { NumberArt } from './NumberArt';
 import styles from './NumbersGrid.module.css';
 
@@ -49,10 +47,6 @@ function renderNumber(label: string): ReactNode {
 
 export function NumbersGrid({ courseId }: { courseId: string }) {
   const { statsFor, ready } = useNumberStats(courseId);
-  const { user } = useAuth();
-  const editor = isEditor(user);
-  // Админка: экран «дыр» (задачи без ответа) вместо сетки.
-  const [gaps, setGaps] = useState(false);
   // Наведение держим в состоянии, а не на CSS :hover: при клиентской навигации
   // (переход в номер и обратно) роутер пересоздаёт карточку под неподвижным
   // курсором, и браузер трактует это как реальное наведение (:hover не событие,
@@ -67,8 +61,6 @@ export function NumbersGrid({ courseId }: { courseId: string }) {
   // читается обрезком годовой сетки.
   const few = cards.length > 0 && cards.length <= 4;
 
-  if (gaps) return <AnswerGaps onBack={() => setGaps(false)} />;
-
   return (
     <div
       className={`${styles.page}${few ? ` ${styles.pageFew}` : ''}`}
@@ -77,12 +69,6 @@ export function NumbersGrid({ courseId }: { courseId: string }) {
       }
     >
       <div className="container">
-        {/* Вход в «дыры»: задачи без ответа со всех номеров сразу. Ученику не нужен. */}
-        {editor && (
-          <button type="button" className={styles.gapsLink} onClick={() => setGaps(true)}>
-            Задачи без ответа
-          </button>
-        )}
         <nav className={styles.grid} aria-label="Сетка номеров" aria-busy={!ready}>
           {cards.map((card) => (
             <Link

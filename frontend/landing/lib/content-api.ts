@@ -172,11 +172,6 @@ export function getNumberTemplate(number: string, token: string): Promise<Number
   });
 }
 
-/** Задачи без ответа — «дыры» для редактора. Открыт только админу и помощникам. */
-export function getTasksWithoutAnswer(token: string): Promise<ContentTask[]> {
-  return apiFetch<ContentTask[]>('/content/tasks/without-answer', { token });
-}
-
 /** Поправить ответ задачи. Пустая строка стирает ответ («пока не известен»). */
 export function updateTaskAnswer(
   taskId: string,

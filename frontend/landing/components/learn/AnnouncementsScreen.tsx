@@ -5,7 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 import { ApiError } from '@/lib/api';
-import { formatAnnouncementDate } from '@/lib/announcements-data';
+import { announcementDateParts, formatAnnouncementDate } from '@/lib/announcements-data';
 import { useAnnouncements } from '@/lib/announcements';
 import { isAdmin, isEditor, useAuth } from '@/lib/auth';
 import { useAnnouncementsRead } from '@/lib/use-announcements';
@@ -139,73 +139,90 @@ function Card({
   }
 
   return (
-    <article className={`${styles.card}${isRead ? ` ${styles.cardRead}` : ''}`}>
-      {!isRead && <span className={styles.unread} aria-label="Не прочитано" />}
-      <div className={styles.date}>{formatAnnouncementDate(item.date)}</div>
-      <h2 className={styles.cardTitle}>{item.title}</h2>
-      <AnnouncementText>{item.text}</AnnouncementText>
-      <div className={styles.cardFoot}>
-        <label className={styles.readRow}>
-          <input type="checkbox" checked={isRead} onChange={onToggle} />
-          <span className={styles.readBox} aria-hidden="true">
-            <svg className={styles.check} viewBox="0 0 24 24" fill="none">
-              <path
-                className={styles.checkPath}
-                pathLength={1}
-                d="M6 12.5 L10 16.5 L18 7.5"
-                stroke="#fff"
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-          <span className={styles.readLabel}>{isRead ? 'Прочитано' : 'Отметить прочитанным'}</span>
-        </label>
+    <article className={`${styles.card} ${styles.cardDated}${isRead ? ` ${styles.cardRead}` : ''}`}>
+      <DateColumn iso={item.date} />
+      <div className={styles.cardBody}>
+        {!isRead && <span className={styles.unread} aria-label="Не прочитано" />}
+        <h2 className={styles.cardTitle}>{item.title}</h2>
+        <AnnouncementText>{item.text}</AnnouncementText>
+        <div className={styles.cardFoot}>
+          <label className={styles.readRow}>
+            <input type="checkbox" checked={isRead} onChange={onToggle} />
+            <span className={styles.readBox} aria-hidden="true">
+              <svg className={styles.check} viewBox="0 0 24 24" fill="none">
+                <path
+                  className={styles.checkPath}
+                  pathLength={1}
+                  d="M6 12.5 L10 16.5 L18 7.5"
+                  stroke="#fff"
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <span className={styles.readLabel}>
+              {isRead ? 'Прочитано' : 'Отметить прочитанным'}
+            </span>
+          </label>
 
-        {editor && (
-          <div className={styles.editorActions}>
-            {confirming ? (
-              <>
-                <span className={styles.confirmText}>Удалить объявление?</span>
-                <button
-                  type="button"
-                  className={styles.dangerBtn}
-                  onClick={doDelete}
-                  disabled={busy}
-                >
-                  Да, удалить
-                </button>
-                <button
-                  type="button"
-                  className={styles.linkBtn}
-                  onClick={() => setConfirming(false)}
-                  disabled={busy}
-                >
-                  Отмена
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="button" className={styles.linkBtn} onClick={onEdit}>
-                  Изменить
-                </button>
-                {canDelete && (
+          {editor && (
+            <div className={styles.editorActions}>
+              {confirming ? (
+                <>
+                  <span className={styles.confirmText}>Удалить объявление?</span>
                   <button
                     type="button"
                     className={styles.dangerBtn}
-                    onClick={() => setConfirming(true)}
+                    onClick={doDelete}
+                    disabled={busy}
                   >
-                    Удалить
+                    Да, удалить
                   </button>
-                )}
-              </>
-            )}
-          </div>
-        )}
+                  <button
+                    type="button"
+                    className={styles.linkBtn}
+                    onClick={() => setConfirming(false)}
+                    disabled={busy}
+                  >
+                    Отмена
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className={styles.linkBtn} onClick={onEdit}>
+                    Изменить
+                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      className={styles.dangerBtn}
+                      onClick={() => setConfirming(true)}
+                    >
+                      Удалить
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        {error && <p className={styles.formError}>{error}</p>}
       </div>
-      {error && <p className={styles.formError}>{error}</p>}
     </article>
+  );
+}
+
+/** Дата колонкой слева: крупное число, месяц, год. Пока объявление не прочитано,
+ *  колонка подкрашена зелёным, после галочки становится белой, как вся карточка. */
+function DateColumn({ iso }: { iso: string }) {
+  const { day, month, year } = announcementDateParts(iso);
+  return (
+    <time className={styles.dateCol} dateTime={iso} aria-label={formatAnnouncementDate(iso)}>
+      <span className={styles.dateDay}>{day}</span>
+      <span className={styles.dateMonth}>{month}</span>
+      <span className={styles.dateYear}>{year}</span>
+    </time>
   );
 }
 
@@ -257,6 +274,20 @@ function AnnouncementText({ children }: { children: string }) {
                 rel="noopener noreferrer nofollow"
               >
                 {label}
+                <svg
+                  className={styles.linkArrow}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M7 17 17 7M8 7h9v9"
+                    stroke="currentColor"
+                    strokeWidth={2.4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </a>
             ) : (
               <>{label}</>

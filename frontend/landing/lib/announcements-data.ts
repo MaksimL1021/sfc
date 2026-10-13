@@ -24,3 +24,24 @@ export function formatAnnouncementDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
+
+const MONTHS_SHORT = [
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'мая',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
+];
+
+/** «2026-10-13» → части для колонки даты на карточке: «13», «окт», «2026». */
+export function announcementDateParts(iso: string): { day: number; month: string; year: number } {
+  const [y, m, d] = iso.split('-').map(Number);
+  return { day: d, month: MONTHS_SHORT[m - 1], year: y };
+}
