@@ -315,6 +315,24 @@ export function VideoPlayer({
 
   useEffect(() => () => void (hideTimer.current && clearTimeout(hideTimer.current)), []);
 
+  // Меню настроек закрывается касанием или кликом мимо него, как на YouTube.
+  // Иначе оно висело открытым, а с ним и панель, которая при открытом меню не
+  // прячется никогда.
+  const menuRef = useRef<HTMLDivElement>(null);
+  const swallowClick = useRef(false);
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (menuRef.current?.contains(target)) return;
+      setMenu(false);
+      // Клик по кадру при открытом меню только закрывает меню, паузу не ставит.
+      if (videoRef.current?.contains(target)) swallowClick.current = true;
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [menu]);
+
   // Прячем панель, только когда видео реально идёт и ученик ничего не делает: на
   // паузе, в открытом меню и при перетаскивании ползунка она нужна на месте.
   const controlsHidden = playing && idle && !menu && !scrubbing && hoverAt === null;
@@ -326,6 +344,10 @@ export function VideoPlayer({
   const pointerType = useRef('mouse');
   const lastTap = useRef<{ at: number; zone: 'left' | 'center' | 'right' } | null>(null);
   const onVideoClick = (event: ReactMouseEvent<HTMLVideoElement>) => {
+    if (swallowClick.current) {
+      swallowClick.current = false;
+      return;
+    }
     if (pointerType.current !== 'touch') {
       togglePlay();
       return;
@@ -760,7 +782,7 @@ export function VideoPlayer({
 
           <span className={styles.spacer} />
 
-          <div className={styles.menuWrap}>
+          <div className={styles.menuWrap} ref={menuRef}>
             <button
               type="button"
               className={styles.btn}
