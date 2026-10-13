@@ -24,11 +24,19 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sfc}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      # Без дефолта намеренно: потерянный .env должен ронять стек, а не поднимать
+      # прод с паролем changeme.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?нужен в .env}
       POSTGRES_DB: ${POSTGRES_DB:-sfc}
+      # Нужен только при первой инициализации кластера (см. init-app-role.sh).
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
     # Not published to the host: only the compose network reaches it.
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # Роль sfc_app, от которой сервисы ходят в базу в рантайме. На чистом
+      # кластере заводится сама, на существующем применяется руками (ранбук).
+      - ./deploy/sql/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+      - ./deploy/sql/app-role.sql:/opt/sfc/app-role.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sfc} -d ${POSTGRES_DB:-sfc}"]
       interval: 5s
@@ -104,7 +112,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
       REDIS_URL: redis://redis:6379/0
       NOTIFICATION_URL: http://notification:8000
       ROOT_PATH: /api
@@ -125,7 +133,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
       REDIS_URL: redis://redis:6379/0
       NOTIFICATION_URL: http://notification:8000
       ROOT_PATH: /api
@@ -148,7 +156,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
       ROOT_PATH: /api
     depends_on:
       postgres:
@@ -165,7 +173,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
       ROOT_PATH: /api
     depends_on:
       postgres:
@@ -182,7 +190,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
       ROOT_PATH: /api
     depends_on:
       postgres:
@@ -199,7 +207,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
       ROOT_PATH: /api
       ACCESS_URL: http://access:8000
       # Course catalogue: an announcement is published only into a course that
@@ -235,7 +243,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
     depends_on:
       postgres:
         condition: service_healthy
@@ -251,7 +259,7 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
       ROOT_PATH: /api
       COURSE_URL: http://course:8000
       ACCESS_URL: http://access:8000
