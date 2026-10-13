@@ -67,3 +67,19 @@ class InvalidResetCodeError(HTTPException):
             status.HTTP_400_BAD_REQUEST,
             "Password reset code is invalid or has expired",
         )
+
+
+class TooManyAttemptsError(HTTPException):
+    """Raised when a client spends its attempt budget (login, codes, registration).
+
+    The message is deliberately the same whatever the limit was keyed on: a
+    different wording for a known and an unknown email would turn the limiter
+    itself into a way to enumerate accounts.
+    """
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many attempts. Try again later.",
+            headers={"Retry-After": str(retry_after_seconds)},
+        )

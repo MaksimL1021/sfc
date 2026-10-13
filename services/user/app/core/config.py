@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     email_change_ttl_minutes: int = 30
 
+    # Рубильник лимита попыток: гасится правкой .env, без ожидания деплоя.
+    rate_limit_enabled: bool = True
+    # Сколько неверных попыток переживает код смены почты, прежде чем его стирают.
+    code_max_attempts: int = 5
+
     # Notification service (sends the "confirm your new email" message).
     notification_url: str = "http://localhost:8002"
 

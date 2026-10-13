@@ -50,3 +50,14 @@ class ForbiddenError(HTTPException):
 
     def __init__(self, detail: str = "Недостаточно прав") -> None:
         super().__init__(status.HTTP_403_FORBIDDEN, detail)
+
+
+class TooManyAttemptsError(HTTPException):
+    """Raised when a client spends its attempt budget on the email-change code."""
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many attempts. Try again later.",
+            headers={"Retry-After": str(retry_after_seconds)},
+        )

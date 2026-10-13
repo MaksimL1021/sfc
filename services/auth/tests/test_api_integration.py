@@ -21,7 +21,13 @@ if not os.getenv("TEST_DATABASE_URL"):
 DB_URL = os.environ["TEST_DATABASE_URL"]
 
 import pytest_asyncio
-from app.api.deps import get_code_store, get_notifier, get_reset_code_store
+from app.api.deps import (
+    get_code_store,
+    get_notifier,
+    get_rate_limiter,
+    get_reset_code_store,
+)
+from app.core.rate_limit import Rule
 from app.core.tokens import generate_code
 from app.db.base import Base
 from app.db.session import get_session
@@ -50,6 +56,20 @@ class FakeCodeStore:
         return True
 
 
+class FakeRateLimiter:
+    """Счётчик попыток в памяти: Redis в этом наборе тестов не поднимаем."""
+
+    def __init__(self) -> None:
+        self.counts: dict[str, int] = {}
+
+    async def hit(self, key: str, rule: Rule) -> int:
+        full_key = f"{rule.name}:{key}"
+        self.counts[full_key] = self.counts.get(full_key, 0) + 1
+        if self.counts[full_key] <= rule.limit:
+            return 0
+        return rule.window_seconds
+
+
 class FakeNotifier:
     """No-op notification client."""
 
@@ -71,8 +91,15 @@ async def reset_code_store() -> FakeCodeStore:
 
 
 @pytest_asyncio.fixture
+async def rate_limiter() -> FakeRateLimiter:
+    return FakeRateLimiter()
+
+
+@pytest_asyncio.fixture
 async def client(
-    code_store: FakeCodeStore, reset_code_store: FakeCodeStore
+    code_store: FakeCodeStore,
+    reset_code_store: FakeCodeStore,
+    rate_limiter: FakeRateLimiter,
 ) -> AsyncIterator[AsyncClient]:
     """HTTP client wired to a fresh schema, with fake Redis + notifier."""
     engine = create_async_engine(DB_URL)
@@ -94,6 +121,7 @@ async def client(
     app.dependency_overrides[get_code_store] = lambda: code_store
     app.dependency_overrides[get_reset_code_store] = lambda: reset_code_store
     app.dependency_overrides[get_notifier] = FakeNotifier
+    app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
     transport = ASGITransport(app=app)
     try:
         async with AsyncClient(transport=transport, base_url="http://test") as http:
@@ -221,3 +249,43 @@ async def test_health_reports_ok(client: AsyncClient) -> None:
     r = await client.get("/health")
     assert r.status_code == 200
     assert r.json() == {"status": "ok"}
+
+
+async def test_login_is_blocked_after_too_many_wrong_passwords(
+    client: AsyncClient, code_store: FakeCodeStore
+) -> None:
+    """Перебор пароля отсекается лимитом по почте (5 попыток за 15 минут)."""
+    reg = _registration()
+    await client.post("/auth/register", json=reg)
+    await client.post("/auth/verify", json={"email": reg["email"], "code": code_store.last_code})
+    wrong = {"email": reg["email"], "password": "not-the-password"}
+
+    for _ in range(5):
+        assert (await client.post("/auth/login", json=wrong)).status_code == 401
+
+    blocked = await client.post("/auth/login", json=wrong)
+
+    assert blocked.status_code == 429
+    assert int(blocked.headers["Retry-After"]) > 0
+    # Верный пароль тоже не проходит: иначе лимит обходился бы одной попыткой.
+    right = await client.post(
+        "/auth/login", json={"email": reg["email"], "password": reg["password"]}
+    )
+    assert right.status_code == 429
+
+
+async def test_limit_does_not_leak_whether_an_account_exists(client: AsyncClient) -> None:
+    """Ответ на исчерпанный лимит одинаков для существующей и выдуманной почты."""
+    known = _registration()
+    await client.post("/auth/register", json=known)
+    unknown = {"email": "nobody@example.com", "password": "whatever123"}
+    attempt = {"email": known["email"], "password": "whatever123"}
+
+    for _ in range(5):
+        await client.post("/auth/login", json=attempt)
+        await client.post("/auth/login", json=unknown)
+
+    for payload in (attempt, unknown):
+        response = await client.post("/auth/login", json=payload)
+        assert response.status_code == 429
+        assert response.json()["detail"] == "Too many attempts. Try again later."

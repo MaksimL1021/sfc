@@ -5,7 +5,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import AdminDep, CurrentUserDep, UserServiceDep
+from app.api.deps import AdminDep, CurrentUserDep, RateGuardDep, UserServiceDep
+from app.core.rate_limit import EMAIL_CHANGE_REQUEST, EMAIL_CHANGE_SUBMIT
 from sfc_schemas.common import ErrorResponse, MessageResponse
 from sfc_schemas.user import (
     ConfirmEmailCodeRequest,
@@ -40,12 +41,17 @@ async def update_me(
     responses={
         status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
         status.HTTP_409_CONFLICT: {"model": ErrorResponse},
+        status.HTTP_429_TOO_MANY_REQUESTS: {"model": ErrorResponse},
     },
 )
 async def request_email_change(
-    data: EmailChangeRequest, current_user: CurrentUserDep, service: UserServiceDep
+    data: EmailChangeRequest,
+    current_user: CurrentUserDep,
+    service: UserServiceDep,
+    guard: RateGuardDep,
 ) -> MessageResponse:
     """Send a confirmation code to a new email; the change applies once confirmed."""
+    await guard.identity(EMAIL_CHANGE_REQUEST, str(current_user.id))
     await service.request_email_change(current_user, data.new_email)
     return MessageResponse(detail="Confirmation code sent to the new address.")
 
@@ -56,12 +62,17 @@ async def request_email_change(
     responses={
         status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
         status.HTTP_409_CONFLICT: {"model": ErrorResponse},
+        status.HTTP_429_TOO_MANY_REQUESTS: {"model": ErrorResponse},
     },
 )
 async def confirm_email_change(
-    data: ConfirmEmailCodeRequest, current_user: CurrentUserDep, service: UserServiceDep
+    data: ConfirmEmailCodeRequest,
+    current_user: CurrentUserDep,
+    service: UserServiceDep,
+    guard: RateGuardDep,
 ) -> UserSchema:
     """Apply the current user's pending email change from the six-digit code."""
+    await guard.identity(EMAIL_CHANGE_SUBMIT, str(current_user.id))
     user = await service.confirm_email_change(current_user, data.code)
     return UserSchema.model_validate(user)
 
