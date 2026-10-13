@@ -167,17 +167,55 @@ docker compose -f docker-compose.prod.yml up -d
 #   ssh -L 9001:127.0.0.1:9001 user@<SERVER_IP>  -> http://localhost:9001
 ```
 
-### Бэкапы (важно — данные теперь на сервере)
+### Бэкапы базы (автоматические)
+
+Дамп снимает контейнер `backup` раз в сутки сам, настраивать на сервере нечего:
+скрипт `deploy/backup.sh` приезжает автодеплоем вместе с остальным кодом. Копии
+лежат в томе `sfc_backups`, их всегда `BACKUP_KEEP` штук (по умолчанию 2),
+старые удаляются только ПОСЛЕ того, как новый дамп снят и прочитан обратно.
 
 ```bash
-# Дамп БД
+# Что происходит (стартовая строка, каждый снятый дамп, каждый удалённый старый)
+docker compose -f docker-compose.prod.yml logs backup
+
+# Какие копии есть сейчас
+docker compose -f docker-compose.prod.yml exec backup ls -lh /backups
+
+# Снять дамп прямо сейчас, не дожидаясь суток
+docker compose -f docker-compose.prod.yml restart backup
+
+# Забрать копию с сервера на свою машину
+docker compose -f docker-compose.prod.yml cp backup:/backups/<имя>.dump .
+scp root@<SERVER_IP>:~/sfc/<имя>.dump .
+```
+
+Восстановление в боевую базу (данные затираются, сначала остановить сервисы):
+
+```bash
+docker compose -f docker-compose.prod.yml stop auth user course access payment progress content
 docker compose -f docker-compose.prod.yml exec -T postgres \
-  pg_dump -U sfc sfc | gzip > ~/sfc-db-$(date +%F).sql.gz
-# Картинки и файлы лежат в volume miniodata — это ЕДИНСТВЕННАЯ их копия, перезалить
-# их неоткуда, поэтому volume надо бэкапить:
+  pg_restore -U sfc -d sfc --clean --if-exists --no-owner < sfc-db-<дата>.dump
+docker compose -f docker-compose.prod.yml start auth user course access payment progress content
+```
+
+Проверить дамп, ничего не ломая: восстановить его в отдельную базу
+(`createdb -U sfc sfc_restore_test`, затем тот же `pg_restore -d sfc_restore_test`)
+и сравнить `select count(*) from content_tasks` с боевой.
+
+### Картинки и видео бэкапом НЕ покрыты
+
+`backup` снимает только базу. Том `miniodata` (картинки задач, приложенные файлы,
+видео-разборы) остаётся в единственном экземпляре, и копия на том же диске от
+смерти диска всё равно не спасёт. Снять слепок руками можно так, но это заметный
+расход места (контент уже сотни мегабайт, видео будут десятки гигабайт):
+
+```bash
 docker run --rm -v sfc_miniodata:/data -v ~/:/backup alpine \
   tar czf /backup/sfc-minio-$(date +%F).tar.gz -C /data .
 ```
+
+Нормальное решение — внешнее хранилище: код к этому готов, это просто другие
+`S3_*` в `.env`.
 
 ---
 
