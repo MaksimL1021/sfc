@@ -4,7 +4,8 @@ Copy follows the house style: plain, no long dashes, one clear call to action.
 
 Layout is email-safe on purpose: tables for structure, inline styles only, no web
 fonts (most clients drop <style> and remote fonts). The code sits in a "Python line"
-block on the brand green, with its lifetime written as a code comment.
+block on the brand green, with its lifetime written as a code comment. No buttons:
+the code is typed on the page the student already has open.
 """
 
 from dataclasses import dataclass
@@ -55,15 +56,14 @@ def _minutes(n: int) -> str:
     return f"{n} {word}"
 
 
-def _render(copy: _Copy, *, full_name: str, code: str, brand: str, site_url: str) -> RenderedEmail:
+def _render(copy: _Copy, *, full_name: str, code: str, brand: str) -> RenderedEmail:
     ttl = f"Код действует {_minutes(copy.ttl_minutes)}."
     greeting = f"Здравствуйте, {full_name}!"
 
-    text = f"{greeting}\n\n{copy.intro}\n\n{code}\n\n{ttl} {copy.ignore}\n\n{brand}\n{site_url}\n"
+    text = f"{greeting}\n\n{copy.intro}\n\n{code}\n\n{ttl} {copy.ignore}\n\n{brand}\n"
 
     safe_code = escape(code)
     safe_brand = escape(brand)
-    safe_url = escape(site_url, quote=True)
     ttl_comment = escape(f"# код действует {_minutes(copy.ttl_minutes)}")
 
     html = f"""\
@@ -92,9 +92,6 @@ def _render(copy: _Copy, *, full_name: str, code: str, brand: str, site_url: str
     </table>
   </td></tr>
   <tr><td style="padding-top:22px;font-size:13px;line-height:1.5;color:{_MUTED}">{escape(copy.ignore)}</td></tr>
-  <tr><td style="padding-top:26px">
-    <a href="{safe_url}" style="display:inline-block;border:1.5px solid {_GREEN};color:{_GREEN};font-size:14px;font-weight:600;padding:11px 22px;border-radius:50px;text-decoration:none">Открыть сайт</a>
-  </td></tr>
 </table>
 </td></tr>
 </table>
@@ -110,7 +107,6 @@ def render_verification_email(
     full_name: str,
     code: str,
     product_name: str,
-    site_url: str,
     ttl_minutes: int,
     purpose: VerifyPurpose = "register",
 ) -> RenderedEmail:
@@ -134,11 +130,11 @@ def render_verification_email(
         variable="confirm_code",
         ttl_minutes=ttl_minutes,
     )
-    return _render(copy, full_name=full_name, code=code, brand=product_name, site_url=site_url)
+    return _render(copy, full_name=full_name, code=code, brand=product_name)
 
 
 def render_password_reset_email(
-    *, full_name: str, code: str, product_name: str, site_url: str, ttl_minutes: int
+    *, full_name: str, code: str, product_name: str, ttl_minutes: int
 ) -> RenderedEmail:
     """Build the "reset your password" message."""
     copy = _Copy(
@@ -149,4 +145,4 @@ def render_password_reset_email(
         variable="reset_code",
         ttl_minutes=ttl_minutes,
     )
-    return _render(copy, full_name=full_name, code=code, brand=product_name, site_url=site_url)
+    return _render(copy, full_name=full_name, code=code, brand=product_name)

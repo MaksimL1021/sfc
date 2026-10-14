@@ -25,9 +25,6 @@ class Settings(BaseSettings):
     # never appears to students.
     product_name: str = "Информатика · ЕГЭ"
 
-    # Public site address for the "Открыть сайт" button (same SITE_URL as payment).
-    site_url: str = "http://localhost:8088"
-
     # How long the codes live, printed in the email. Must match the issuers:
     # auth verification_ttl_minutes / reset_ttl_minutes, user email_change_ttl_minutes.
     verification_ttl_minutes: int = 30

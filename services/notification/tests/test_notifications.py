@@ -47,12 +47,11 @@ class FailingSender:
 
 
 BRAND = "Информатика · ЕГЭ"
-SITE = "https://example.ru"
 
 
 def test_render_verification_email_carries_code() -> None:
     rendered = render_verification_email(
-        full_name="Ann", code=NOTIFICATION.code, ttl_minutes=30, product_name=BRAND, site_url=SITE
+        full_name="Ann", code=NOTIFICATION.code, ttl_minutes=30, product_name=BRAND
     )
     assert NOTIFICATION.code in rendered.text
     assert NOTIFICATION.code in rendered.html
@@ -60,7 +59,7 @@ def test_render_verification_email_carries_code() -> None:
     assert "Ann" in rendered.text
     assert "30 минут" in rendered.html
     assert "регистрации" in rendered.text
-    assert 'href="https://example.ru"' in rendered.html
+    assert "<a " not in rendered.html
 
 
 def test_render_change_email_wording() -> None:
@@ -70,7 +69,6 @@ def test_render_change_email_wording() -> None:
         ttl_minutes=30,
         purpose="change_email",
         product_name=BRAND,
-        site_url=SITE,
     )
     assert "новый адрес" in rendered.text
     assert "регистрации" not in rendered.text
@@ -78,7 +76,7 @@ def test_render_change_email_wording() -> None:
 
 def test_render_escapes_html_in_name() -> None:
     rendered = render_verification_email(
-        full_name="<script>", code="123456", ttl_minutes=30, product_name=BRAND, site_url=SITE
+        full_name="<script>", code="123456", ttl_minutes=30, product_name=BRAND
     )
     assert "<script>" not in rendered.html
     assert "&lt;script&gt;" in rendered.html
@@ -87,7 +85,7 @@ def test_render_escapes_html_in_name() -> None:
 def test_copy_has_no_long_dash() -> None:
     for rendered in (
         render_verification_email(
-            full_name="Ann", code="123456", ttl_minutes=30, product_name=BRAND, site_url=SITE
+            full_name="Ann", code="123456", ttl_minutes=30, product_name=BRAND
         ),
         render_verification_email(
             full_name="Ann",
@@ -95,10 +93,9 @@ def test_copy_has_no_long_dash() -> None:
             ttl_minutes=30,
             purpose="change_email",
             product_name=BRAND,
-            site_url=SITE,
         ),
         render_password_reset_email(
-            full_name="Ann", code="123456", ttl_minutes=15, product_name=BRAND, site_url=SITE
+            full_name="Ann", code="123456", ttl_minutes=15, product_name=BRAND
         ),
     ):
         assert "\u2014" not in rendered.subject + rendered.text + rendered.html
@@ -124,7 +121,6 @@ def test_render_password_reset_email_carries_code() -> None:
         code=RESET_NOTIFICATION.code,
         ttl_minutes=15,
         product_name=BRAND,
-        site_url=SITE,
     )
     assert RESET_NOTIFICATION.code in rendered.text
     assert RESET_NOTIFICATION.code in rendered.html
