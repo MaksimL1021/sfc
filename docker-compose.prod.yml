@@ -233,6 +233,29 @@ services:
     # Migrations -> seed tasks from the bucket (only if the table is empty) -> serve.
     command: sh -c "alembic upgrade head && python -m app.seed_content && python -m app.seed_variants && python -m app.seed_blocks && uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
+  # Раз в сутки выкладывает слепок контента в бакет (app/dump_seeds.py): задачи,
+  # названия работ, витрину вариантов. Из него разработчики наливают себе локальную
+  # базу, поэтому выгрузка должна идти сама, а не по памяти автора. Тот же образ,
+  # что у content, но без сервера.
+  seeds-dump:
+    build:
+      context: .
+      dockerfile: services/content/Dockerfile
+    container_name: sfc-seeds-dump
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
+      S3_INTERNAL_ENDPOINT: http://minio:9000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      content:
+        condition: service_started
+    command: python -m app.dump_seeds --every ${SEED_DUMP_INTERVAL:-86400}
+
   # Раз в сутки сверяет витрину «Варианты» с архивом KompEGE и заводит новые
   # варианты (app/sync_variants.py). Тот же образ, что у content, но без сервера.
   variants-sync:
