@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { AnnouncementsProvider } from '@/lib/announcements';
 import { CourseProgressProvider, LearnGate } from '@/lib/course-progress';
+import { EditModeProvider } from '@/lib/edit-mode';
 import { VariantsProvider } from '@/lib/variants';
 
 import { CourseHeader } from './CourseHeader';
@@ -20,8 +21,10 @@ export function CourseShell({ courseId, children }: { courseId: string; children
       <CourseProgressProvider courseId={courseId}>
         <AnnouncementsProvider courseId={courseId}>
           <VariantsProvider courseId={courseId}>
-            <CourseHeader courseId={courseId} />
-            {children}
+            <EditModeProvider>
+              <CourseHeader courseId={courseId} />
+              {children}
+            </EditModeProvider>
           </VariantsProvider>
         </AnnouncementsProvider>
       </CourseProgressProvider>
