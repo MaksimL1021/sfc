@@ -4,8 +4,9 @@
 текст условия) — в postgres, локальном у каждого. Ответы держать в git нельзя, поэтому
 сид ездит рядом с картинками: JSONL-объект ``_seed/content_tasks.jsonl`` в том же бакете.
 
-    python -m app.seed_content --dump   # автор: выгрузить текущую таблицу в бакет
-    python -m app.seed_content          # старт: импортировать сид, ЕСЛИ таблица пуста
+    python -m app.seed_content --dump    # автор: выгрузить текущую таблицу в бакет
+    python -m app.seed_content           # старт: импортировать сид, ЕСЛИ таблица пуста
+    python -m app.seed_content --force   # привести таблицу к сиду (локально)
 
 Импорт идемпотентен (upsert по ключу) и запускается только на пустой таблице, поэтому
 безопасен в стартовой команде сервиса. Требует DATABASE_URL и S3_* в окружении.
@@ -15,7 +16,7 @@ import argparse
 import asyncio
 import json
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from app.core.config import get_settings
 from app.core.storage import get_object_bytes, put_object_bytes
@@ -55,13 +56,13 @@ async def dump() -> int:
     return len(tasks)
 
 
-async def seed_if_empty() -> int:
-    """Если content_tasks пуста — импортировать сид из бакета. Возвращает число задач."""
+async def seed(*, force: bool = False) -> int:
+    """Импортировать сид из бакета. Без ``force`` не трогает непустую таблицу."""
     settings = get_settings()
     sessionmaker = get_sessionmaker()
     async with sessionmaker() as session:
         count = (await session.execute(select(func.count()).select_from(ContentTask))).scalar_one()
-        if count:
+        if count and not force:
             print(f"content_tasks уже наполнена ({count}), сид пропущен")
             return 0
         raw = get_object_bytes(SEED_KEY, settings)
@@ -69,6 +70,10 @@ async def seed_if_empty() -> int:
             print(f"сид {SEED_KEY} не найден в бакете — пропуск (наполни через --dump)")
             return 0
         rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line]
+        if count:
+            # force означает «как на проде»: задача, удалённая на проде, должна
+            # исчезнуть и локально, а merge её бы оставил.
+            await session.execute(delete(ContentTask))
         for row in rows:
             await session.merge(ContentTask(**{f: row.get(f) for f in FIELDS}))
         await session.commit()
@@ -77,10 +82,11 @@ async def seed_if_empty() -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Сид задач (content_tasks)")
     parser.add_argument("--dump", action="store_true", help="выгрузить таблицу в бакет (автор)")
+    parser.add_argument("--force", action="store_true", help="заменить таблицу сидом")
     args = parser.parse_args()
-    asyncio.run(dump() if args.dump else seed_if_empty())
+    asyncio.run(dump() if args.dump else seed(force=args.force))
 
 
 if __name__ == "__main__":

@@ -28,6 +28,9 @@ from app.core.config import get_settings
 # контейнера localhost — это сам контейнер.
 DEFAULT_TARGET = "http://minio:9000"
 
+# Префикс видео-разборов: по умолчанию их не тянем, см. copy_content.
+VIDEO_PREFIX = "videos/"
+
 # Полтысячи объектов едут через интернет, и одиночный обрыв соединения — норма, а не
 # повод начинать заново. Повторяем объект несколько раз, а что не вышло даже так,
 # перечисляем в конце: повторный запуск докачает только их.
@@ -85,18 +88,13 @@ def _sizes(client: BaseClient, bucket: str) -> dict[str, int]:
         token = str(page["NextContinuationToken"])
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Скопировать контент с боевого MinIO в локальный")
-    parser.add_argument(
-        "--target",
-        default="",
-        help="адрес локального MinIO (по умолчанию S3_INTERNAL_ENDPOINT из настроек)",
-    )
-    parser.add_argument(
-        "--force", action="store_true", help="перезалить всё, а не только отличающееся по размеру"
-    )
-    args = parser.parse_args()
+def copy_content(*, target: str = "", force: bool = False, with_videos: bool = False) -> bool:
+    """Скопировать объекты с боевого MinIO в локальный. True — всё доехало.
 
+    Видео-разборы по умолчанию пропускаются: сейчас это 8 МБ, но курс целиком
+    на видео это десятки гигабайт, и тянуть их каждому разработчику незачем.
+    Вариант без файла разбора честно покажет пунктирную рамку (см. seed_variants).
+    """
     source_endpoint = os.environ.get("PROD_S3_ENDPOINT", "")
     source_key = os.environ.get("PROD_S3_ACCESS_KEY", "")
     source_secret = os.environ.get("PROD_S3_SECRET_KEY", "")
@@ -106,15 +104,21 @@ def main() -> None:
     source_bucket = os.environ.get("PROD_S3_BUCKET") or settings.s3_bucket
 
     source = _client(source_endpoint, source_key, source_secret)
-    target_endpoint = args.target or settings.s3_internal_endpoint or DEFAULT_TARGET
-    target = _client(target_endpoint, settings.s3_access_key, settings.s3_secret_key)
+    target_endpoint = target or settings.s3_internal_endpoint or DEFAULT_TARGET
+    target_client = _client(target_endpoint, settings.s3_access_key, settings.s3_secret_key)
     # Бакет может уже быть — это норма, ошибку создания глотаем.
     with contextlib.suppress(Exception):
-        target.create_bucket(Bucket=settings.s3_bucket)
+        target_client.create_bucket(Bucket=settings.s3_bucket)
 
-    have = _sizes(target, settings.s3_bucket)
+    have = _sizes(target_client, settings.s3_bucket)
     want = _sizes(source, source_bucket)
-    todo = list(want) if args.force else [k for k, size in want.items() if have.get(k) != size]
+    if not with_videos:
+        skipped = [k for k in want if k.startswith(VIDEO_PREFIX)]
+        for key in skipped:
+            del want[key]
+        if skipped:
+            print(f"видео-разборы пропущены ({len(skipped)} шт.), нужны — добавь --with-videos")
+    todo = list(want) if force else [k for k, size in want.items() if have.get(k) != size]
     print(f"на сервере {len(want)} объектов, локально {len(have)}, скопировать {len(todo)}")
 
     failed: list[str] = []
@@ -124,7 +128,7 @@ def main() -> None:
                 obj = source.get_object(Bucket=source_bucket, Key=key)
                 # Тип переносим как есть: по нему браузер решает, рисовать картинку
                 # или скачивать файл. Без него всё приезжает как octet-stream.
-                target.put_object(
+                target_client.put_object(
                     Bucket=settings.s3_bucket,
                     Key=key,
                     Body=obj["Body"].read(),
@@ -142,8 +146,28 @@ def main() -> None:
 
     if failed:
         print(f"не скопировано объектов: {len(failed)} — запусти ещё раз, докачает только их")
-        return
-    print("готово. Если таблица задач пуста, сид подхватится на старте content")
+        return False
+    print("объекты скопированы")
+    return True
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Скопировать контент с боевого MinIO в локальный")
+    parser.add_argument(
+        "--target",
+        default="",
+        help="адрес локального MinIO (по умолчанию S3_INTERNAL_ENDPOINT из настроек)",
+    )
+    parser.add_argument(
+        "--force", action="store_true", help="перезалить всё, а не только отличающееся по размеру"
+    )
+    parser.add_argument(
+        "--with-videos", action="store_true", help="тянуть и видео-разборы (десятки гигабайт)"
+    )
+    args = parser.parse_args()
+    ok = copy_content(target=args.target, force=args.force, with_videos=args.with_videos)
+    if ok:
+        print("если таблицы пусты, сид подхватится на старте content; иначе — app.sync_local")
 
 
 if __name__ == "__main__":
