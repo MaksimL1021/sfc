@@ -30,9 +30,10 @@ const FACE_DEFAULT_TITLE: Record<Face, string> = {
   repeat: 'Повторение',
 };
 
-/** Блок грани = одна папка-грань из выгрузки. `id` (слаг) стабилен в рамках номера
- *  и служит ключом отметки «пройдено». */
-export interface NumberBlock {
+/** Подпись одной работы без её задач: что показывать в названии и в пути. Её
+ *  считает одно правило (`faceWorks`) и для страницы номера, и для «Плана», чтобы
+ *  одна и та же работа нигде не называлась по-разному. */
+export interface WorkLabel {
   id: string;
   /** Название работы: из админки (`content_blocks`), иначе подпись по умолчанию. */
   title: string;
@@ -46,6 +47,11 @@ export interface NumberBlock {
   /** Есть ли в этой грани номера другие работы. От этого зависит путь: название
    *  работы в нём нужно, только когда работ несколько (см. `lib/work-path.ts`). */
   several: boolean;
+}
+
+/** Блок грани = одна папка-грань из выгрузки. `id` (слаг) стабилен в рамках номера
+ *  и служит ключом отметки «пройдено». */
+export interface NumberBlock extends WorkLabel {
   tasks: ContentTask[];
 }
 
@@ -62,10 +68,32 @@ function compareNatural(a: string, b: string): number {
   return a.localeCompare(b, 'ru', { numeric: true });
 }
 
+/**
+ * Подписи работ одной грани по их слагам: порядок натуральный, название из
+ * админки (`named`: слаг → название), иначе подпись по умолчанию, у нескольких
+ * работ с порядковым номером. Название висит на СЛАГЕ работы, а не на её позиции:
+ * у №24 блоки сортируются «slidingwindow, линпр, мду, регулярки1, регулярки2,
+ * сплиты», и привязка по индексу развесила бы темы не тем работам.
+ */
+export function faceWorks(face: Face, slugs: string[], named: Map<string, string>): WorkLabel[] {
+  const sorted = [...slugs].sort(compareNatural);
+  const several = sorted.length > 1;
+  return sorted.map((slug, i) => {
+    const title = named.get(slug);
+    const defaultTitle = several
+      ? `${FACE_DEFAULT_TITLE[face]} ${i + 1}`
+      : FACE_DEFAULT_TITLE[face];
+    return {
+      id: slug,
+      title: title ?? defaultTitle,
+      defaultTitle,
+      named: title !== undefined,
+      several,
+    };
+  });
+}
+
 export function toFaces(tasks: ContentTask[], titles: BlockTitle[] = []): NumberFace[] {
-  // Название висит на СЛАГЕ работы, а не на её позиции: у №24 блоки сортируются
-  // «slidingwindow, линпр, мду, регулярки1, регулярки2, сплиты», и привязка по
-  // индексу развесила бы темы не тем работам.
   const named = new Map(titles.map((t) => [t.gran_slug, t.title]));
   const byFaceGran = new Map<Face, Map<string, ContentTask[]>>();
   for (const task of tasks) {
@@ -78,22 +106,10 @@ export function toFaces(tasks: ContentTask[], titles: BlockTitle[] = []): Number
   }
   return FACE_ORDER.filter((face) => byFaceGran.has(face)).map((face) => {
     const grans = byFaceGran.get(face) ?? new Map<string, ContentTask[]>();
-    const slugs = [...grans.keys()].sort(compareNatural);
-    const several = slugs.length > 1;
-    const blocks: NumberBlock[] = slugs.map((slug, i) => {
-      const title = named.get(slug);
-      const defaultTitle = several
-        ? `${FACE_DEFAULT_TITLE[face]} ${i + 1}`
-        : FACE_DEFAULT_TITLE[face];
-      return {
-        id: slug,
-        title: title ?? defaultTitle,
-        defaultTitle,
-        named: title !== undefined,
-        several,
-        tasks: (grans.get(slug) ?? []).slice().sort((a, b) => a.subnumber - b.subnumber),
-      };
-    });
+    const blocks: NumberBlock[] = faceWorks(face, [...grans.keys()], named).map((work) => ({
+      ...work,
+      tasks: (grans.get(work.id) ?? []).slice().sort((a, b) => a.subnumber - b.subnumber),
+    }));
     return { face, blocks };
   });
 }

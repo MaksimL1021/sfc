@@ -14,7 +14,7 @@
  */
 
 import type { Face } from './content-api';
-import type { NumberBlock } from './number-content';
+import type { WorkLabel } from './number-content';
 import { getCard } from './numbers-data';
 
 const FACE_LABEL: Record<Face, string> = {
@@ -34,7 +34,7 @@ function numberLabel(number: string): string {
 }
 
 /** Части пути до работы, от номера к работе. */
-export function workSegments(number: string, face: Face, block: NumberBlock): string[] {
+export function workSegments(number: string, face: Face, block: WorkLabel): string[] {
   const head = numberLabel(number);
   // У повторения вид работы и есть его подпись: «Повторение 2».
   if (face === 'repeat') return [head, block.defaultTitle];
@@ -43,12 +43,42 @@ export function workSegments(number: string, face: Face, block: NumberBlock): st
   return [head, FACE_LABEL[face]];
 }
 
+/**
+ * Путь от вида работы и дальше, без номера: «Классная работа / Аналитические
+ * задачи», «Домашнее задание», «Повторение 2». Так работа подписана под плеером и
+ * в «Плане», где номер уже стоит рядом.
+ */
+export function workTrail(number: string, face: Face, block: WorkLabel): string {
+  return workSegments(number, face, block).slice(1).join(' / ');
+}
+
 /** «№1 Анализ информационных моделей / Классная работа». */
-export function workPath(number: string, face: Face, block: NumberBlock): string {
+export function workPath(number: string, face: Face, block: WorkLabel): string {
   return workSegments(number, face, block).join(' / ');
 }
 
+/**
+ * Заголовок под плеером разбора: крупная цифра номера, под ней два уровня пути.
+ * Сверху тема номера («IP адреса и маски»), снизу остаток пути от вида работы
+ * («Классная работа / Аналитические задачи» или «Повторение 2»). Части те же,
+ * что у `workSegments`, просто разложены по ролям. Номера без темы нет в
+ * кодификаторе: тогда наверху стоит сам номер.
+ */
+export function workHeading(
+  number: string,
+  face: Face,
+  block: WorkLabel,
+): { num: string; topic: string; trail: string[] } {
+  const card = getCard(number);
+  const label = card?.label ?? `№${number}`;
+  return {
+    num: label.replace(/^№/, ''),
+    topic: card?.topic || label,
+    trail: workSegments(number, face, block).slice(1),
+  };
+}
+
 /** То же плюс «/ Задача N». `index` нулевой, как в степпере разбора. */
-export function taskPath(number: string, face: Face, block: NumberBlock, index: number): string {
+export function taskPath(number: string, face: Face, block: WorkLabel, index: number): string {
   return [...workSegments(number, face, block), `Задача ${index + 1}`].join(' / ');
 }

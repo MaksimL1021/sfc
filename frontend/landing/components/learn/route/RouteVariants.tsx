@@ -16,6 +16,8 @@ import {
 import { useRealPlan } from '@/lib/plan-real';
 import { infoBlockBySlug, infoHref, type InfoBlock } from '@/lib/info-blocks';
 import { getCard } from '@/lib/numbers-data';
+import type { WorkLabel } from '@/lib/number-content';
+import { workTrail } from '@/lib/work-path';
 import { usePythonProgress } from '@/lib/use-python-progress';
 
 import styles from './RouteVariants.module.css';
@@ -273,33 +275,27 @@ function Row({
         )}
         <div className={styles.cols}>
           <div className={styles.col}>
-            {krSlugs.map((slug, i) => (
+            {real.worksOf(block.id, 'kr').map((work) => (
               <WorkRow
-                key={slug}
-                word="Классная работа"
+                key={work.id}
                 face="kr"
                 courseId={courseId}
                 number={block.id}
-                slug={slug}
-                index={i}
-                count={krSlugs.length}
-                checked={real.blockDone(block.id, slug)}
+                work={work}
+                checked={real.blockDone(block.id, work.id)}
                 onToggle={real.works.toggle}
               />
             ))}
           </div>
           <div className={styles.col}>
-            {dzSlugs.map((slug, i) => (
+            {real.worksOf(block.id, 'dz').map((work) => (
               <WorkRow
-                key={slug}
-                word="Домашняя работа"
+                key={work.id}
                 face="dz"
                 courseId={courseId}
                 number={block.id}
-                slug={slug}
-                index={i}
-                count={dzSlugs.length}
-                checked={real.blockDone(block.id, slug)}
+                work={work}
+                checked={real.blockDone(block.id, work.id)}
                 onToggle={real.works.toggle}
               />
             ))}
@@ -311,30 +307,27 @@ function Row({
 }
 
 /** Строка одной работы: текст-ссылка слева (на конкретную КР/ДЗ по реальному блоку),
- * галочка-тумблер «пройдено» справа (namespace `works`, ключ `<номер>:<слаг>`). Для
- * нескольких работ грани ставится порядковый номер (названия тем придут из админки). */
+ * галочка-тумблер «пройдено» справа (namespace `works`, ключ `<номер>:<слаг>`).
+ * Подпись та же, что под плеером на странице работы (`workTrail`): «Классная
+ * работа / Аналитические задачи», а у единственной в грани просто «Домашнее
+ * задание». Номер и тема уже стоят в шапке карточки, поэтому в подписи их нет. */
 function WorkRow({
-  word,
   face,
   courseId,
   number,
-  slug,
-  index,
-  count,
+  work,
   checked,
   onToggle,
 }: {
-  word: string;
   face: 'kr' | 'dz';
   courseId: string;
   number: string;
-  slug: string;
-  index: number;
-  count: number;
+  work: WorkLabel;
   checked: boolean;
   onToggle: (id: string) => void;
 }) {
-  const text = count > 1 ? `${word} ${index + 1}` : word;
+  const slug = work.id;
+  const text = workTrail(number, face, work);
   const id = `${number}:${slug}`;
   return (
     <div className={`${styles.work}${checked ? ` ${styles.workOn}` : ''}`}>

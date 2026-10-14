@@ -62,6 +62,8 @@ export interface FaceBlocks {
 export interface NumberSkeleton {
   id: string;
   faces: FaceBlocks[];
+  /** Названия работ, заданные редактором (как `NumberDetail.blocks`). */
+  blocks?: BlockTitle[];
 }
 
 // Контент платный: во все запросы идёт `course`, бэкенд гейтит по доступу к курсу.
