@@ -1,10 +1,26 @@
 """Email content rendering — pure functions, no I/O, so they're easy to test.
 
 Copy follows the house style: plain, no long dashes, one clear call to action.
+
+Layout is email-safe on purpose: tables for structure, inline styles only, no web
+fonts (most clients drop <style> and remote fonts). The code sits in a "Python line"
+block on the brand green, with its lifetime written as a code comment.
 """
 
 from dataclasses import dataclass
 from html import escape
+from typing import Literal
+
+# Brand palette, mirrors frontend/landing/app/globals.css.
+_GREEN = "#2f5a43"
+_GRAPHITE = "#18231d"
+_TEXT = "#3b463f"
+_MUTED = "#999999"
+
+_FONT = "Inter,'SF Pro Text',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+_MONO = "'SF Mono',SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
+
+VerifyPurpose = Literal["register", "change_email"]
 
 
 @dataclass(frozen=True)
@@ -16,70 +32,121 @@ class RenderedEmail:
     html: str
 
 
-def _code_block_html(code: str) -> str:
-    """A large, easy-to-read rendering of the six-digit confirmation code."""
+@dataclass(frozen=True)
+class _Copy:
+    """Everything that differs between the messages; the layout is shared."""
+
+    subject: str
+    title: str
+    intro: str
+    ignore: str
+    variable: str
+    ttl_minutes: int
+
+
+def _minutes(n: int) -> str:
+    """Russian plural for minutes: 1 минуту, 2 минуты, 5 минут."""
+    if n % 10 == 1 and n % 100 != 11:
+        word = "минуту"
+    elif 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        word = "минуты"
+    else:
+        word = "минут"
+    return f"{n} {word}"
+
+
+def _render(copy: _Copy, *, full_name: str, code: str, brand: str, site_url: str) -> RenderedEmail:
+    ttl = f"Код действует {_minutes(copy.ttl_minutes)}."
+    greeting = f"Здравствуйте, {full_name}!"
+
+    text = f"{greeting}\n\n{copy.intro}\n\n{code}\n\n{ttl} {copy.ignore}\n\n{brand}\n{site_url}\n"
+
     safe_code = escape(code)
-    return (
-        '<p style="margin:28px 0">'
-        f'<span style="display:inline-block;background:#F3F6F4;color:#18231D;'
-        "font-size:30px;font-weight:700;letter-spacing:8px;padding:14px 24px;"
-        f'border-radius:12px">{safe_code}</span>'
-        "</p>"
-    )
+    safe_brand = escape(brand)
+    safe_url = escape(site_url, quote=True)
+    ttl_comment = escape(f"# код действует {_minutes(copy.ttl_minutes)}")
+
+    html = f"""\
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{escape(copy.subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:#ffffff">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">{safe_code}. {escape(ttl)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff">
+<tr><td align="center" style="padding:36px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:470px;font-family:{_FONT};color:{_GRAPHITE}">
+  <tr><td style="font-size:13px;font-weight:600;color:{_GREEN}">{safe_brand}</td></tr>
+  <tr><td style="padding-top:22px;font-size:26px;font-weight:700;line-height:1.15">{escape(copy.title)}</td></tr>
+  <tr><td style="padding-top:10px;font-size:15px;line-height:1.55;color:{_TEXT}">{escape(greeting)} {escape(copy.intro)}</td></tr>
+  <tr><td style="padding-top:24px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{_GREEN};border-radius:16px">
+      <tr><td style="padding:20px 22px;font-family:{_MONO}">
+        <div style="font-size:13px;color:#a9c4b4">{ttl_comment}</div>
+        <div style="padding-top:8px;font-size:15px;color:#e8eee9"><span style="color:#cfe0d6">{copy.variable}</span> = <span style="font-size:30px;font-weight:700;color:#ffffff;letter-spacing:4px">{safe_code}</span></div>
+      </td></tr>
+    </table>
+  </td></tr>
+  <tr><td style="padding-top:22px;font-size:13px;line-height:1.5;color:{_MUTED}">{escape(copy.ignore)}</td></tr>
+  <tr><td style="padding-top:26px">
+    <a href="{safe_url}" style="display:inline-block;border:1.5px solid {_GREEN};color:{_GREEN};font-size:14px;font-weight:600;padding:11px 22px;border-radius:50px;text-decoration:none">Открыть сайт</a>
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+"""
+
+    return RenderedEmail(subject=copy.subject, text=text, html=html)
 
 
-def render_verification_email(*, full_name: str, code: str, product_name: str) -> RenderedEmail:
+def render_verification_email(
+    *,
+    full_name: str,
+    code: str,
+    product_name: str,
+    site_url: str,
+    ttl_minutes: int,
+    purpose: VerifyPurpose = "register",
+) -> RenderedEmail:
     """Build the "confirm your email" message for registration or email change."""
-    subject = f"Код подтверждения на {product_name}"
+    if purpose == "change_email":
+        intro = (
+            "Вы меняете почту в профиле. Введите этот код на сайте, чтобы подтвердить новый адрес."
+        )
+        ignore = "Если вы не меняли почту, просто проигнорируйте письмо."
+    else:
+        intro = (
+            "Остался один шаг до входа в личный кабинет. Введите этот код на странице регистрации."
+        )
+        ignore = "Если вы не регистрировались, просто проигнорируйте письмо."
 
-    text = (
-        f"Здравствуйте, {full_name}!\n\n"
-        f"Ваш код подтверждения почты на {product_name}:\n"
-        f"{code}\n\n"
-        "Введите его на сайте. Код действует ограниченное время. "
-        "Если вы не регистрировались, просто проигнорируйте это письмо.\n"
+    copy = _Copy(
+        subject="Подтвердите почту",
+        title="Подтвердите почту",
+        intro=intro,
+        ignore=ignore,
+        variable="confirm_code",
+        ttl_minutes=ttl_minutes,
     )
-
-    safe_name = escape(full_name)
-    safe_product = escape(product_name)
-    html = (
-        '<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;'
-        'color:#18231D;line-height:1.5">'
-        f"<p>Здравствуйте, {safe_name}!</p>"
-        f"<p>Ваш код подтверждения почты на {safe_product}. Введите его на сайте.</p>"
-        f"{_code_block_html(code)}"
-        '<p style="color:#5b665f;font-size:14px">Код действует ограниченное время. '
-        "Если вы не регистрировались, просто проигнорируйте это письмо.</p>"
-        "</div>"
-    )
-
-    return RenderedEmail(subject=subject, text=text, html=html)
+    return _render(copy, full_name=full_name, code=code, brand=product_name, site_url=site_url)
 
 
-def render_password_reset_email(*, full_name: str, code: str, product_name: str) -> RenderedEmail:
+def render_password_reset_email(
+    *, full_name: str, code: str, product_name: str, site_url: str, ttl_minutes: int
+) -> RenderedEmail:
     """Build the "reset your password" message."""
-    subject = f"Код для сброса пароля на {product_name}"
-
-    text = (
-        f"Здравствуйте, {full_name}!\n\n"
-        f"Вы запросили сброс пароля на {product_name}. Код для смены пароля:\n"
-        f"{code}\n\n"
-        "Введите его на сайте. Код действует ограниченное время. "
-        "Если вы не запрашивали сброс, просто проигнорируйте это письмо, пароль останется прежним.\n"
+    copy = _Copy(
+        subject="Сброс пароля",
+        title="Сброс пароля",
+        intro="Вы запросили новый пароль. Введите этот код на сайте, чтобы задать его.",
+        ignore="Если вы не запрашивали сброс, ничего не делайте: пароль останется прежним.",
+        variable="reset_code",
+        ttl_minutes=ttl_minutes,
     )
-
-    safe_name = escape(full_name)
-    safe_product = escape(product_name)
-    html = (
-        '<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;'
-        'color:#18231D;line-height:1.5">'
-        f"<p>Здравствуйте, {safe_name}!</p>"
-        f"<p>Вы запросили сброс пароля на {safe_product}. Введите этот код на сайте, "
-        "чтобы задать новый пароль.</p>"
-        f"{_code_block_html(code)}"
-        '<p style="color:#5b665f;font-size:14px">Код действует ограниченное время. '
-        "Если вы не запрашивали сброс, просто проигнорируйте это письмо.</p>"
-        "</div>"
-    )
-
-    return RenderedEmail(subject=subject, text=text, html=html)
+    return _render(copy, full_name=full_name, code=code, brand=product_name, site_url=site_url)

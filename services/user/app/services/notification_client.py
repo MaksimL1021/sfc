@@ -28,7 +28,9 @@ class HttpNotificationClient:
         self._base_url = settings.notification_url.rstrip("/")
 
     async def send_verification_email(self, *, email: str, full_name: str, code: str) -> None:
-        payload = VerifyEmailNotification(email=email, full_name=full_name, code=code)
+        payload = VerifyEmailNotification(
+            email=email, full_name=full_name, code=code, purpose="change_email"
+        )
         async with httpx.AsyncClient(timeout=10.0) as client:
             response = await client.post(
                 f"{self._base_url}/notifications/verify-email",

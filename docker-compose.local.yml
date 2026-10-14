@@ -277,7 +277,7 @@ services:
       SMTP_PASSWORD: ${MAIL_SMTP_PASSWORD:-}
       SMTP_USE_TLS: ${MAIL_SMTP_USE_TLS:-false}
       SMTP_START_TLS: ${MAIL_SMTP_START_TLS:-false}
-      SMTP_FROM: ${MAIL_SMTP_FROM:-SFC <no-reply@sfc.local>}
+      SMTP_FROM: ${MAIL_SMTP_FROM:-Информатика · ЕГЭ <no-reply@sfc.local>}
     depends_on:
       - mailhog
 

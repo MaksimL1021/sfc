@@ -46,20 +46,62 @@ class FailingSender:
         raise ConnectionError("smtp down")
 
 
+BRAND = "Информатика · ЕГЭ"
+SITE = "https://example.ru"
+
+
 def test_render_verification_email_carries_code() -> None:
     rendered = render_verification_email(
-        full_name="Ann", code=NOTIFICATION.code, product_name="SFC"
+        full_name="Ann", code=NOTIFICATION.code, ttl_minutes=30, product_name=BRAND, site_url=SITE
     )
     assert NOTIFICATION.code in rendered.text
     assert NOTIFICATION.code in rendered.html
-    assert "SFC" in rendered.subject
+    assert rendered.subject == "Подтвердите почту"
     assert "Ann" in rendered.text
+    assert "30 минут" in rendered.html
+    assert "регистрации" in rendered.text
+    assert 'href="https://example.ru"' in rendered.html
+
+
+def test_render_change_email_wording() -> None:
+    rendered = render_verification_email(
+        full_name="Ann",
+        code="123456",
+        ttl_minutes=30,
+        purpose="change_email",
+        product_name=BRAND,
+        site_url=SITE,
+    )
+    assert "новый адрес" in rendered.text
+    assert "регистрации" not in rendered.text
 
 
 def test_render_escapes_html_in_name() -> None:
-    rendered = render_verification_email(full_name="<script>", code="123456", product_name="SFC")
+    rendered = render_verification_email(
+        full_name="<script>", code="123456", ttl_minutes=30, product_name=BRAND, site_url=SITE
+    )
     assert "<script>" not in rendered.html
     assert "&lt;script&gt;" in rendered.html
+
+
+def test_copy_has_no_long_dash() -> None:
+    for rendered in (
+        render_verification_email(
+            full_name="Ann", code="123456", ttl_minutes=30, product_name=BRAND, site_url=SITE
+        ),
+        render_verification_email(
+            full_name="Ann",
+            code="123456",
+            ttl_minutes=30,
+            purpose="change_email",
+            product_name=BRAND,
+            site_url=SITE,
+        ),
+        render_password_reset_email(
+            full_name="Ann", code="123456", ttl_minutes=15, product_name=BRAND, site_url=SITE
+        ),
+    ):
+        assert "\u2014" not in rendered.subject + rendered.text + rendered.html
 
 
 async def test_service_delivers_to_sender(settings: Settings) -> None:
@@ -78,11 +120,16 @@ async def test_service_maps_transport_failure(settings: Settings) -> None:
 
 def test_render_password_reset_email_carries_code() -> None:
     rendered = render_password_reset_email(
-        full_name="Ann", code=RESET_NOTIFICATION.code, product_name="SFC"
+        full_name="Ann",
+        code=RESET_NOTIFICATION.code,
+        ttl_minutes=15,
+        product_name=BRAND,
+        site_url=SITE,
     )
     assert RESET_NOTIFICATION.code in rendered.text
     assert RESET_NOTIFICATION.code in rendered.html
-    assert "пароля" in rendered.subject.lower()
+    assert rendered.subject == "Сброс пароля"
+    assert "15 минут" in rendered.html
 
 
 async def test_service_delivers_reset(settings: Settings) -> None:

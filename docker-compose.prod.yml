@@ -315,7 +315,7 @@ services:
       SMTP_PASSWORD: ${MAIL_SMTP_PASSWORD:-}
       SMTP_USE_TLS: ${MAIL_SMTP_USE_TLS:-false}
       SMTP_START_TLS: ${MAIL_SMTP_START_TLS:-true}
-      SMTP_FROM: ${MAIL_SMTP_FROM:-SFC <no-reply@sfc.local>}
+      SMTP_FROM: ${MAIL_SMTP_FROM:-Информатика · ЕГЭ <no-reply@sfc.local>}
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
 
   landing:
