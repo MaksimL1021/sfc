@@ -63,7 +63,6 @@ def _render(copy: _Copy, *, full_name: str, code: str, brand: str) -> RenderedEm
     text = f"{greeting}\n\n{copy.intro}\n\n{code}\n\n{ttl} {copy.ignore}\n\n{brand}\n"
 
     safe_code = escape(code)
-    safe_brand = escape(brand)
     ttl_comment = escape(f"# код действует {_minutes(copy.ttl_minutes)}")
 
     html = f"""\
@@ -80,8 +79,7 @@ def _render(copy: _Copy, *, full_name: str, code: str, brand: str) -> RenderedEm
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff">
 <tr><td align="center" style="padding:36px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:470px;font-family:{_FONT};color:{_GRAPHITE}">
-  <tr><td style="font-size:13px;font-weight:600;color:{_GREEN}">{safe_brand}</td></tr>
-  <tr><td style="padding-top:22px;font-size:26px;font-weight:700;line-height:1.15">{escape(copy.title)}</td></tr>
+  <tr><td style="font-size:26px;font-weight:700;line-height:1.15">{escape(copy.title)}</td></tr>
   <tr><td style="padding-top:10px;font-size:15px;line-height:1.55;color:{_TEXT}">{escape(greeting)} {escape(copy.intro)}</td></tr>
   <tr><td style="padding-top:24px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{_GREEN};border-radius:16px">
