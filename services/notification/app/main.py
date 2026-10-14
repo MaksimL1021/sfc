@@ -1,5 +1,7 @@
 """Notification service ASGI entrypoint."""
 
+import logging
+
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
@@ -9,6 +11,10 @@ from app.core.config import get_settings
 
 def create_app() -> FastAPI:
     """Build and configure the FastAPI application."""
+    # Свой уровень логирования: uvicorn настраивает только свои логгеры, у корневого
+    # обработчика нет, и INFO из сервиса (а это запись о каждом отправленном письме)
+    # просто не доехал бы до вывода контейнера.
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     app = FastAPI(
         title="SFC Notification Service",
         version="0.1.0",
