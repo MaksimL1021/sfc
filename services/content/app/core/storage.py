@@ -75,6 +75,16 @@ def get_object_bytes(key: str, settings: Settings) -> bytes | None:
     return body
 
 
+def object_exists(key: str, settings: Settings) -> bool:
+    """Есть ли объект в бакете. Голова, а не тело: ключом может быть видео-разбор
+    на сотни мегабайт, и качать его только ради проверки нельзя."""
+    try:
+        _internal_client().head_object(Bucket=settings.s3_bucket, Key=key)
+    except ClientError:
+        return False
+    return True
+
+
 def put_object_bytes(key: str, data: bytes, settings: Settings, content_type: str) -> None:
     """Залить объект в бакет (для сид-файлов, не картинок задач)."""
     _internal_client().put_object(
