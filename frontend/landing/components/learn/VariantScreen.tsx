@@ -11,16 +11,16 @@ import type { VariantRow } from '@/lib/variants-api';
 import { KompegeBar } from './KompegeBar';
 import numberStyles from './numbers/NumberScreen.module.css';
 import { WorkMedia } from './numbers/WorkMedia';
+import { WorkTitle } from './numbers/WorkTitle';
 import { VideoPlayer, useRazborPosition } from './numbers/VideoPlayer';
 import { VideoAdmin } from './VideoAdmin';
-import styles from './VariantScreen.module.css';
 
 /** Подпись отметки: утверждение, которое ученик подтверждает галочкой. */
 const DONE_LABEL = 'Вариант пройден';
 
 /**
  * Страница варианта — устроена ровно как разбор классной работы: возврат, плеер
- * с таймкодами и отметка. Блок «плеер + таймкоды + отметка» тот же самый
+ * с таймкодами, под плеером название и отметка нижней строкой панели таймкодов. Блок «плеер + таймкоды + отметка» тот же самый
  * компонент (`WorkMedia`) и те же классы `NumberScreen.module.css`: макет всех
  * разборов курса должен совпадать буквально, правка одна на всех.
  *
@@ -60,43 +60,47 @@ export function VariantScreen({ courseId, variantId }: { courseId: string; varia
   }
 
   return (
-    <div className={styles.page}>
-      <div className={`container ${numberStyles.detail} ${styles.fit}`}>
-        {/* Возврат называет место назначения, как «← К номеру» в разборе работы. */}
-        <Link href={`/learn/${courseId}/variants`} className={numberStyles.back}>
-          ← К вариантам
-        </Link>
-        {/* Название варианта нарисовано на обложке, поэтому в потоке оно только
-            для скринридеров. */}
-        <h1 className="sr-only">{v.name}</h1>
-
-        {v.video_url ? (
-          <Razbor
-            variant={v}
-            videoUrl={v.video_url}
-            isDone={solved.has(v.id)}
-            onToggleDone={() => toggle(v.id)}
-            onSourceExpired={refresh}
-          />
-        ) : (
-          <NoRazbor isDone={solved.has(v.id)} onToggleDone={() => toggle(v.id)} />
-        )}
-
-        {/* Разбор варианта заводится здесь же, где он виден: файл и таймкоды.
-            Полоса та же, что под разбором работы номера. */}
-        <VideoAdmin
-          resetKey={v.id}
-          hasVideo={v.video_url !== null}
-          timecodes={v.timecodes}
-          onSave={(draft, onProgress) => saveVideo(v.id, draft, onProgress)}
-          onDelete={() => removeVideo(v.id)}
+    <div className={`container ${numberStyles.detail}`}>
+      {/* Возврат называет место назначения, как «← К номеру» в разборе работы. */}
+      <Link href={`/learn/${courseId}/variants`} className={numberStyles.back}>
+        ← К вариантам
+      </Link>
+      {v.video_url ? (
+        <Razbor
+          variant={v}
+          videoUrl={v.video_url}
+          isDone={solved.has(v.id)}
+          onToggleDone={() => toggle(v.id)}
+          onSourceExpired={refresh}
         />
+      ) : (
+        <NoRazbor variant={v} isDone={solved.has(v.id)} onToggleDone={() => toggle(v.id)} />
+      )}
 
-        {/* Сам вариант решается на источнике: одна длинная плашка под видео. */}
-        <KompegeBar href={v.source_url} text={sourceLabel(v.source_url)} />
-      </div>
+      {/* Разбор варианта заводится здесь же, где он виден: файл и таймкоды.
+            Полоса та же, что под разбором работы номера. */}
+      <VideoAdmin
+        resetKey={v.id}
+        hasVideo={v.video_url !== null}
+        timecodes={v.timecodes}
+        onSave={(draft, onProgress) => saveVideo(v.id, draft, onProgress)}
+        onDelete={() => removeVideo(v.id)}
+      />
+
+      {/* Сам вариант решается на источнике: одна длинная плашка под видео. */}
+      <KompegeBar href={v.source_url} text={sourceLabel(v.source_url)} />
     </div>
   );
+}
+
+/**
+ * Заголовок под плеером, как у разбора работы номера: вместо цифры номера
+ * крупно учебный год, жирно чей вариант (раздел витрины), под ним его название.
+ */
+function variantTitle(v: VariantRow) {
+  // Инициал не отрываем от фамилии на переносе: «Л. Шастина», а не «Л.» в конце строки.
+  const section = v.section.replace(/(^|\s)([А-ЯЁA-Z]\.)\s/g, '$1$2\u00A0');
+  return <WorkTitle accent={v.year} spoken={`${v.year}. `} name={section} sub={v.name} wide />;
 }
 
 /** Вариант с нашим разбором: плеер, таймкоды и отметка. */
@@ -139,6 +143,7 @@ function Razbor({
       timecodes={timecodes.map((t) => ({ tc: t.time, label: t.label }))}
       at={at}
       onSeek={seekTo}
+      title={variantTitle(variant)}
       doneLabel={DONE_LABEL}
       isDone={isDone}
       onToggleDone={onToggleDone}
@@ -147,15 +152,24 @@ function Razbor({
 }
 
 /**
- * Вариант без нашего разбора: страница та же до пикселя (плеер слева, панель
- * «Таймкоды» справа, отметка под ней), но плеер обведён пунктиром и говорит, что
+ * Вариант без нашего разбора: страница та же до пикселя (плеер и название
+ * слева, панель «Таймкоды» с отметкой справа), но плеер обведён пунктиром и говорит, что
  * разбора нет, а панель таймкодов стоит пустой. Пунктир тот же, что у работы без
  * разбора: пустое место в курсе выглядит одинаково.
  */
-function NoRazbor({ isDone, onToggleDone }: { isDone: boolean; onToggleDone: () => void }) {
+function NoRazbor({
+  variant,
+  isDone,
+  onToggleDone,
+}: {
+  variant: VariantRow;
+  isDone: boolean;
+  onToggleDone: () => void;
+}) {
   return (
     <WorkMedia
       blank={{ videoNote: 'Видео-разбора этого варианта нет' }}
+      title={variantTitle(variant)}
       doneLabel={DONE_LABEL}
       isDone={isDone}
       onToggleDone={onToggleDone}

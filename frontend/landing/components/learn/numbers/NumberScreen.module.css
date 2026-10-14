@@ -704,6 +704,32 @@
     grid-template-areas: 'video' 'title' 'tc';
   }
 }
+/* Учебный год у варианта длиннее цифры номера в четыре раза: тем же кеглем он
+   перетягивал на себя весь заголовок, поэтому набран мельче. */
+.wtNumWide {
+  font-size: clamp(34px, 3.2vw, 48px);
+}
+/* Текст рядом уменьшен вместе с годом, чтобы пропорция заголовка осталась той
+   же, что у номера: крупный акцент и два уровня текста заметно мельче. */
+.wtNumWide ~ .wtText .wtName {
+  font-size: clamp(18px, 1.6vw, 23px);
+}
+.wtNumWide ~ .wtText .wtSub {
+  font-size: clamp(14px, 1vw, 16px);
+}
+/* Широкий акцент (учебный год у варианта, «2025/2026») на телефоне забирает
+   почти всю строку, и название справа ломалось по слогу. Там название уходит
+   под акцент, а линия-разделитель не нужна. Цифру номера это не трогает. */
+@media (max-width: 560px) {
+  .workTitle:has(.wtNumWide) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .workTitle:has(.wtNumWide) .wtRule {
+    display: none;
+  }
+}
 .back {
   align-self: flex-start;
   display: inline-flex;
