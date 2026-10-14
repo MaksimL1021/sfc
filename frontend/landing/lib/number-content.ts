@@ -20,7 +20,6 @@ import { getNumberContent, type BlockTitle, type ContentTask, type Face } from '
 import { ApiError } from './api';
 
 const FACE_ORDER: Face[] = ['kr', 'dz', 'new', 'repeat'];
-const FACE_BADGE: Record<Face, string> = { kr: 'КР', dz: 'ДЗ', new: 'NEW', repeat: 'Повт' };
 /** Подпись работы, которой редактор не дал своего названия. Ничего не выдумываем:
  *  это род работы, а не тема. Если работ в грани несколько, к подписи добавляется
  *  порядковый номер («Повторение 2»), иначе она идёт как есть. */
@@ -35,12 +34,18 @@ const FACE_DEFAULT_TITLE: Record<Face, string> = {
  *  и служит ключом отметки «пройдено». */
 export interface NumberBlock {
   id: string;
-  badge: string;
   /** Название работы: из админки (`content_blocks`), иначе подпись по умолчанию. */
   title: string;
+  /** Подпись, которую работа получит, если редактор сотрёт своё название. Нужна
+   *  форме переименования (показать, к чему вернётся) и пути повторений, где
+   *  вид работы и есть подпись («Повторение 2»). */
+  defaultTitle: string;
   /** Название задал редактор (а не подставил фронт) — админке надо различать, что
    *  правится: своё название или дефолт. */
   named: boolean;
+  /** Есть ли в этой грани номера другие работы. От этого зависит путь: название
+   *  работы в нём нужно, только когда работ несколько (см. `lib/work-path.ts`). */
+  several: boolean;
   tasks: ContentTask[];
 }
 
@@ -74,15 +79,18 @@ export function toFaces(tasks: ContentTask[], titles: BlockTitle[] = []): Number
   return FACE_ORDER.filter((face) => byFaceGran.has(face)).map((face) => {
     const grans = byFaceGran.get(face) ?? new Map<string, ContentTask[]>();
     const slugs = [...grans.keys()].sort(compareNatural);
+    const several = slugs.length > 1;
     const blocks: NumberBlock[] = slugs.map((slug, i) => {
       const title = named.get(slug);
-      const fallback =
-        slugs.length > 1 ? `${FACE_DEFAULT_TITLE[face]} ${i + 1}` : FACE_DEFAULT_TITLE[face];
+      const defaultTitle = several
+        ? `${FACE_DEFAULT_TITLE[face]} ${i + 1}`
+        : FACE_DEFAULT_TITLE[face];
       return {
         id: slug,
-        badge: slugs.length > 1 ? `${FACE_BADGE[face]}${i + 1}` : FACE_BADGE[face],
-        title: title ?? fallback,
+        title: title ?? defaultTitle,
+        defaultTitle,
         named: title !== undefined,
+        several,
         tasks: (grans.get(slug) ?? []).slice().sort((a, b) => a.subnumber - b.subnumber),
       };
     });

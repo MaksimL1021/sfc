@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 
 import { type FavoriteTaskInfo } from '@/lib/favorites';
-import { getCard } from '@/lib/numbers-data';
+import { taskPath } from '@/lib/work-path';
 
 /* Оформление карточки берём один в один у разбора работы (грань КР): бейдж задачи,
    звезда, условие, «Показать ответ» и ответ. Стили и рендер условия/ответа общие,
@@ -14,29 +14,11 @@ import q from '@/components/learn/numbers/NumberScreen.module.css';
 import { StarIcon, TaskCondition, TaskActions } from '@/components/learn/numbers/TaskCondition';
 import styles from './FavoriteTaskCard.module.css';
 
-const FACE_LABEL: Record<FavoriteTaskInfo['face'], string> = {
-  kr: 'Классная работа',
-  dz: 'Домашнее задание',
-  new: 'NEW',
-  repeat: 'Повторение',
-};
-
-/** Путь до задачи: `№5 / Классная работа / КР1 / Задача 1`. */
-function pathOf(info: FavoriteTaskInfo): string {
-  const card = getCard(info.number);
-  const parts = [
-    card?.label ?? `№${info.number}`,
-    FACE_LABEL[info.face],
-    info.block.badge,
-    `Задача ${info.index + 1}`,
-  ];
-  return parts.join(' / ');
-}
-
 /**
  * Карточка отмеченной задачи в «Избранном». От карточки в разборе номера отличается
- * одним: над бейджем стоит полный путь (из какого номера, грани и блока пришла
- * задача) вместо короткого бейджа, звезда всегда закрашена и снимает отметку.
+ * одним: путь стоит отдельной строкой-ссылкой наверху (в разборе он внутри
+ * карточки), звезда всегда закрашена и снимает отметку. Сам путь обе карточки
+ * строят одним модулем (`lib/work-path.ts`), иначе две копии правил разъедутся.
  */
 export function FavoriteTaskCard({
   info,
@@ -49,7 +31,7 @@ export function FavoriteTaskCard({
   onUnstar: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const path = pathOf(info);
+  const path = taskPath(info.number, info.face, info.block, info.index);
 
   return (
     <article className={`${q.qCard}${open ? ` ${q.qCardOpen}` : ''}`}>

@@ -13,6 +13,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { type Face, type Timecode } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
+import { taskPath } from '@/lib/work-path';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
 import {
   deleteWorkVideo,
@@ -222,6 +223,7 @@ export function NumberScreen({
       return (
         <BlockDetail
           courseId={courseId}
+          face={open.face}
           block={block}
           initialTask={initialTask}
           onBack={() => setOpen(null)}
@@ -377,7 +379,7 @@ function WorkCard({
         <span className={styles.bar} aria-hidden="true" />
         <div className={styles.cardEditBody}>
           <label className="sr-only" htmlFor={`block-title-${block.id}`}>
-            Название работы {block.badge}
+            Название работы «{block.defaultTitle}»
           </label>
           <input
             id={`block-title-${block.id}`}
@@ -408,7 +410,7 @@ function WorkCard({
             </button>
           </div>
           {/* Пустое поле — не пустая подпись, а возврат к подписи по умолчанию. */}
-          <p className={styles.titleHint}>Пустое название вернёт подпись «{block.badge}»</p>
+          <p className={styles.titleHint}>Пустое название вернёт подпись «{block.defaultTitle}»</p>
         </div>
       </form>
     );
@@ -423,7 +425,6 @@ function WorkCard({
       <span className={styles.bar} aria-hidden="true" />
       <button type="button" className={styles.cardBody} onClick={onOpen}>
         <span className={styles.cardTitle}>{block.title}</span>
-        <span className={styles.eyebrow}>{block.badge}</span>
       </button>
       {editor && (
         <button
@@ -459,6 +460,7 @@ function WorkCard({
  */
 function BlockDetail({
   courseId,
+  face,
   block,
   initialTask,
   onBack,
@@ -469,6 +471,8 @@ function BlockDetail({
   onVideoChanged,
 }: {
   courseId: string;
+  /** Грань работы: нужна пути задачи («… / Классная работа / …»). */
+  face: Face;
   block: NumberBlock;
   initialTask?: number;
   onBack: () => void;
@@ -570,9 +574,7 @@ function BlockDetail({
       {count > 0 && <Stepper count={count} index={index} onSelect={select} />}
       <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
         <div className={styles.qTop}>
-          <span className={styles.qBadge}>
-            {block.title} · Задача {index + 1}
-          </span>
+          <span className={styles.qBadge}>{taskPath(cardId, face, block, index)}</span>
           <button
             type="button"
             className={`${styles.favStar}${favored ? ` ${styles.favStarOn}` : ''}`}
