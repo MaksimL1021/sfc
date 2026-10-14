@@ -30,6 +30,8 @@ DEFAULT_TARGET = "http://minio:9000"
 
 # Префикс видео-разборов: по умолчанию их не тянем, см. copy_content.
 VIDEO_PREFIX = "videos/"
+# Слепок базы: его копируем всегда, см. copy_content.
+SEED_PREFIX = "_seed/"
 
 # Полтысячи объектов едут через интернет, и одиночный обрыв соединения — норма, а не
 # повод начинать заново. Повторяем объект несколько раз, а что не вышло даже так,
@@ -118,7 +120,13 @@ def copy_content(*, target: str = "", force: bool = False, with_videos: bool = F
             del want[key]
         if skipped:
             print(f"видео-разборы пропущены ({len(skipped)} шт.), нужны — добавь --with-videos")
-    todo = list(want) if force else [k for k, size in want.items() if have.get(k) != size]
+    # Картинки и файлы сверяем по размеру: их сотни мегабайт, а меняются они редко
+    # и всегда вместе с размером. Слепок базы (`_seed/`) так сверять нельзя: правка
+    # названия работы на такое же по длине даёт файл того же размера, и разработчик
+    # молча остался бы со старым контентом. Он весит пару мегабайт, тянем всегда.
+    todo = [
+        k for k, size in want.items() if force or k.startswith(SEED_PREFIX) or have.get(k) != size
+    ]
     print(f"на сервере {len(want)} объектов, локально {len(have)}, скопировать {len(todo)}")
 
     failed: list[str] = []
