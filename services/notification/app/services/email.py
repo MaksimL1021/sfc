@@ -1,6 +1,7 @@
 """SMTP email delivery, kept behind a Protocol so routes can be tested offline."""
 
 from email.message import EmailMessage
+from email.utils import formataddr, parseaddr
 from typing import Protocol
 
 import aiosmtplib
@@ -25,7 +26,10 @@ class SmtpEmailSender:
 
     async def send(self, *, to: str, email: RenderedEmail) -> None:
         message = EmailMessage()
-        message["From"] = self._settings.smtp_from
+        # Only the address comes from SMTP_FROM (it must match the relay account);
+        # the display name is always product_name, so no .env can bring back "SFC".
+        _, address = parseaddr(self._settings.smtp_from)
+        message["From"] = formataddr((self._settings.product_name, address))
         message["To"] = to
         message["Subject"] = email.subject
         message.set_content(email.text)
