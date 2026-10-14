@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 class InvalidTokenError(HTTPException):
     """Raised when the access token is missing, malformed, expired or wrong type."""
 
-    def __init__(self, detail: str = "Could not validate credentials") -> None:
+    def __init__(self, detail: str = "Сессия истекла, войдите заново.") -> None:
         super().__init__(
             status.HTTP_401_UNAUTHORIZED,
             detail,
@@ -18,21 +18,21 @@ class UserNotFoundError(HTTPException):
     """Raised when the token's subject no longer maps to a user."""
 
     def __init__(self) -> None:
-        super().__init__(status.HTTP_404_NOT_FOUND, "User not found")
+        super().__init__(status.HTTP_404_NOT_FOUND, "Пользователь не найден.")
 
 
 class EmailAlreadyExistsError(HTTPException):
     """Raised when changing to an email that another account already uses."""
 
     def __init__(self) -> None:
-        super().__init__(status.HTTP_409_CONFLICT, "User with this email already exists")
+        super().__init__(status.HTTP_409_CONFLICT, "Аккаунт с такой почтой уже есть.")
 
 
 class SameEmailError(HTTPException):
     """Raised when the requested new email matches the current one."""
 
     def __init__(self) -> None:
-        super().__init__(status.HTTP_400_BAD_REQUEST, "New email matches the current one")
+        super().__init__(status.HTTP_400_BAD_REQUEST, "Это и есть текущая почта.")
 
 
 class InvalidEmailChangeCodeError(HTTPException):
@@ -41,7 +41,7 @@ class InvalidEmailChangeCodeError(HTTPException):
     def __init__(self) -> None:
         super().__init__(
             status.HTTP_400_BAD_REQUEST,
-            "Confirmation code is invalid or has expired",
+            "Код неверный или устарел. Запросите новый.",
         )
 
 
@@ -58,6 +58,6 @@ class TooManyAttemptsError(HTTPException):
     def __init__(self, retry_after_seconds: int) -> None:
         super().__init__(
             status.HTTP_429_TOO_MANY_REQUESTS,
-            "Too many attempts. Try again later.",
+            "Слишком много попыток. Попробуйте позже.",
             headers={"Retry-After": str(retry_after_seconds)},
         )

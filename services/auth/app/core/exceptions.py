@@ -2,6 +2,10 @@
 
 These HTTPException subclasses *are* the API's error vocabulary; routes and
 services raise them directly so every failure maps to a stable status + message.
+
+Тексты по-русски: фронт показывает `detail` ученику как есть, и английская
+фраза на русском экране читается как сбой, а не как объяснение. Сверять по ним
+ничего нельзя (ни тесты, ни фронт этого не делают) — различают по статусу.
 """
 
 from fastapi import HTTPException, status
@@ -11,20 +15,22 @@ class EmailAlreadyExistsError(HTTPException):
     """Raised when registering an email that is already taken."""
 
     def __init__(self) -> None:
-        super().__init__(status.HTTP_409_CONFLICT, "User with this email already exists")
+        super().__init__(
+            status.HTTP_409_CONFLICT, "Аккаунт с такой почтой уже есть. Попробуйте войти."
+        )
 
 
 class InvalidCredentialsError(HTTPException):
     """Raised when email/password do not match a user."""
 
     def __init__(self) -> None:
-        super().__init__(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
+        super().__init__(status.HTTP_401_UNAUTHORIZED, "Неверная почта или пароль.")
 
 
 class InvalidTokenError(HTTPException):
     """Raised when a JWT is missing, malformed, expired or of the wrong type."""
 
-    def __init__(self, detail: str = "Could not validate credentials") -> None:
+    def __init__(self, detail: str = "Сессия истекла, войдите заново.") -> None:
         super().__init__(
             status.HTTP_401_UNAUTHORIZED,
             detail,
@@ -36,7 +42,7 @@ class InactiveUserError(HTTPException):
     """Raised when authentication succeeds but the account is disabled."""
 
     def __init__(self) -> None:
-        super().__init__(status.HTTP_403_FORBIDDEN, "User account is inactive")
+        super().__init__(status.HTTP_403_FORBIDDEN, "Аккаунт отключён.")
 
 
 class EmailNotVerifiedError(HTTPException):
@@ -45,7 +51,7 @@ class EmailNotVerifiedError(HTTPException):
     def __init__(self) -> None:
         super().__init__(
             status.HTTP_403_FORBIDDEN,
-            "Email address is not verified. Check your inbox for the confirmation code.",
+            "Почта не подтверждена. Вышлем новый код и подтвердим прямо здесь.",
         )
 
 
@@ -55,7 +61,7 @@ class InvalidVerificationCodeError(HTTPException):
     def __init__(self) -> None:
         super().__init__(
             status.HTTP_400_BAD_REQUEST,
-            "Verification code is invalid or has expired",
+            "Код неверный или устарел. Запросите новый.",
         )
 
 
@@ -65,7 +71,7 @@ class InvalidResetCodeError(HTTPException):
     def __init__(self) -> None:
         super().__init__(
             status.HTTP_400_BAD_REQUEST,
-            "Password reset code is invalid or has expired",
+            "Код для смены пароля неверный или устарел. Запросите новый.",
         )
 
 
@@ -80,6 +86,6 @@ class TooManyAttemptsError(HTTPException):
     def __init__(self, retry_after_seconds: int) -> None:
         super().__init__(
             status.HTTP_429_TOO_MANY_REQUESTS,
-            "Too many attempts. Try again later.",
+            "Слишком много попыток. Попробуйте позже.",
             headers={"Retry-After": str(retry_after_seconds)},
         )

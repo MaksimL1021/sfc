@@ -98,12 +98,34 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   async function handleResend() {
     setResent(false);
+    setError(null);
     try {
       await resendVerification(email);
-    } finally {
-      // Silent by design on the backend, so always confirm to the user.
       setResent(true);
+    } catch (err) {
+      // Бэкенд намеренно отвечает одинаково для известной и неизвестной почты
+      // (иначе по нему можно перебирать аккаунты), поэтому обычную ошибку
+      // проглатываем и говорим «отправлено». Исключение — исчерпанный лимит
+      // попыток: про него надо сказать, иначе человек ждёт письмо, которого
+      // уже не будет.
+      if (err instanceof ApiError && err.status === 429) setError(err.message);
+      else setResent(true);
     }
+  }
+
+  /** Вход в неподтверждённый аккаунт: шлём новый код и открываем поле для него.
+   *
+   *  Раньше здесь была только кнопка «отправить ещё раз», а ввести код было
+   *  негде: панель с полем показывалась ТОЛЬКО сразу после регистрации. Человек,
+   *  до которого письмо не дошло (или который закрыл вкладку), оставался с
+   *  аккаунтом, в который невозможно войти, и без единого способа это починить.
+   */
+  async function handleConfirmEmail() {
+    setCode('');
+    // Панель с полем открываем СРАЗУ, а письмо уходит фоном: отправка идёт через
+    // внешний SMTP и занимает секунды, и если ждать её, кнопка выглядит мёртвой.
+    setAwaitingCode(true);
+    await handleResend();
   }
 
   if (awaitingCode) {
@@ -112,8 +134,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <div className={styles.card}>
           <h1 className={styles.title}>Введите код</h1>
           <p className={styles.subtitle}>
-            Мы отправили шестизначный код на <strong>{email}</strong>. Введите его, чтобы подтвердить
-            почту и войти.
+            Мы отправили шестизначный код на <strong>{email}</strong>. Введите его, чтобы
+            подтвердить почту и войти.
           </p>
 
           <form className={styles.form} onSubmit={handleVerify}>
@@ -212,10 +234,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
           {needsVerification && (
             <div className={styles.resend}>
-              <button type="button" className={styles.linkBtn} onClick={handleResend}>
-                Отправить код для подтверждения ещё раз
+              <button type="button" className={styles.linkBtn} onClick={handleConfirmEmail}>
+                Подтвердить почту: выслать код и ввести его
               </button>
-              {resent && <span className={styles.hint}>Код отправлен.</span>}
             </div>
           )}
 

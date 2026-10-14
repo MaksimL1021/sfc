@@ -1,5 +1,7 @@
 """Notification business logic: pick a template, render it, hand it to the sender."""
 
+import logging
+
 from app.core.config import Settings
 from app.core.exceptions import EmailDeliveryError
 from app.services.email import EmailSender
@@ -9,6 +11,11 @@ from app.services.templates import (
     render_verification_email,
 )
 from sfc_schemas.notification import PasswordResetNotification, VerifyEmailNotification
+
+# Каждая отправка пишется в лог. Без этого сервис молчит вообще обо всём, и когда
+# ученик говорит «письмо не пришло», проверить нечего: не видно ни попытки, ни
+# ошибки, ни адреса. Так и вышло с регистрацией 08.10.2026.
+logger = logging.getLogger("notification")
 
 
 class NotificationService:
@@ -40,4 +47,6 @@ class NotificationService:
         try:
             await self._sender.send(to=to, email=email)
         except Exception as exc:  # noqa: BLE001 - map any transport failure to a 502
+            logger.error("письмо «%s» НЕ отправлено на %s: %s", email.subject, to, exc)
             raise EmailDeliveryError() from exc
+        logger.info("письмо «%s» отправлено на %s", email.subject, to)

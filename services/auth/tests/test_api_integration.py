@@ -288,4 +288,4 @@ async def test_limit_does_not_leak_whether_an_account_exists(client: AsyncClient
     for payload in (attempt, unknown):
         response = await client.post("/auth/login", json=payload)
         assert response.status_code == 429
-        assert response.json()["detail"] == "Too many attempts. Try again later."
+        assert response.json()["detail"] == "Слишком много попыток. Попробуйте позже."
