@@ -316,6 +316,9 @@ services:
       SMTP_USE_TLS: ${MAIL_SMTP_USE_TLS:-false}
       SMTP_START_TLS: ${MAIL_SMTP_START_TLS:-true}
       SMTP_FROM: ${MAIL_SMTP_FROM:-Информатика · ЕГЭ <no-reply@sfc.local>}
+      # Кнопка «Открыть сайт» в письме. Без SITE_URL в .env сервера сервис брал
+      # дефолт http://localhost:8088. С доменом поменять здесь или задать SITE_URL.
+      SITE_URL: ${SITE_URL:-http://212.113.109.16}
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
 
   landing:
