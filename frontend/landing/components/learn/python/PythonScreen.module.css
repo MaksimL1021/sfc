@@ -451,13 +451,30 @@
   color: var(--graphite);
 }
 /* Скриншот в тексте параграфа и заглушка под него (пока скрина нет). */
+/* Скрин без рамки: окна macOS сняты вместе со своей тенью и прозрачными полями,
+   рамка обводила бы эти поля пустым прямоугольником. */
 .shot {
   display: block;
   max-width: 100%;
   height: auto;
   margin: 4px 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+}
+/* Два скрина в одном абзаце (`![…](a) ![…](b)`) встают рядом, как задумано в
+   заглушках «Два скрина рядом»: ширина делится по пропорциям картинок (flex-grow
+   ставит onLoad), поэтому высота у них одна. На узком экране друг под другом. */
+.p:has(> .shot + .shot) {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.p:has(> .shot + .shot) > .shot {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .p:has(> .shot + .shot) {
+    flex-direction: column;
+  }
 }
 .shotSlot {
   display: flex;
