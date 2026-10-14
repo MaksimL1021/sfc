@@ -183,7 +183,9 @@
   justify-content: center;
   gap: 5px;
   width: 100%;
-  padding: 16px 20px 16px 24px;
+  /* Слева 12px от акцент-полосы (4px): больше воздуха там было лишним, а текст
+     справа всё равно упирался в галочку. */
+  padding: 16px 20px 16px 16px;
   text-align: left;
 }
 .cardTitle {
@@ -191,7 +193,9 @@
   font-weight: 500;
   line-height: 1.25;
   color: var(--graphite);
-  padding-right: 26px;
+  /* Галочка стоит в 16–40px от правого края, тело кончается в 20px: 32px дают
+     между текстом и галочкой те же 12px, что слева между полосой и текстом. */
+  padding-right: 32px;
 }
 /* Карандаш «переименовать» — только редактору: стоит слева от отметки «пройдено».
    Обе кнопки абсолютные, на габарит карточки не влияют, поэтому у ученика карточка
@@ -223,7 +227,7 @@
 /* У редактора в правом поле карточки живут две кнопки, а не одна, поэтому название
    отодвигаем сильнее: иначе длинная тема заезжает под карандаш. */
 .cardEditable .cardTitle {
-  padding-right: 60px;
+  padding-right: 64px;
 }
 /* Карточка в режиме правки названия: тот же габарит и та же акцент-полоса, но внутри
    форма, а не кликабельное тело. */
@@ -236,7 +240,7 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  padding: 16px 20px 16px 24px;
+  padding: 16px 20px 16px 16px;
 }
 .titleInput {
   width: 100%;
@@ -341,7 +345,7 @@
   display: flex;
   align-items: center;
   min-height: 90px;
-  padding: 16px 20px 16px 24px;
+  padding: 16px 20px 16px 16px;
   background: transparent;
   /* пунктир зелёный — в тон акцент-полосе `.bar` на карточках-работах */
   border: 1.5px dashed var(--green);
