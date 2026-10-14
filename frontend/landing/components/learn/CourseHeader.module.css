@@ -68,7 +68,69 @@
   background: var(--green);
   border-radius: 2px;
 }
-/* Профиль — тонкая пилюля справа (аккаунт, выход из курса). */
+/* Правый край: тумблер режима редактора (только у сотрудников) и профиль. */
+.account {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* Тумблер режима редактора: только сам переключатель, без подписи и рамки.
+   Вынесен из потока (висит слева от профиля), чтобы разделы курса по центру
+   стояли там же, где у ученика, и не сдвигались из-за тумблера. */
+.editSwitch {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+.editSwitch:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.editSwitch:hover:not(.editSwitchOn) .switchTrack {
+  background: #c4c4c4;
+}
+.switchTrack {
+  flex: none;
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--border-soft);
+  transition: background 0.2s;
+}
+.switchKnob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.editSwitchOn .switchTrack {
+  background: var(--green);
+}
+.editSwitchOn .switchKnob {
+  transform: translateX(18px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .switchTrack,
+  .switchKnob {
+    transition: none;
+  }
+}
 /* Профиль — один в один с сайтовой шапкой (components/layout/Header): имя + аватар. */
 .profile {
   flex: none;
@@ -136,6 +198,15 @@
 .profileText:hover {
   border-color: var(--green);
   color: var(--green);
+}
+
+/* Уже ~1040px висящий тумблер наезжает на разделы: возвращаем его в поток
+   (разделы чуть сдвинутся, зато ничего не перекрывается). */
+@media (max-width: 1040px) {
+  .editSwitch {
+    position: static;
+    transform: none;
+  }
 }
 
 /* Узкие экраны: ряд прокручивается по горизонтали (полноценная мобильная

@@ -25,7 +25,7 @@ import {
   type WorkVideo,
 } from '@/lib/content-api';
 import { getAccessToken, requireAccessToken } from '@/lib/auth-api';
-import { isEditor, useAuth } from '@/lib/auth';
+import { useEditMode } from '@/lib/edit-mode';
 import { useWorksDone } from '@/lib/works-done';
 import { useFavorites } from '@/lib/favorites';
 import { normalizeTimecodes } from '@/lib/razbor';
@@ -146,8 +146,7 @@ export function NumberScreen({
   const card = getCard(cardId);
   const { faces, ready, error, reload } = useNumberContent(courseId, cardId);
   const works = useWorksDone(courseId);
-  const { user } = useAuth();
-  const editor = isEditor(user);
+  const { editor } = useEditMode();
   const [open, setOpen] = useState<{ face: Face; blockId: string } | null>(
     initialFace && initialBlock ? { face: initialFace, blockId: initialBlock } : null,
   );

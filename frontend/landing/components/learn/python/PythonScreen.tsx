@@ -360,7 +360,18 @@ const MD_COMPONENTS: Components = {
       </span>
     ) : (
       // eslint-disable-next-line @next/next/no-img-element
-      <img className={styles.shot} src={src} alt={alt ?? ''} loading="lazy" />
+      <img
+        className={styles.shot}
+        src={src}
+        alt={alt ?? ''}
+        loading="lazy"
+        // Пара скринов в одном абзаце делит ширину по пропорциям картинок, тогда
+        // оба выходят одной высоты (см. .p:has(> .shot + .shot) в стилях).
+        onLoad={(e) => {
+          const img = e.currentTarget;
+          if (img.naturalHeight) img.style.flexGrow = String(img.naturalWidth / img.naturalHeight);
+        }}
+      />
     ),
   // Внешние ссылки (python.org и т.п.) открываем в новой вкладке, чтобы не терять параграф.
   a: ({ href, children }) => (

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 
 import { useAuth } from '@/lib/auth';
 import { courseProfile } from '@/lib/course-profile';
+import { useEditMode } from '@/lib/edit-mode';
 import { useAnnouncementsRead } from '@/lib/use-announcements';
 
 import styles from './CourseHeader.module.css';
@@ -25,6 +26,9 @@ export function CourseHeader({ courseId }: { courseId: string }) {
   const onProfile = pathname === profileHref || pathname.startsWith(`${profileHref}/`);
   // Зелёный кружок непрочитанного у «Объявлений» — гаснет, когда прочитано всё.
   const { hasUnread } = useAnnouncementsRead();
+  // Тумблер режима редактора: только у сотрудников (админ и помощник). Выключен —
+  // курс выглядит как у ученика, включён — с редакторскими блоками (lib/edit-mode).
+  const { staff, on: editOn, setOn: setEditOn } = useEditMode();
 
   const announcementsHref = `${base}/announcements`;
   const favoritesHref = `${base}/favorites`;
@@ -67,36 +71,53 @@ export function CourseHeader({ courseId }: { courseId: string }) {
           ))}
         </nav>
 
-        {/* Пока сессия проверяется (/auth/me ещё в пути), раздел уже отрисован —
-            см. LearnGate. Показывать в этот момент гостевой вариант нельзя: он бы
-            сменился на имя с аватаркой, и шапка дёрнулась бы. Поэтому держим ту же
-            разметку, просто имя появляется, когда придёт. */}
-        {user || loading ? (
-          <Link
-            href={profileHref}
-            className={`${styles.profile}${onProfile ? ` ${styles.profileActive}` : ''}`}
-            aria-current={onProfile ? 'page' : undefined}
-          >
-            <span className={styles.profileName}>{user?.full_name ?? ''}</span>
-            <span className={styles.avatar} aria-hidden="true">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={1.7}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="8" r="3.4" />
-                <path d="M5.5 19.5c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6" />
-              </svg>
-            </span>
-          </Link>
-        ) : (
-          <Link href={profileHref} className={styles.profileText}>
-            Профиль
-          </Link>
-        )}
+        <div className={styles.account}>
+          {staff && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={editOn}
+              className={`${styles.editSwitch}${editOn ? ` ${styles.editSwitchOn}` : ''}`}
+              aria-label="Режим редактора"
+              title="Режим редактора"
+              onClick={() => setEditOn(!editOn)}
+            >
+              <span className={styles.switchTrack} aria-hidden="true">
+                <span className={styles.switchKnob} />
+              </span>
+            </button>
+          )}
+          {/* Пока сессия проверяется (/auth/me ещё в пути), раздел уже отрисован —
+              см. LearnGate. Показывать в этот момент гостевой вариант нельзя: он бы
+              сменился на имя с аватаркой, и шапка дёрнулась бы. Поэтому держим ту же
+              разметку, просто имя появляется, когда придёт. */}
+          {user || loading ? (
+            <Link
+              href={profileHref}
+              className={`${styles.profile}${onProfile ? ` ${styles.profileActive}` : ''}`}
+              aria-current={onProfile ? 'page' : undefined}
+            >
+              <span className={styles.profileName}>{user?.full_name ?? ''}</span>
+              <span className={styles.avatar} aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.7}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="8" r="3.4" />
+                  <path d="M5.5 19.5c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6" />
+                </svg>
+              </span>
+            </Link>
+          ) : (
+            <Link href={profileHref} className={styles.profileText}>
+              Профиль
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   );

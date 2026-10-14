@@ -213,8 +213,7 @@
 /* ——— Админка витрины: видна только редактору ——— */
 
 /* «+ Вариант» над витриной: пунктирная кнопка в ширину контента. */
-/* Строка над первым годом, только у сотрудников: слева «+ Вариант» (в режиме
-   правки), справа тумблер «Редактирование». */
+/* Строка над первым годом в режиме редактора: «+ Вариант». */
 .toolbar {
   display: flex;
   align-items: center;
@@ -222,71 +221,6 @@
   gap: 12px;
   margin-bottom: 20px;
 }
-.editSwitch {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 8px 10px 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--white);
-  font-family: inherit;
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.editSwitch:hover {
-  border-color: var(--green);
-}
-.editSwitch:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
-}
-.editSwitchOn {
-  background: var(--green-tint);
-  border-color: rgba(47, 90, 67, 0.28);
-}
-.switchLabel {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--graphite);
-}
-.switchTrack {
-  flex: none;
-  position: relative;
-  width: 42px;
-  height: 24px;
-  border-radius: var(--radius-pill);
-  background: var(--border-soft);
-  transition: background 0.2s;
-}
-.switchKnob {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--white);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  transition: transform 0.2s;
-}
-.editSwitchOn .switchTrack {
-  background: var(--green);
-}
-.editSwitchOn .switchKnob {
-  transform: translateX(18px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .switchTrack,
-  .switchKnob {
-    transition: none;
-  }
-}
-
 .addVariant {
   display: block;
   padding: 12px 20px;

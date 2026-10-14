@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { ApiError } from '@/lib/api';
-import { isAdmin, isEditor, useAuth } from '@/lib/auth';
+import { useEditMode } from '@/lib/edit-mode';
 import { useSolvedVariants } from '@/lib/use-solved-variants';
 import { useVariants } from '@/lib/variants';
 import type { VariantRow } from '@/lib/variants-api';
@@ -28,39 +28,13 @@ import styles from './VariantsScreen.module.css';
  * заглушка, если нет. Сам вариант в обоих случаях решается на источнике по
  * ссылке внутри.
  *
- * Редактору витрина по умолчанию показывается так же, как ученику. Правка
- * («+ Вариант», «Изменить», «Удалить») появляется только по тумблеру
- * «Редактирование» справа над первым годом; положение тумблера запоминается в
- * браузере. Тумблер есть только на этом экране.
+ * Правка витрины («+ Вариант», «Изменить», «Удалить») видна только в режиме
+ * редактора: тумблер в шапке курса (`lib/edit-mode`). Выключен — витрина как у ученика.
  */
-
-const EDIT_MODE_KEY = 'sfc:variants-edit-mode';
-
-/** Положение тумблера из localStorage. Читается лениво в useState, чтобы первый
- *  кадр не мигал витриной «как у ученика» у того, кто оставил тумблер включённым. */
-function readEditMode(): boolean {
-  try {
-    return localStorage.getItem(EDIT_MODE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
 export function VariantsScreen({ courseId }: { courseId: string }) {
   const { solved, toggle } = useSolvedVariants(courseId);
   const { years, ready, create, update, remove, saveVideo } = useVariants();
-  const { user } = useAuth();
-  const staff = isEditor(user);
-  const [editMode, setEditMode] = useState(readEditMode);
-  useEffect(() => {
-    try {
-      localStorage.setItem(EDIT_MODE_KEY, editMode ? '1' : '0');
-    } catch {
-      // Хранилище недоступно (приватный режим): тумблер просто не запомнится.
-    }
-  }, [editMode]);
-  // Правка видна только сотруднику с включённым тумблером, иначе витрина ученическая.
-  const editor = staff && editMode;
-  const canDelete = editor && isAdmin(user);
+  const { editor, canDelete } = useEditMode();
   // Админка: 'new' — форма добавления, иначе правка варианта с этим id.
   const [editing, setEditing] = useState<VariantRow | 'new' | null>(null);
   // Вариант создан, а его разбор не доехал: форму закрываем (вариант-то уже в
@@ -105,31 +79,17 @@ export function VariantsScreen({ courseId }: { courseId: string }) {
     <div className={styles.page}>
       <div className="container">
         <h1 className="sr-only">Варианты</h1>
-        {staff && (
+        {editor && (
           <div className={styles.toolbar}>
-            {editor && (
-              <button
-                type="button"
-                className={styles.addVariant}
-                onClick={() => {
-                  setNotice(null);
-                  setEditing('new');
-                }}
-              >
-                + Вариант
-              </button>
-            )}
             <button
               type="button"
-              role="switch"
-              aria-checked={editMode}
-              className={`${styles.editSwitch}${editMode ? ` ${styles.editSwitchOn}` : ''}`}
-              onClick={() => setEditMode((on) => !on)}
+              className={styles.addVariant}
+              onClick={() => {
+                setNotice(null);
+                setEditing('new');
+              }}
             >
-              <span className={styles.switchLabel}>Редактирование</span>
-              <span className={styles.switchTrack} aria-hidden="true">
-                <span className={styles.switchKnob} />
-              </span>
+              + Вариант
             </button>
           </div>
         )}
