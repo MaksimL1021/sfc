@@ -24,6 +24,13 @@ class ContentBlockRepository:
         )
         return result.scalars().all()
 
+    async def list_all(self) -> Sequence[ContentBlock]:
+        """Названия работ всех номеров разом (для скелета курса)."""
+        result = await self._session.execute(
+            select(ContentBlock).order_by(ContentBlock.number, ContentBlock.gran_slug)
+        )
+        return result.scalars().all()
+
     async def get(self, number: str, gran_slug: str) -> ContentBlock | None:
         """Название одной работы; None, если его не задавали."""
         result = await self._session.execute(

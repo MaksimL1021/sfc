@@ -72,10 +72,17 @@ class ContentService:
         return [NumberSummary(id=number, task_count=count) for number, count in counts]
 
     async def skeleton(self) -> list[NumberSkeleton]:
-        """Скелет всех номеров: грани → id блоков, без задач и картинок."""
+        """Скелет всех номеров: грани → id блоков и названия работ, без задач и
+        картинок. Названия едут сюда же, чтобы «План» подписывал работы так же, как
+        страница номера, а не своими «Классная работа 1»."""
         by_number: dict[str, dict[Face, list[str]]] = {}
         for number, face, gran in await self._repo.all_face_blocks():
             by_number.setdefault(number, {}).setdefault(Face(face), []).append(gran)
+        titles: dict[str, list[BlockTitle]] = {}
+        for block in await self._blocks.list_all():
+            titles.setdefault(block.number, []).append(
+                BlockTitle(gran_slug=block.gran_slug, title=block.title)
+            )
         skeletons: list[NumberSkeleton] = []
         for number in sorted(by_number, key=_number_sort_key):
             faces = [
@@ -83,7 +90,7 @@ class ContentService:
                 for face in FACE_ORDER
                 if face in by_number[number]
             ]
-            skeletons.append(NumberSkeleton(id=number, faces=faces))
+            skeletons.append(NumberSkeleton(id=number, faces=faces, blocks=titles.get(number, [])))
         return skeletons
 
     async def number_template(self, number: str) -> NumberTemplateSchema:
