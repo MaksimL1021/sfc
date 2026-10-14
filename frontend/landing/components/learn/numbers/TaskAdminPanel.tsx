@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '@/lib/api';
 import { requireAccessToken } from '@/lib/auth-api';
-import { isAdmin, isEditor, useAuth } from '@/lib/auth';
+import { useEditMode } from '@/lib/edit-mode';
 import {
   detachTaskFile,
   replaceTaskFile,
@@ -23,8 +23,8 @@ import styles from './TaskAdminPanel.module.css';
  * Редакторская полоса под карточкой задачи: поправить ответ и заменить приложенный
  * файл с входными данными, не заходя на сервер со скриптами импорта.
  *
- * Видна только админу и помощникам (`isEditor`); у ученика её нет, а если бы и
- * была, сами эндпоинты отвечают 403. Панель намеренно тихая: тонкая пунктирная
+ * Видна только админу и помощникам в режиме редактора (`useEditMode`); у ученика
+ * её нет, а если бы и была, сами эндпоинты отвечают 403. Панель намеренно тихая: тонкая пунктирная
  * рамка и текстовые кнопки, чтобы не спорить с самой задачей.
  *
  * После сохранения зовёт `onSaved`: экран номера перезапрашивает контент, потому
@@ -40,11 +40,9 @@ export function TaskAdminPanel({
   template: NumberTemplate | null;
   onSaved: () => void;
 }) {
-  const { user } = useAuth();
-  const editor = isEditor(user);
   // Снятие файла — удаление объекта, поэтому оно за админом, как и остальные
   // удаления в админке.
-  const canDetach = isAdmin(user);
+  const { editor, canDelete: canDetach } = useEditMode();
   const [confirmDetach, setConfirmDetach] = useState<FileSlot | null>(null);
   const [answer, setAnswer] = useState(task?.answer ?? '');
   // Условие правим отдельным разделом: он разворачивается, потому что markdown

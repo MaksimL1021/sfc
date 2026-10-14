@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { ApiError } from '@/lib/api';
-import { isAdmin, isEditor, useAuth } from '@/lib/auth';
+import { useEditMode } from '@/lib/edit-mode';
 import {
   parseTimecodes,
   timecodesError,
@@ -48,9 +48,9 @@ export function VideoAdmin({
   /** Не передан — убирать разбор нельзя (не админ или его и нет). */
   onDelete?: () => Promise<void>;
 }) {
-  const { user } = useAuth();
-  const editor = isEditor(user);
-  const canDelete = isAdmin(user) && hasVideo && onDelete !== undefined;
+  const mode = useEditMode();
+  const editor = mode.editor;
+  const canDelete = mode.canDelete && hasVideo && onDelete !== undefined;
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);

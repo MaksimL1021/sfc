@@ -7,7 +7,7 @@ import remarkGfm from 'remark-gfm';
 import { ApiError } from '@/lib/api';
 import { announcementDateParts, formatAnnouncementDate } from '@/lib/announcements-data';
 import { useAnnouncements } from '@/lib/announcements';
-import { isAdmin, isEditor, useAuth } from '@/lib/auth';
+import { useEditMode } from '@/lib/edit-mode';
 import { useAnnouncementsRead } from '@/lib/use-announcements';
 import type { Announcement, AnnouncementDraft } from '@/lib/announcements-api';
 
@@ -22,7 +22,7 @@ import styles from './AnnouncementsScreen.module.css';
  * last card is ticked. Screen title and the static intro plate are dropped by
  * author's request: the feed starts right under the course header.
  *
- * Здесь же и редакторская часть: админ и помощники (`isEditor`) пишут объявления
+ * Здесь же и редакторская часть: админ и помощники в режиме редактора пишут объявления
  * прямо в ленте — форма это та же карточка, что и опубликованное объявление,
  * чтобы видеть результат на месте. Ученик редакторских кнопок не видит, а если
  * увидит (подменив роль в браузере), запись всё равно отобьёт бэкенд.
@@ -31,11 +31,9 @@ import styles from './AnnouncementsScreen.module.css';
  * словом, чтобы в ленте не висели голые адреса.
  */
 export function AnnouncementsScreen() {
-  const { user } = useAuth();
-  const editor = isEditor(user);
   // Удаление — только у админа: помощник пишет и правит (см. `require_admin`
   // в сервисе content). Кнопку, которую всё равно отобьёт бэкенд, не рисуем.
-  const canDelete = isAdmin(user);
+  const { editor, canDelete } = useEditMode();
   const { items, ready: feedReady, create, update, remove } = useAnnouncements();
   const { read, ready, toggle } = useAnnouncementsRead();
   const [composing, setComposing] = useState(false);
