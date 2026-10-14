@@ -13,7 +13,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { type Face, type Timecode } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
-import { taskPath } from '@/lib/work-path';
+import { taskPath, workHeading } from '@/lib/work-path';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
 import {
   deleteWorkVideo,
@@ -502,6 +502,25 @@ function BlockDetail({
   const { at, setAt, seek, seekTo } = useRazborPosition(video?.timecodes ?? EMPTY_TIMECODES);
   const works = useWorksDone(courseId);
   const workKey = workId(cardId, block.id);
+  const heading = workHeading(cardId, face, block);
+  // Крупная зелёная цифра, как на странице номера, только меньше. Справа путь в
+  // два уровня: жирно тема номера, под ней вид работы и, если есть, её название.
+  // Цифру скринридер слышит в начале заголовка.
+  const title = (
+    <>
+      <span className={styles.wtNum} aria-hidden="true">
+        {heading.num}
+      </span>
+      <span className={styles.wtRule} aria-hidden="true" />
+      <hgroup className={styles.wtText}>
+        <h1 className={styles.wtName}>
+          <span className="sr-only">№{heading.num}. </span>
+          {heading.topic}
+        </h1>
+        <p className={styles.wtSub}>{heading.trail.join(' / ')}</p>
+      </hgroup>
+    </>
+  );
   const favorites = useFavorites(courseId);
   const favored = !!task && favorites.has(task.id);
   const toggleFavorite = (e: MouseEvent<HTMLButtonElement>) => {
@@ -517,8 +536,10 @@ function BlockDetail({
         ← К номеру
       </button>
 
-      {/* Разбор работы: плеер слева, таймкоды справа, под ними отметка «пройдено».
-          Тот же блок, что на странице варианта и информационного блока маршрута. */}
+      {/* Разбор работы: плеер слева, таймкоды справа, под ними название работы и
+          отметка «пройдено». Тот же блок, что на странице варианта и информационного
+          блока маршрута. Название как заголовок ролика на YouTube: путь тот же, что
+          над задачей, только без «Задача N» (правило одно, `lib/work-path`). */}
       {video ? (
         <WorkMedia
           cover={
@@ -536,6 +557,7 @@ function BlockDetail({
           timecodes={video.timecodes.map((t) => ({ tc: t.time, label: t.label }))}
           at={at}
           onSeek={seekTo}
+          title={title}
           doneLabel="Работа пройдена"
           isDone={works.has(workKey)}
           onToggleDone={() => works.toggle(workKey)}
@@ -543,6 +565,7 @@ function BlockDetail({
       ) : (
         <WorkMedia
           blank={{ videoNote: 'Видео-разбора этой работы пока нет' }}
+          title={title}
           doneLabel="Работа пройдена"
           isDone={works.has(workKey)}
           onToggleDone={() => works.toggle(workKey)}

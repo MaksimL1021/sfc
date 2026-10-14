@@ -10,6 +10,11 @@ type Common = {
   doneLabel: string;
   isDone: boolean;
   onToggleDone: () => void;
+  /** Название под плеером (у разбора работы). Задано — слева плеер и под ним
+   *  название, справа панель таймкодов во всю их высоту, и отметка «пройдено»
+   *  становится её нижней строкой: низ панели совпадает с низом названия. Без него
+   *  раскладка прежняя. */
+  title?: ReactNode;
 };
 
 type WithVideo = Common & {
@@ -46,7 +51,7 @@ type Blank = Common & {
  * двигает и само воспроизведение — см. `useRazborPosition` рядом с плеером.
  */
 export function WorkMedia(props: WithVideo | Blank) {
-  const { doneLabel, isDone, onToggleDone } = props;
+  const { doneLabel, isDone, onToggleDone, title } = props;
   const blank = props.blank;
   const at = props.blank ? -1 : props.at;
 
@@ -67,7 +72,7 @@ export function WorkMedia(props: WithVideo | Blank) {
   }, [at]);
 
   return (
-    <div className={styles.headRow}>
+    <div className={`${styles.headRow}${title ? ` ${styles.headRowTitled}` : ''}`}>
       <div
         className={`${styles.video}${blank ? ` ${styles.videoBlank}` : ''}${
           !blank && props.coverFits ? ` ${styles.videoFits}` : ''
@@ -83,6 +88,7 @@ export function WorkMedia(props: WithVideo | Blank) {
             показывает панель «Таймкоды» справа. Настоящий плеер получит `at`. */}
         {blank ? <div className={styles.videoBlankText}>{blank.videoNote}</div> : props.cover}
       </div>
+      {title && <div className={styles.workTitle}>{title}</div>}
       <div className={styles.sideCol}>
         <div className={styles.tcPanel}>
           <div className={styles.tcPanelInner}>
@@ -115,11 +121,17 @@ export function WorkMedia(props: WithVideo | Blank) {
                 </ul>
               )}
             </div>
+            {title && (
+              <div className={styles.tcFoot}>
+                <WorkDone label={doneLabel} isDone={isDone} onToggle={onToggleDone} />
+              </div>
+            )}
           </div>
         </div>
-        {/* Ручная отметка «пройдено» под панелью таймкодов. Разметка общая с
-            страницами без плеера, поэтому живёт в `WorkDone`. */}
-        <WorkDone label={doneLabel} isDone={isDone} onToggle={onToggleDone} />
+        {/* Ручная отметка «пройдено» под панелью таймкодов (с названием она стоит
+            нижней строкой внутри панели, см. выше). Разметка общая со страницами
+            без плеера, поэтому живёт в `WorkDone`. */}
+        {!title && <WorkDone label={doneLabel} isDone={isDone} onToggle={onToggleDone} />}
       </div>
     </div>
   );

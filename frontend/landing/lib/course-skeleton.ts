@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 
 import { getAccessToken } from './auth-api';
 import { getSkeleton, type Face, type NumberSkeleton } from './content-api';
+import { faceWorks, type WorkLabel } from './number-content';
 
 // Скелет статичен в рамках сессии, а от него зависит, куда ведёт клик по шапке
 // номера в «Плане» (см. RouteVariants.tsx) — без кэша каждый заход на страницу
@@ -66,15 +67,21 @@ export function useCourseSkeleton(courseId: string) {
     };
   }, [courseId]);
 
-  const byNumber = new Map<string, Map<Face, string[]>>();
+  // Подписи работ считает то же правило, что и страница номера (`faceWorks`): тот же
+  // порядок слагов и те же названия, так что «План» и номер называют работу одинаково.
+  const byNumber = new Map<string, Map<Face, WorkLabel[]>>();
   for (const n of skeleton ?? []) {
-    const faces = new Map<Face, string[]>();
-    for (const f of n.faces) faces.set(f.face, f.blocks);
+    const named = new Map((n.blocks ?? []).map((b) => [b.gran_slug, b.title]));
+    const faces = new Map<Face, WorkLabel[]>();
+    for (const f of n.faces) faces.set(f.face, faceWorks(f.face, f.blocks, named));
     byNumber.set(n.id, faces);
   }
 
+  /** Работы грани у номера с их подписями (пустой массив, если нет). */
+  const worksOf = (number: string, face: Face): WorkLabel[] =>
+    byNumber.get(number)?.get(face) ?? [];
   /** id блоков грани у номера (пустой массив, если нет). */
-  const blocksOf = (number: string, face: Face): string[] => byNumber.get(number)?.get(face) ?? [];
+  const blocksOf = (number: string, face: Face): string[] => worksOf(number, face).map((w) => w.id);
 
-  return { ready: skeleton !== null, blocksOf };
+  return { ready: skeleton !== null, blocksOf, worksOf };
 }
