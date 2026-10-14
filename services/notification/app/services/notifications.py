@@ -31,7 +31,6 @@ class NotificationService:
             full_name=data.full_name,
             code=data.code,
             product_name=self._settings.product_name,
-            site_url=self._settings.site_url,
             ttl_minutes=self._settings.verification_ttl_minutes,
             purpose=data.purpose,
         )
@@ -43,7 +42,6 @@ class NotificationService:
             full_name=data.full_name,
             code=data.code,
             product_name=self._settings.product_name,
-            site_url=self._settings.site_url,
             ttl_minutes=self._settings.reset_ttl_minutes,
         )
         await self._deliver(data.email, email)
