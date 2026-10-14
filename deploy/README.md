@@ -94,14 +94,18 @@ docker compose -f docker-compose.prod.yml exec content python -m app.seed_blocks
 docker compose -f docker-compose.prod.yml exec content python -m app.seed_variants
 ```
 
-### Обновить слепок для разработчиков
+### Слепок для разработчиков
 
 Контент правится на проде: задачи приезжают выгрузкой, названия работ и варианты
-из админки. Чтобы у разработчиков на машинах было ровно то же, после заметных
-правок обновите слепок в бакете:
+из админки. Чтобы у разработчиков на машинах было ровно то же, слепок в бакете
+обновляет контейнер `seeds-dump` — сам, раз в сутки (`SEED_DUMP_INTERVAL` в
+`.env`, если нужен другой период). Разработчик подхватывает его на подъёме стека.
+
+Руками, если нужно прямо сейчас:
 
 ```bash
 docker compose -f docker-compose.prod.yml exec content python -m app.dump_seeds
+docker compose -f docker-compose.prod.yml logs seeds-dump   # что и когда выгружалось
 ```
 
 Выгружаются три таблицы: задачи, названия работ, витрина вариантов. Видео,

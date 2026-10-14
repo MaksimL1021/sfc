@@ -75,14 +75,23 @@ def get_object_bytes(key: str, settings: Settings) -> bytes | None:
     return body
 
 
-def object_exists(key: str, settings: Settings) -> bool:
-    """Есть ли объект в бакете. Голова, а не тело: ключом может быть видео-разбор
-    на сотни мегабайт, и качать его только ради проверки нельзя."""
+def object_tag(key: str, settings: Settings) -> str | None:
+    """ETag объекта; None, если ключа нет.
+
+    Голова, а не тело: ключом может быть видео-разбор на сотни мегабайт, и качать
+    его только ради проверки нельзя. По ETag локальный стек понимает, что слепок
+    контента в бакете сменился и его пора перезалить (см. app/sync_local.py).
+    """
     try:
-        _internal_client().head_object(Bucket=settings.s3_bucket, Key=key)
+        head = _internal_client().head_object(Bucket=settings.s3_bucket, Key=key)
     except ClientError:
-        return False
-    return True
+        return None
+    return str(head.get("ETag", ""))
+
+
+def object_exists(key: str, settings: Settings) -> bool:
+    """Есть ли объект в бакете."""
+    return object_tag(key, settings) is not None
 
 
 def put_object_bytes(key: str, data: bytes, settings: Settings, content_type: str) -> None:

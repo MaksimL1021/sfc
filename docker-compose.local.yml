@@ -59,10 +59,10 @@ services:
       - "8025:8025"
 
   # S3-compatible object storage for course content (task images, later video).
-  # Это ЛОКАЛЬНАЯ копия контента: картинки, приложенные файлы и сид задач. Наливается
-  # с сервера один раз: `exec content python -m app.pull_content` — боевой MinIO единственный
-  # источник истины по контенту. Пустой MinIO не ломает стек: сервис поднимется,
-  # просто задач не будет, пока контент не налит.
+  # Это ЛОКАЛЬНАЯ копия контента: картинки, приложенные файлы и слепок базы. Наливается
+  # с сервера САМА, на старте content (`app.sync_local --auto`) — боевой MinIO
+  # единственный источник истины по контенту. Пустой MinIO не ломает стек: сервис
+  # поднимется, просто задач не будет, пока контент не налит.
   minio:
     # Docker Hub's minio/minio is gated; use the quay.io mirror.
     image: quay.io/minio/minio:latest
@@ -211,7 +211,10 @@ services:
       course:
         condition: service_started
     # Миграции → сид задач из общего бакета (только если таблица пуста) → сервер.
-    command: sh -c "alembic upgrade head && python -m app.seed_content && python -m app.seed_variants && python -m app.seed_blocks && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    # Миграции -> подтянуть контент с прода, если слепок в бакете сменился -> сервер.
+    # sync_local --auto не трогает базу, пока слепок тот же, и НИКОГДА не роняет старт:
+    # нет кредов PROD_S3_* или интернета — сервис поднимется на том, что уже есть.
+    command: sh -c "alembic upgrade head && python -m app.sync_local --auto; uvicorn app.main:app --host 0.0.0.0 --port 8000"
 
   # Раз в сутки сверяет витрину «Варианты» с архивом KompEGE и заводит новые
   # варианты (app/sync_variants.py). Тот же образ, что у content, но без сервера.
