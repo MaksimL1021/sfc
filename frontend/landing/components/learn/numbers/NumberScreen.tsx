@@ -33,6 +33,7 @@ import { normalizeTimecodes } from '@/lib/razbor';
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
 import { VideoPlayer, useRazborPosition } from './VideoPlayer';
 import { WorkMedia } from './WorkMedia';
+import { WorkTitle } from './WorkTitle';
 import { VideoAdmin } from '../VideoAdmin';
 import { TaskAdminPanel } from './TaskAdminPanel';
 import { flyToFavorites } from './flyToFavorites';
@@ -508,19 +509,12 @@ function BlockDetail({
   // два уровня: жирно тема номера, под ней вид работы и, если есть, её название.
   // Цифру скринридер слышит в начале заголовка.
   const title = (
-    <>
-      <span className={styles.wtNum} aria-hidden="true">
-        {heading.num}
-      </span>
-      <span className={styles.wtRule} aria-hidden="true" />
-      <hgroup className={styles.wtText}>
-        <h1 className={styles.wtName}>
-          <span className="sr-only">№{heading.num}. </span>
-          {heading.topic}
-        </h1>
-        <p className={styles.wtSub}>{heading.trail.join(' / ')}</p>
-      </hgroup>
-    </>
+    <WorkTitle
+      accent={heading.num}
+      spoken={`№${heading.num}. `}
+      name={heading.topic}
+      sub={heading.trail.join(' / ')}
+    />
   );
   const favorites = useFavorites(courseId);
   const favored = !!task && favorites.has(task.id);

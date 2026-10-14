@@ -7,6 +7,7 @@ import type { InfoBlock } from '@/lib/info-blocks';
 import { usePlanDone } from '@/lib/plan-done';
 
 import { WorkMedia } from '../numbers/WorkMedia';
+import { WorkTitle } from '../numbers/WorkTitle';
 import numberStyles from '../numbers/NumberScreen.module.css';
 import { InfoCover } from './InfoCover';
 import styles from './InfoScreen.module.css';
@@ -14,7 +15,8 @@ import styles from './InfoScreen.module.css';
 /**
  * Страница информационного блока маршрута (приветствие, установка ПО, прощание).
  * Устроена как разбор работы, но короче: возврат в «План», плеер с обложкой,
- * панель таймкодов и отметка «пройдено». Карточки задачи и степпера тут нет:
+ * под ним название блока (как у работы, только без цифры), панель таймкодов и
+ * отметка «пройдено» нижней строкой панели. Карточки задачи и степпера тут нет:
  * блок не про задачи, а про одно видео.
  *
  * Блок «плеер + таймкоды + отметка» — общий с разбором работы (`WorkMedia`),
@@ -36,14 +38,13 @@ export function InfoScreen({ courseId, block }: { courseId: string; block: InfoB
         <Link href={`/learn/${courseId}`} className={numberStyles.back}>
           ← К плану
         </Link>
-        {/* Заголовок нарисован на обложке, поэтому в потоке он только для скринридеров. */}
-        <h1 className="sr-only">{block.title}</h1>
         <WorkMedia
           cover={<InfoCover block={block} />}
           videoLabel={`Видео: ${block.title}, позиция ${block.timecodes[at].tc}`}
           timecodes={block.timecodes}
           at={at}
           onSeek={setAt}
+          title={<WorkTitle name={block.title} />}
           doneLabel={block.doneLabel}
           isDone={done.has(block.id)}
           onToggleDone={() => toggle(block.id)}
