@@ -363,7 +363,9 @@
 /* Разбор живёт в тех же полях, что и сетка работ: горизонтальные отступы даёт
    `.container` на этом же узле, здесь только вертикальные. */
 .detail {
-  padding-block: 32px;
+  /* Снизу запас: под задачей всегда можно пролистать ниже, и смена задачи на
+     короткую не упирает прокрутку в конец страницы (переключатель не прыгает). */
+  padding-block: 32px 70vh;
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -689,7 +691,9 @@
 }
 .wtName {
   margin: 0;
-  font-size: clamp(22px, 2.2vw, 30px);
+  /* Один размер текста на все видео: как у варианта (раньше у работы номера был
+     крупнее, 22–30px). */
+  font-size: clamp(18px, 1.6vw, 23px);
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.015em;
@@ -698,7 +702,7 @@
 }
 .wtSub {
   margin: 0;
-  font-size: clamp(16px, 1.2vw, 18px);
+  font-size: clamp(14px, 1vw, 16px);
   font-weight: 500;
   color: var(--muted);
 }
@@ -713,14 +717,6 @@
    перетягивал на себя весь заголовок, поэтому набран мельче. */
 .wtNumWide {
   font-size: clamp(34px, 3.2vw, 48px);
-}
-/* Текст рядом уменьшен вместе с годом, чтобы пропорция заголовка осталась той
-   же, что у номера: крупный акцент и два уровня текста заметно мельче. */
-.wtNumWide ~ .wtText .wtName {
-  font-size: clamp(18px, 1.6vw, 23px);
-}
-.wtNumWide ~ .wtText .wtSub {
-  font-size: clamp(14px, 1vw, 16px);
 }
 /* Широкий акцент (учебный год у варианта, «2025/2026») на телефоне забирает
    почти всю строку, и название справа ломалось по слогу. Там название уходит
@@ -902,22 +898,6 @@
 }
 
 /* ── Разбор работы: карусель-степпер ─────────────────────────────────── */
-.stepTop {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.stepLabel {
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--graphite);
-}
-.stepLabel span {
-  color: var(--muted-2);
-  font-weight: 500;
-}
 .step {
   display: flex;
   align-items: center;

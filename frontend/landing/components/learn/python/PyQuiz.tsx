@@ -121,12 +121,8 @@ export function PyQuiz({
 
   return (
     <>
-      {/* Счётчик открытой задачи справа от заголовка, по базовой линии */}
       <div className={styles.head}>
         <h2 className={styles.title}>Упражнения</h2>
-        <span className={styles.counter} aria-live="polite">
-          {index + 1} <span>/ {tasks.length}</span>
-        </span>
       </div>
 
       <Stepper

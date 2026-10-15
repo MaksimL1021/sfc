@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -13,7 +14,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { type Face, type Timecode } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
-import { taskPath, workHeading } from '@/lib/work-path';
+import { workHeading } from '@/lib/work-path';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
 import {
   deleteWorkVideo,
@@ -492,10 +493,26 @@ function BlockDetail({
   const [open, setOpen] = useState(false);
   const index = Math.min(Math.max(i, 0), Math.max(count - 1, 0));
   const task = block.tasks[index];
+  // Переключатель задач держим на месте экрана: задачи разной высоты, и без этого
+  // смена на короткую (или схлопнутое решение) поднимала низ страницы, браузер
+  // подтягивал прокрутку, и стрелка уезжала из-под курсора. Перед сменой запоминаем,
+  // где стоял переключатель, после отрисовки возвращаем его туда же.
+  const stepperRef = useRef<HTMLDivElement>(null);
+  const stepperTop = useRef<number | null>(null);
   const select = (n: number) => {
+    stepperTop.current = stepperRef.current?.getBoundingClientRect().top ?? null;
     setI(n);
     setOpen(false);
   };
+  useLayoutEffect(() => {
+    const before = stepperTop.current;
+    stepperTop.current = null;
+    const el = stepperRef.current;
+    if (before === null || !el) return;
+    const shift = el.getBoundingClientRect().top - before;
+    // instant: у html стоит плавная прокрутка, а поправка должна быть незаметной.
+    if (shift !== 0) window.scrollBy({ top: shift, behavior: 'instant' });
+  }, [index]);
 
   // Позиция разбора: клик по таймкоду перематывает видео, карточку задачи под ним
   // не трогает (так же устроена страница варианта). Подсветку строки двигает и само
@@ -587,10 +604,16 @@ function BlockDetail({
         }}
       />
 
-      {count > 0 && <Stepper count={count} index={index} onSelect={select} />}
+      {count > 0 && (
+        <div ref={stepperRef}>
+          <Stepper count={count} index={index} onSelect={select} />
+        </div>
+      )}
       <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
         <div className={styles.qTop}>
-          <span className={styles.qBadge}>{taskPath(cardId, face, block, index)}</span>
+          {/* На самой задаче только её номер: номер и работа уже в шапке страницы,
+              полный путь пишем только в «Избранном» (там задачи из разных работ). */}
+          <span className={styles.qBadge}>Задача {index + 1}</span>
           <button
             type="button"
             className={`${styles.favStar}${favored ? ` ${styles.favStarOn}` : ''}`}
@@ -664,11 +687,6 @@ function Stepper({
 
   return (
     <div className={styles.carousel}>
-      <div className={styles.stepTop}>
-        <span className={styles.stepLabel}>
-          Задача {index + 1} <span>/ {count}</span>
-        </span>
-      </div>
       <div className={styles.step}>
         <button
           type="button"
