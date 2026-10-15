@@ -604,16 +604,19 @@ function BlockDetail({
         }}
       />
 
-      {count > 0 && (
-        <div ref={stepperRef}>
-          <Stepper count={count} index={index} onSelect={select} />
-        </div>
-      )}
       <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
+        {/* Шапка карточки: переключатель задач и звезда «Избранного». Номер задачи
+            пишет бегунок степпера, номер и работа уже в шапке страницы, полный путь
+            только в «Избранном» (там задачи из разных работ). */}
         <div className={styles.qTop}>
-          {/* На самой задаче только её номер: номер и работа уже в шапке страницы,
-              полный путь пишем только в «Избранном» (там задачи из разных работ). */}
-          <span className={styles.qBadge}>Задача {index + 1}</span>
+          {count > 0 && (
+            <>
+              <div className={styles.qStepper} ref={stepperRef}>
+                <Stepper count={count} index={index} onSelect={select} />
+              </div>
+              <span className={styles.qDivider} aria-hidden="true" />
+            </>
+          )}
           <button
             type="button"
             className={`${styles.favStar}${favored ? ` ${styles.favStarOn}` : ''}`}

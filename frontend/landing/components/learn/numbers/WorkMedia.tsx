@@ -10,10 +10,9 @@ type Common = {
   doneLabel: string;
   isDone: boolean;
   onToggleDone: () => void;
-  /** Название под плеером (у разбора работы). Задано — слева плеер и под ним
-   *  название, справа панель таймкодов во всю их высоту, и отметка «пройдено»
-   *  становится её нижней строкой: низ панели совпадает с низом названия. Без него
-   *  раскладка прежняя. */
+  /** Название под плеером (у разбора работы). Задано — плеер и таймкоды стоят
+   *  строкой одной высоты, а под ними на всю ширину рамка: название и тумблер
+   *  «пройдено», кликается целиком. Без него раскладка прежняя. */
   title?: ReactNode;
 };
 
@@ -37,8 +36,8 @@ type Blank = Common & {
 };
 
 /**
- * Верх страницы разбора: плеер с обложкой слева, панель «Таймкоды» справа и под
- * ней ручная отметка «пройдено». Вынесен из `NumberScreen` без изменений (те же
+ * Верх страницы разбора: плеер с обложкой слева, панель «Таймкоды» справа и
+ * ручная отметка «пройдено» (с названием — тумблер в рамке под ними). Вынесен из `NumberScreen` без изменений (те же
  * классы `NumberScreen.module.css`), чтобы ровно тот же блок стоял на странице
  * информационного блока маршрута (`InfoScreen`): один макет, одно место правки.
  *
@@ -88,7 +87,26 @@ export function WorkMedia(props: WithVideo | Blank) {
             показывает панель «Таймкоды» справа. Настоящий плеер получит `at`. */}
         {blank ? <div className={styles.videoBlankText}>{blank.videoNote}</div> : props.cover}
       </div>
-      {title && <div className={styles.workTitle}>{title}</div>}
+      {title && (
+        <div className={`${styles.titleFrame}${isDone ? ` ${styles.titleFrameOn}` : ''}`}>
+          <div className={styles.workTitle}>{title}</div>
+          {/* Тумблер как «Параграф прочитан» в Python: подпись постоянная, состояние
+              видно по тумблеру и заливке рамки. Невидимым слоем он растянут на всю
+              рамку, поэтому кликается любое место. */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isDone}
+            className={styles.doneSwitch}
+            onClick={onToggleDone}
+          >
+            <span className={styles.doneSwitchLabel}>{doneLabel}</span>
+            <span className={styles.doneSwitchTrack} aria-hidden="true">
+              <span className={styles.doneSwitchKnob} />
+            </span>
+          </button>
+        </div>
+      )}
       <div className={styles.sideCol}>
         <div className={styles.tcPanel}>
           <div className={styles.tcPanelInner}>
@@ -121,16 +139,11 @@ export function WorkMedia(props: WithVideo | Blank) {
                 </ul>
               )}
             </div>
-            {title && (
-              <div className={styles.tcFoot}>
-                <WorkDone label={doneLabel} isDone={isDone} onToggle={onToggleDone} />
-              </div>
-            )}
           </div>
         </div>
-        {/* Ручная отметка «пройдено» под панелью таймкодов (с названием она стоит
-            нижней строкой внутри панели, см. выше). Разметка общая со страницами
-            без плеера, поэтому живёт в `WorkDone`. */}
+        {/* Ручная отметка «пройдено» под панелью таймкодов (с названием она в рамке
+            названия, см. выше). Разметка общая со страницами без плеера, поэтому
+            живёт в `WorkDone`. */}
         {!title && <WorkDone label={doneLabel} isDone={isDone} onToggle={onToggleDone} />}
       </div>
     </div>
