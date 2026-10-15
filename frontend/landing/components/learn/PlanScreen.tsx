@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react';
 import {
   blocksUpTo,
   DEFAULT_SCORE,
+  NUMBERS_FOR_SCORE,
+  PYTHON_FOR_SCORE,
+  WORKS_FOR_SCORE,
   planProfile,
   readinessPct,
   SCORES,
@@ -80,7 +83,19 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   // на которые режется балл, — авторские (plan-data), а их наполнение — реальное.
   const allNumbers = profile.blocks.map((b) => b.id);
   const recNumbers = blocksUpTo(profile, score).map((b) => b.id);
-  const rec = real.totals(recNumbers, false, profile.python);
+  // Цели у курса со шкалой баллов заданы автором числами (NUMBERS_FOR_SCORE,
+  // WORKS_FOR_SCORE, PYTHON_FOR_SCORE), а не выводятся из маршрута. Курс без шкалы
+  // баллов берёт всё из маршрута.
+  const recRoute = real.totals(recNumbers, false, profile.python);
+  const rec = profile.targetScore
+    ? {
+        ...recRoute,
+        num: NUMBERS_FOR_SCORE[score],
+        kr: WORKS_FOR_SCORE[score],
+        dz: WORKS_FOR_SCORE[score],
+        py: profile.python ? PYTHON_FOR_SCORE[score] : 0,
+      }
+    : recRoute;
   const you = real.totals(allNumbers, true, profile.python);
 
   // Готовность: четыре категории (Номера, КР, ДЗ, Python) весят поровну, доля каждой

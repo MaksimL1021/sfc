@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { getAccessToken } from './auth-api';
 import { getSkeleton, type Face, type NumberSkeleton } from './content-api';
 import { faceWorks, type WorkLabel } from './number-content';
+import { REWORK_NUMBERS } from './numbers-data';
 
 // Скелет статичен в рамках сессии, а от него зависит, куда ведёт клик по шапке
 // номера в «Плане» (см. RouteVariants.tsx) — без кэша каждый заход на страницу
@@ -71,6 +72,8 @@ export function useCourseSkeleton(courseId: string) {
   // порядок слагов и те же названия, так что «План» и номер называют работу одинаково.
   const byNumber = new Map<string, Map<Face, WorkLabel[]>>();
   for (const n of skeleton ?? []) {
+    // Номер на переделке работ не отдаёт, как номер без задач (см. REWORK_NUMBERS).
+    if (REWORK_NUMBERS.has(n.id)) continue;
     const named = new Map((n.blocks ?? []).map((b) => [b.gran_slug, b.title]));
     const faces = new Map<Face, WorkLabel[]>();
     for (const f of n.faces) faces.set(f.face, faceWorks(f.face, f.blocks, named));

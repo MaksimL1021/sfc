@@ -24,6 +24,13 @@ export interface PlanTotals {
   py: number;
 }
 
+/** Сколько номеров ЕГЭ в карточке: «19-21» — три задания экзамена, остальные по
+ *  одному. Прогресс-бар считает номера экзамена, а не карточки маршрута. */
+function examNumbers(card: string): number {
+  const [from, to] = card.split('-').map(Number);
+  return to ? to - from + 1 : 1;
+}
+
 export function useRealPlan(courseId: string) {
   const works = useWorksDone(courseId);
   const { ready: skReady, blocksOf, worksOf } = useCourseSkeleton(courseId);
@@ -53,12 +60,12 @@ export function useRealPlan(courseId: string) {
     const acc: PlanTotals = { num: 0, kr: 0, dz: 0, py: 0 };
     for (const number of numbers) {
       if (done) {
-        acc.num += numberDone(number) ? 1 : 0;
+        acc.num += numberDone(number) ? examNumbers(number) : 0;
         acc.kr += faceDoneCount(number, 'kr');
         acc.dz += faceDoneCount(number, 'dz');
         acc.py += python ? pyDoneCount(number) : 0;
       } else {
-        acc.num += 1;
+        acc.num += examNumbers(number);
         acc.kr += blocksOf(number, 'kr').length;
         acc.dz += blocksOf(number, 'dz').length;
         acc.py += python ? pySubblocks(number).length : 0;

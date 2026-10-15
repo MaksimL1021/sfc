@@ -192,12 +192,30 @@
 .cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 16px;
+  gap: 9px 16px;
 }
+/* Номер без работ: пунктирная плашка с пояснением вместо пустых столбиков, тот же
+   приём, что у пустой грани на странице номера (`.newEmpty`), но пунктир серый:
+   это пояснение, а не место под работу. */
+.pending {
+  padding: 14px 18px;
+  border: 1.5px dashed var(--border-soft);
+  border-radius: 12px;
+}
+.pendingText {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--muted);
+}
+/* Оба столбика сидят на общих строках сетки (subgrid): КР и ДЗ одной строки всегда
+   одной высоты, даже если подпись одной из них переносится на лишнюю строку (так
+   разъезжался №26). Число строк — по длинному столбику, его ставит `--rows`. */
 .col {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span var(--rows, 1);
 }
 
 /* ─────────── Python-подблок как отдельный шаг маршрута ─────────── */
