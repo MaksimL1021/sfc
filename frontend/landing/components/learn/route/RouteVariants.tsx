@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 
 import {
   routeTiers,
@@ -75,10 +75,17 @@ type BlockProps = {
 const TIER_COLOR: Record<string, string> = {
   '40': '#666666', // = --muted
   '64': '#2a5a8a',
-  '72': '#8a6a00',
+  '78': '#8a6a00',
   '85': '#276a45',
   '93': '#9c561f',
   '100': '#7a2230',
+};
+
+/** Пояснение в карточке номера без работ: почему их пока нет. */
+const PENDING_NOTE: Record<string, string> = {
+  default:
+    'Номер новый, и пока не до конца понятно, каким он будет на экзамене и что именно нужно изучать. Классные и домашние работы появятся, как только это прояснится.',
+  '27': 'Номер слегка изменили, и пока непонятно, к чему именно готовиться. Классные и домашние работы появятся, как только это прояснится.',
 };
 
 export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
@@ -125,6 +132,20 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
   }, []);
 
   let seq = 0;
+  // Python замыкающего номера тира, перенесённый в начало следующего тира (см. ниже).
+  type PyStep = { seq: number; name: string; id: string };
+  let carry: PyStep[] = [];
+  const pyCards = (steps: PyStep[]) =>
+    steps.map((s) => (
+      <PyStepCard
+        key={s.id}
+        seq={s.seq}
+        name={s.name}
+        id={s.id}
+        checked={pyDone.has(s.id)}
+        onToggle={pyToggle}
+      />
+    ));
 
   return (
     <div className={styles.route} ref={routeRef}>
@@ -151,6 +172,12 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
       ))}
       {tiers.map((t) => {
         const reached = t.score !== null && doneCount >= tierCount(profile, t.score);
+        // Python замыкающего номера переносится ЗА рубеж, в начало следующего тира:
+        // баллы дают сами номера, и, пройдя их, ученик уже набрал этот балл, без
+        // Python. Иначе рубеж стоял бы после цепочки Python-шагов, будто без них
+        // баллов нет.
+        const lead = carry;
+        carry = [];
         return (
           <div
             key={t.score ?? 'route'}
@@ -161,7 +188,8 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
                 : ({ '--tier-color': TIER_COLOR[t.score] } as React.CSSProperties)
             }
           >
-            {t.blocks.map((block) => {
+            {pyCards(lead)}
+            {t.blocks.map((block, bi) => {
               seq += 1;
               const blockSeq = seq;
               // Python-подблоки этого номера — отдельные шаги маршрута сразу ПОСЛЕ него
@@ -171,19 +199,22 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
                 seq += 1;
                 return { seq, name, id: pyCourseId(block.id, i) };
               });
+              if (t.score !== null && bi === t.blocks.length - 1) {
+                carry = pySteps;
+                return (
+                  <Row
+                    key={block.id}
+                    seq={blockSeq}
+                    courseId={courseId}
+                    block={block}
+                    real={real}
+                  />
+                );
+              }
               return (
                 <Fragment key={block.id}>
                   <Row seq={blockSeq} courseId={courseId} block={block} real={real} />
-                  {pySteps.map((s) => (
-                    <PyStepCard
-                      key={s.id}
-                      seq={s.seq}
-                      name={s.name}
-                      id={s.id}
-                      checked={pyDone.has(s.id)}
-                      onToggle={pyToggle}
-                    />
-                  ))}
+                  {pyCards(pySteps)}
                 </Fragment>
               );
             })}
@@ -204,6 +235,8 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
           </div>
         );
       })}
+      {/* Python за последним рубежом (если у замыкающего номера он есть). */}
+      {pyCards(carry)}
       {/* Прощальный блок после последнего рубежа: финальный шаг маршрута. */}
       <InfoCard
         seq={(seq += 1)}
@@ -236,6 +269,7 @@ function Row({
   const krSlugs = real.blocksOf(block.id, 'kr');
   const dzSlugs = real.blocksOf(block.id, 'dz');
   const isSlugDone = (slug: string) => real.blockDone(block.id, slug);
+  const rows = Math.max(krSlugs.length, dzSlugs.length, 1);
   // Пока скелет курса не загружен, krSlugs/dzSlugs пустые НЕ потому, что у номера
   // действительно нет блоков, а потому, что ответ ещё не пришёл — если в этот момент
   // отдать ссылку на таблицу номера, клик успевает уйти по ней до того, как посчитается
@@ -273,34 +307,43 @@ function Row({
             {topic ? <span className={styles.topic}>{topic}</span> : null}
           </div>
         )}
-        <div className={styles.cols}>
-          <div className={styles.col}>
-            {real.worksOf(block.id, 'kr').map((work) => (
-              <WorkRow
-                key={work.id}
-                face="kr"
-                courseId={courseId}
-                number={block.id}
-                work={work}
-                checked={real.blockDone(block.id, work.id)}
-                onToggle={real.works.toggle}
-              />
-            ))}
+        {/* Номер без единой работы (сейчас №23 и №27): объясняем, почему пусто, а не
+            рисуем пустые столбики. Пока скелет не загрузился, пустота ещё ничего не
+            значит, поэтому плашка только при real.ready. */}
+        {real.ready && krSlugs.length === 0 && dzSlugs.length === 0 ? (
+          <div className={styles.pending}>
+            <p className={styles.pendingText}>{PENDING_NOTE[block.id] ?? PENDING_NOTE.default}</p>
           </div>
-          <div className={styles.col}>
-            {real.worksOf(block.id, 'dz').map((work) => (
-              <WorkRow
-                key={work.id}
-                face="dz"
-                courseId={courseId}
-                number={block.id}
-                work={work}
-                checked={real.blockDone(block.id, work.id)}
-                onToggle={real.works.toggle}
-              />
-            ))}
+        ) : (
+          <div className={styles.cols} style={{ '--rows': rows } as CSSProperties}>
+            <div className={styles.col}>
+              {real.worksOf(block.id, 'kr').map((work) => (
+                <WorkRow
+                  key={work.id}
+                  face="kr"
+                  courseId={courseId}
+                  number={block.id}
+                  work={work}
+                  checked={real.blockDone(block.id, work.id)}
+                  onToggle={real.works.toggle}
+                />
+              ))}
+            </div>
+            <div className={styles.col}>
+              {real.worksOf(block.id, 'dz').map((work) => (
+                <WorkRow
+                  key={work.id}
+                  face="dz"
+                  courseId={courseId}
+                  number={block.id}
+                  work={work}
+                  checked={real.blockDone(block.id, work.id)}
+                  onToggle={real.works.toggle}
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

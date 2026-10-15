@@ -18,6 +18,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getAccessToken } from './auth-api';
 import { getNumberContent, type BlockTitle, type ContentTask, type Face } from './content-api';
 import { ApiError } from './api';
+import { REWORK_NUMBERS } from './numbers-data';
 
 const FACE_ORDER: Face[] = ['kr', 'dz', 'new', 'repeat'];
 /** Подпись работы, которой редактор не дал своего названия. Ничего не выдумываем:
@@ -128,7 +129,8 @@ export function useNumberContent(courseId: string, number: string) {
 
   useEffect(() => {
     const token = getAccessToken();
-    if (!token) {
+    // Номер на переделке показываем пустым, как номер без задач (см. REWORK_NUMBERS).
+    if (!token || REWORK_NUMBERS.has(number)) {
       setFaces([]);
       return;
     }
