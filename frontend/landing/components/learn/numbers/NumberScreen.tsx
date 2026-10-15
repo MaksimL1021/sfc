@@ -13,7 +13,7 @@ import {
 import { ApiError } from '@/lib/api';
 import { type Face, type Timecode } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
-import { taskPath, workHeading } from '@/lib/work-path';
+import { workHeading } from '@/lib/work-path';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
 import {
   deleteWorkVideo,
@@ -590,7 +590,9 @@ function BlockDetail({
       {count > 0 && <Stepper count={count} index={index} onSelect={select} />}
       <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
         <div className={styles.qTop}>
-          <span className={styles.qBadge}>{taskPath(cardId, face, block, index)}</span>
+          {/* На самой задаче только её номер: номер и работа уже в шапке страницы,
+              полный путь пишем только в «Избранном» (там задачи из разных работ). */}
+          <span className={styles.qBadge}>Задача {index + 1}</span>
           <button
             type="button"
             className={`${styles.favStar}${favored ? ` ${styles.favStarOn}` : ''}`}
@@ -664,11 +666,6 @@ function Stepper({
 
   return (
     <div className={styles.carousel}>
-      <div className={styles.stepTop}>
-        <span className={styles.stepLabel}>
-          Задача {index + 1} <span>/ {count}</span>
-        </span>
-      </div>
       <div className={styles.step}>
         <button
           type="button"

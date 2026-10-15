@@ -902,22 +902,6 @@
 }
 
 /* ── Разбор работы: карусель-степпер ─────────────────────────────────── */
-.stepTop {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.stepLabel {
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--graphite);
-}
-.stepLabel span {
-  color: var(--muted-2);
-  font-weight: 500;
-}
 .step {
   display: flex;
   align-items: center;
