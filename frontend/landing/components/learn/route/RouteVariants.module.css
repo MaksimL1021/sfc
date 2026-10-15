@@ -228,9 +228,16 @@
   flex: 1;
   min-width: 0;
   font-size: 16px;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.pyText:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
 }
 /* «Python» + название — точно как шапка номера: маркер графитом (как №10), название
    зелёным (как топик номера). */
