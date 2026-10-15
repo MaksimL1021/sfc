@@ -114,6 +114,11 @@ export const PYTHON_COURSE: PyBlock[] = OUTLINE.map((block) => ({
   }),
 }));
 
+/** Ссылка на тему раздела «Python» курса: страница сразу откроет этот подблок. */
+export function pythonHref(courseId: string, subId: string): string {
+  return `/learn/${encodeURIComponent(courseId)}/python?p=${encodeURIComponent(subId)}`;
+}
+
 /** Все id подблоков (для тоталов прогресса). */
 export function allSubblockIds(): string[] {
   return PYTHON_COURSE.flatMap((b) => b.subblocks.map((s) => s.id));

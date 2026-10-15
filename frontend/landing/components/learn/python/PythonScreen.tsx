@@ -49,10 +49,11 @@ const TASKS_ANCHOR = 'py-tasks';
 export function PythonScreen({ courseId }: { courseId: string }) {
   const { ready, done, toggle } = usePythonProgress(courseId);
 
-  // Активная (открытая справа) тема. После перезагрузки открываем ту, на которой
-  // ученик остановился (localStorage, ленивым инициализатором: без мигания 1.1).
+  // Активная (открытая справа) тема. Пришли по ссылке на тему (`?p=3.5`, так ведут
+  // Python-шаги «Плана») — открываем её; иначе ту, на которой ученик остановился
+  // (localStorage, ленивым инициализатором: без мигания 1.1).
   const [active, setActive] = useState<string>(
-    () => readSavedActive(courseId) ?? PYTHON_COURSE[0].subblocks[0].id,
+    () => readLinkedActive() ?? readSavedActive(courseId) ?? PYTHON_COURSE[0].subblocks[0].id,
   );
   // Раскрытые блоки: первый (как в референсе) и тот, где лежит активная тема.
   const [open, setOpen] = useState<Set<string>>(
@@ -449,6 +450,17 @@ function PyMarkdown({ children }: { children: string }) {
 /** Ключ «последняя открытая тема» Python-раздела, свой у каждого курса. */
 function activeStorageKey(courseId: string): string {
   return `sfc:python-active:${courseId}`;
+}
+
+/** Тема из адреса (`?p=<id подблока>`, см. `pythonHref`), если она есть в программе.
+ *  Экран клиентский (его монтирует LearnGate), поэтому адрес читаем прямо из window. */
+function readLinkedActive(): string | null {
+  try {
+    const linked = new URLSearchParams(window.location.search).get('p');
+    return linked && blockOf(linked) ? linked : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Сохранённая тема, если она ещё есть в программе (курс могли переписать). */

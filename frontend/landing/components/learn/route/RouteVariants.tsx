@@ -19,6 +19,7 @@ import { getCard } from '@/lib/numbers-data';
 import type { WorkLabel } from '@/lib/number-content';
 import { workTrail } from '@/lib/work-path';
 import { usePythonProgress } from '@/lib/use-python-progress';
+import { pythonHref } from '@/lib/python-course';
 
 import styles from './RouteVariants.module.css';
 
@@ -140,6 +141,7 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
       <PyStepCard
         key={s.id}
         seq={s.seq}
+        courseId={courseId}
         name={s.name}
         id={s.id}
         checked={pyDone.has(s.id)}
@@ -412,12 +414,14 @@ function WorkRow({
  * готовность и объём «Плана» наравне с КР/ДЗ. */
 function PyStepCard({
   seq,
+  courseId,
   name,
   id,
   checked,
   onToggle,
 }: {
   seq: number;
+  courseId: string;
   name: string;
   id: string;
   checked: boolean;
@@ -433,10 +437,12 @@ function PyStepCard({
         {seq}
       </span>
       <div className={`${styles.infoCard} ${styles.pyCard}${checked ? ` ${styles.cardDone}` : ''}`}>
-        <span className={styles.pyText}>
+        {/* Название ведёт на эту тему раздела «Python», галочка остаётся отдельным
+            тумблером и по ссылке не переходит (как у инфо-блоков). */}
+        <Link href={pythonHref(courseId, id)} className={styles.pyText}>
           <span className={styles.pyKind}>Python</span>
           <span className={styles.pyName}>{name}</span>
-        </span>
+        </Link>
         <label className={styles.toggle}>
           <input
             type="checkbox"
