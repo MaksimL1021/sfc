@@ -617,15 +617,18 @@
     max-height: 260px;
   }
 }
-/* Разбор с названием: слева плеер и под ним название, справа панель таймкодов
-   на обе строки. У панели нет in-flow контента, поэтому её высоту задают плеер и
-   название, и низ панели встаёт ровно по низу названия. Отметка «пройдено»
-   стоит нижней строкой панели (`.tcFoot`). Правая колонка растворяется
-   (`display: contents`), чтобы панель встала в сетку сама. */
+/* Разбор с названием: плеер слева, панель таймкодов справа ровно по его высоте
+   (у панели нет in-flow контента, высоту строки задаёт плеер). Под ними на всю
+   ширину одна рамка: название работы и тумблер «пройдено» (`.titleFrame`).
+   Правая колонка растворяется (`display: contents`), чтобы панель встала в
+   сетку сама. */
 .headRowTitled {
   grid-template-areas:
     'video tc'
-    'title tc';
+    'title title';
+  row-gap: 12px;
+  /* Под рамкой до карточки задачи 16px, а не общий шаг страницы (22px). */
+  margin-bottom: -6px;
 }
 .headRowTitled > .video {
   grid-area: video;
@@ -636,40 +639,100 @@
 .headRowTitled .tcPanel {
   grid-area: tc;
 }
-/* Нижняя строка панели: та же отметка, что и везде, со своей рамкой. Рамка
-   ложится ровно поверх рамки панели (отрицательный отступ на 1px по бокам и
-   снизу), а её верхний край и есть линия, отделяющая отметку от списка. Поэтому
-   слой один: при наведении серая рамка этого блока просто становится зелёной, а
-   у отмеченной появляется заливка, как у карточек «Вариантов». Чтобы рамка могла
-   лечь на край панели, панель в этой раскладке ничего не обрезает: её скругления
-   и так повторяют содержимое (шапка и список без своего фона). */
-.headRowTitled .tcPanel,
-.headRowTitled .tcPanelInner {
-  overflow: visible;
-}
-.tcFoot {
-  flex: none;
-  display: flex;
-  margin: 0 -1px -1px;
-}
-.tcFoot .doneRow {
-  flex: 1;
-  padding: 14px 24px;
-  border-radius: 0 0 var(--radius-course) var(--radius-course);
-}
-/* Название работы под плеером: крупная цифра номера (как на странице номера,
-   только меньше), тонкая вертикальная линия, справа название и подпись. */
-.workTitle {
+/* Рамка «название + отметка». Кликается целиком: тумблер растянут на всю рамку
+   невидимым слоем (`.doneSwitch::after`), а сама рамка обычный блок, потому что
+   заголовок внутри кнопки быть не может. Тумблер один в один с «Параграф
+   прочитан» в Python: подпись постоянная, состояние видно по тумблеру и заливке. */
+.titleFrame {
   grid-area: title;
-  align-self: center;
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
+  padding: 10px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  background: var(--white);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.titleFrame:hover {
+  border-color: var(--green);
+}
+.titleFrameOn {
+  background: var(--green-tint);
+  border-color: rgba(47, 90, 67, 0.28);
+}
+.doneSwitch {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+.doneSwitch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.doneSwitch:focus-visible {
+  outline: none;
+}
+.titleFrame:has(.doneSwitch:focus-visible) {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.doneSwitchLabel {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--graphite);
+  white-space: nowrap;
+}
+.doneSwitchTrack {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--border-soft);
+  transition: background 0.2s;
+}
+.doneSwitchKnob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.titleFrameOn .doneSwitchTrack {
+  background: var(--green);
+}
+.titleFrameOn .doneSwitchKnob {
+  transform: translateX(20px);
+}
+/* Название работы: крупная цифра номера, тонкая вертикальная линия, справа
+   название и подпись. В рамке всё мельче, чтобы она была в одну строку высотой. */
+.workTitle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
   min-width: 0;
 }
 .wtNum {
   flex: none;
-  font-size: clamp(52px, 5vw, 76px);
+  font-size: 38px;
   font-weight: 600;
   line-height: 0.85;
   letter-spacing: -0.04em;
@@ -686,14 +749,13 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 .wtName {
   margin: 0;
-  /* Один размер текста на все видео: как у варианта (раньше у работы номера был
-     крупнее, 22–30px). */
-  font-size: clamp(18px, 1.6vw, 23px);
+  /* Один размер текста на все видео (работа, вариант, инфо-блок). */
+  font-size: 18px;
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.015em;
@@ -702,21 +764,35 @@
 }
 .wtSub {
   margin: 0;
-  font-size: clamp(14px, 1vw, 16px);
+  font-size: 14px;
   font-weight: 500;
   color: var(--muted);
 }
-/* Одна колонка: название сразу под плеером, таймкоды и отметка ниже. Стоит
+/* Одна колонка: рамка с названием сразу под плеером, таймкоды ниже. Стоит
    после основных правил `.headRowTitled`: специфичность та же, решает порядок. */
 @media (max-width: 820px) {
   .headRowTitled {
     grid-template-areas: 'video' 'title' 'tc';
   }
 }
+/* Узко: тумблер уходит под название отдельной строкой за тонкой линией. */
+@media (max-width: 560px) {
+  .titleFrame {
+    flex-wrap: wrap;
+    gap: 12px 14px;
+    padding: 12px 16px;
+  }
+  .doneSwitch {
+    margin-left: 0;
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+}
 /* Учебный год у варианта длиннее цифры номера в четыре раза: тем же кеглем он
    перетягивал на себя весь заголовок, поэтому набран мельче. */
 .wtNumWide {
-  font-size: clamp(34px, 3.2vw, 48px);
+  font-size: 28px;
 }
 /* Широкий акцент (учебный год у варианта, «2025/2026») на телефоне забирает
    почти всю строку, и название справа ломалось по слогу. Там название уходит
@@ -1061,17 +1137,25 @@
    Строка длинная и на узком экране обязана переноситься, поэтому min-width: 0
    (иначе flex-элемент не даёт себя сжать и путь выталкивает звезду за край) и
    скруглением поменьше: таблетка в две строки выглядит как плашка, а не как метка. */
-.qBadge {
-  display: inline-flex;
-  align-items: center;
+.qStepper {
+  flex: 1;
   min-width: 0;
-  padding: 8px 18px;
-  border-radius: 18px;
-  border: 1px solid var(--border-soft);
-  background: var(--highlight);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--graphite);
+}
+/* Тонкая черта между стрелкой «следующая» и звездой: одна панель задачи. */
+.qDivider {
+  flex: none;
+  width: 1px;
+  align-self: stretch;
+  background: var(--border);
+}
+.qTop .favStar {
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+}
+.qTop .favStar svg {
+  width: 27px;
+  height: 27px;
 }
 .favStar {
   flex: none;
