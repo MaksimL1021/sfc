@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 
 import { getAccessToken } from './auth-api';
-import { getSkeleton, type Face, type NumberSkeleton } from './content-api';
+import { getSkeleton, type BlockTitle, type Face, type NumberSkeleton } from './content-api';
 import { faceWorks, type WorkLabel } from './number-content';
 import { REWORK_NUMBERS } from './numbers-data';
 
@@ -40,6 +40,21 @@ function loadSkeleton(courseId: string, token: string): Promise<NumberSkeleton[]
     });
   skeletonInFlight.set(courseId, request);
   return request;
+}
+
+/**
+ * Редактор переименовал работу: кладём свежие названия номера в кэш скелета.
+ * Иначе «План» (он берёт названия отсюда) до следующего обновления в фоне
+ * показывал бы старое название, хотя номер и «Избранное» уже показывают новое.
+ * `titles` — все названия номера, как их возвращает `saveBlockTitle`.
+ */
+export function updateSkeletonTitles(courseId: string, number: string, titles: BlockTitle[]): void {
+  const cached = skeletonCache.get(courseId);
+  if (!cached) return;
+  skeletonCache.set(
+    courseId,
+    cached.map((n) => (n.id === number ? { ...n, blocks: titles } : n)),
+  );
 }
 
 export function useCourseSkeleton(courseId: string) {
