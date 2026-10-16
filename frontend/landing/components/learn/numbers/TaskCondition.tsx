@@ -3,10 +3,10 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
-import 'katex/dist/katex.min.css';
 
 import type { ContentTask } from '@/lib/content-api';
+import { prepareCondition } from '@/lib/condition-md';
+import { rehypeTexLite } from '@/lib/tex-lite';
 
 import styles from './NumberScreen.module.css';
 
@@ -39,11 +39,18 @@ export function IconFileDownload() {
   );
 }
 
-/** Markdown условия: единый набор плагинов (GFM-таблицы + формулы KaTeX). */
+/* Плагины держим на уровне модуля: новый массив на каждый рендер заставлял бы
+   react-markdown пересобирать процессор разметки на каждую перерисовку. */
+const COND_REMARK = [remarkGfm, remarkMath];
+const COND_REHYPE = [rehypeTexLite];
+
+/** Markdown условия: GFM-таблицы + формулы (`lib/tex-lite`, вместо KaTeX). Текст
+ *  условия это расшифровка скриншота, а не markdown, поэтому перед разметкой он
+ *  приводится к явным абзацам/спискам (`prepareCondition`). */
 export function CondMarkdown({ children }: { children: string }) {
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-      {children}
+    <ReactMarkdown remarkPlugins={COND_REMARK} rehypePlugins={COND_REHYPE}>
+      {prepareCondition(children)}
     </ReactMarkdown>
   );
 }
@@ -95,6 +102,11 @@ export function TaskCondition({ task, index }: { task: ContentTask | undefined; 
         {before && <CondMarkdown>{before}</CondMarkdown>}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          /* key по задаче: без него React переиспользует тот же <img>, и браузер
+             держит на экране картинку ПРЕДЫДУЩЕЙ задачи, пока грузится новая.
+             Именно id, а не ссылка: ссылка подписанная и меняется при каждом
+             запросе номера, перемонтировать картинку из-за этого незачем. */
+          key={task.id}
           className={styles.condFigureFull}
           src={task.figure_url}
           alt={`Иллюстрация к задаче ${index + 1}`}
@@ -120,6 +132,8 @@ export function TaskCondition({ task, index }: { task: ContentTask | undefined; 
           )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            /* key по задаче — см. комментарий у .condFigureFull выше. */
+            key={task.id}
             className={styles.condFigure}
             src={task.figure_url}
             alt={`Иллюстрация к задаче ${index + 1}`}
@@ -147,7 +161,12 @@ export function TaskCondition({ task, index }: { task: ContentTask | undefined; 
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className={styles.condImg} src={task.image_url} alt={`Условие задачи ${index + 1}`} />
+    <img
+      key={task.id}
+      className={styles.condImg}
+      src={task.image_url}
+      alt={`Условие задачи ${index + 1}`}
+    />
   );
 }
 
