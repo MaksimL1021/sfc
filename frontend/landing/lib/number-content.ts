@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { getAccessToken } from './auth-api';
-import { getNumberContent, type BlockTitle, type ContentTask, type Face } from './content-api';
+import { getNumberContent, type NumberDetail, type ContentTask, type Face } from './content-api';
 import { ApiError } from './api';
 import { REWORK_NUMBERS } from './numbers-data';
 
@@ -94,8 +94,14 @@ export function faceWorks(face: Face, slugs: string[], named: Map<string, string
   });
 }
 
-export function toFaces(tasks: ContentTask[], titles: BlockTitle[] = []): NumberFace[] {
-  const named = new Map(titles.map((t) => [t.gran_slug, t.title]));
+/**
+ * Грани номера из ответа `content`. Принимает ответ ЦЕЛИКОМ, а не одни задачи:
+ * названия работ едут рядом с задачами (`blocks`), и без них `faceWorks` молча
+ * подставляет подписи по умолчанию. Так и было в «Избранном»: путь над задачей
+ * называл работу «Классная работа 2», хотя редактор назвал её иначе.
+ */
+export function toFaces({ tasks, blocks }: Pick<NumberDetail, 'tasks' | 'blocks'>): NumberFace[] {
+  const named = new Map(blocks.map((t) => [t.gran_slug, t.title]));
   const byFaceGran = new Map<Face, Map<string, ContentTask[]>>();
   for (const task of tasks) {
     if (task.face === null) continue;
@@ -141,7 +147,7 @@ export function useNumberContent(courseId: string, number: string) {
     setError(false);
     getNumberContent(courseId, number, token)
       .then((detail) => {
-        const next = toFaces(detail.tasks, detail.blocks);
+        const next = toFaces(detail);
         contentCache.set(cacheKey, next);
         if (active) setFaces(next);
       })

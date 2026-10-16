@@ -16,12 +16,14 @@ import { type Face, type Timecode } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
 import { workHeading } from '@/lib/work-path';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
+import { updateSkeletonTitles } from '@/lib/course-skeleton';
 import {
   deleteWorkVideo,
   getNumberTemplate,
   getNumberVideos,
   saveBlockTitle,
   saveWorkVideo,
+  type BlockTitle,
   type NumberTemplate,
   type WorkVideo,
 } from '@/lib/content-api';
@@ -289,7 +291,10 @@ export function NumberScreen({
                           checked={works.has(workId(cardId, b.id))}
                           onToggle={() => works.toggle(workId(cardId, b.id))}
                           onOpen={() => setOpen({ face: f, blockId: b.id })}
-                          onRenamed={reload}
+                          onRenamed={(titles) => {
+                            updateSkeletonTitles(courseId, cardId, titles);
+                            reload();
+                          }}
                         />
                       ))
                     )}
@@ -348,8 +353,9 @@ function WorkCard({
   checked: boolean;
   onToggle: () => void;
   onOpen: () => void;
-  /** Название сохранено — перезапрашиваем номер, чтобы подписи сошлись везде. */
-  onRenamed: () => void;
+  /** Название сохранено (все названия номера) — обновляем номер и «План»,
+   *  чтобы подписи сошлись везде. */
+  onRenamed: (titles: BlockTitle[]) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(block.named ? block.title : '');
@@ -361,12 +367,12 @@ function WorkCard({
     setBusy(true);
     setError(null);
     try {
-      await saveBlockTitle(
+      const titles = await saveBlockTitle(
         { number: cardId, gran_slug: block.id, title: draft.trim() },
         requireAccessToken(),
       );
       setEditing(false);
-      onRenamed();
+      onRenamed(titles);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось сохранить название.');
     } finally {
