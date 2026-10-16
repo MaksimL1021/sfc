@@ -210,3 +210,20 @@ button:focus-visible {
     scroll-behavior: auto;
   }
 }
+
+/* Формула в тексте (`lib/tex-lite`, вместо KaTeX): наш шрифт, обычные <sub>/<sup>,
+   перенос по пробелам как у остального текста. Класс общий для условий задач
+   («Номера», «Избранное») и курса Python. */
+.tex var {
+  font-family: inherit;
+  font-style: italic;
+}
+.tex sub,
+.tex sup {
+  /* line-height: 0 — чтобы индекс не распирал строку по высоте. */
+  font-size: 0.72em;
+  line-height: 0;
+}
+.tex-block {
+  margin: 10px 0;
+}

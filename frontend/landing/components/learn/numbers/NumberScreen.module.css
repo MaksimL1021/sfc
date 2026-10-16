@@ -1217,24 +1217,38 @@
 }
 .tableWrap {
   flex: 0 1 auto;
+  max-width: 100%;
+  overflow-x: auto;
 }
-/* Иллюстрация «гибридной» задачи (граф-схема/чертёж). Не тянем на всю ширину:
-   рисунки небольшие, растяжение их мылит. */
+/* Иллюстрация «гибридной» задачи (граф-схема/чертёж из выгрузки, 190-480px по
+   ширине). Рамка и воздух вокруг — чтобы вырезанный из скриншота рисунок читался
+   как часть карточки, а не как случайно вставленная картинка. Выше 380px не
+   растягиваем: пиксели в источнике кончаются и рисунок начинает мылить. */
 .condFigure {
   flex: 0 0 auto;
   display: block;
-  max-width: min(340px, 40%);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: min(380px, 44%);
   height: auto;
+  padding: 10px 12px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
 /* Крупная картинка ВНУТРИ текста условия (текст → картинка → текст) - в отличие
    от .condFigure (компактная иллюстрация рядом с таблицей), тут картинка своя
-   строка на всю ширину, например №3: скриншот базы данных. */
+   строка, например №3: схема базы данных. По левому краю, как и весь текст
+   условия: по центру она висела отдельно от абзацев, между которыми стоит. */
 .condFigureFull {
   display: block;
-  max-width: min(420px, 100%);
+  box-sizing: border-box;
+  max-width: min(560px, 100%);
   width: 100%;
   height: auto;
-  margin: 16px auto;
+  margin: 14px 0;
+  padding: 10px 12px;
+  background: var(--white);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
@@ -1263,8 +1277,11 @@
 }
 .condText ul,
 .condText ol {
-  margin: 0 0 12px;
+  margin: 10px 0 14px;
   padding-left: 22px;
+}
+.condText li + li {
+  margin-top: 4px;
 }
 .condText code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -1287,16 +1304,20 @@
   font-size: 0.88em;
   line-height: 1.55;
 }
+/* Таблица условия. Ячейки держим компактными: это данные задачи (матрица дорог
+   №1, программа машины Тьюринга №12, таблица процессов №22), а не макет, и с
+   прежними 26px по бокам таблица 7x7 уезжала за ширину карточки. */
 .condText table {
   border-collapse: collapse;
-  margin: 0 0 14px;
-  font-size: 0.95em;
+  margin: 10px 0 14px;
+  font-size: 0.9em;
+  line-height: 1.45;
 }
 .condText th,
 .condText td {
   border: 1px solid var(--border);
-  padding: 9px 26px;
-  min-width: 58px;
+  padding: 5px 10px;
+  min-width: 32px;
   text-align: center;
 }
 .condText th {
@@ -1308,11 +1329,6 @@
 }
 .qCond p + p {
   margin-top: 14px;
-}
-.qCond sub,
-.qCond sup {
-  font-size: 0.72em;
-  line-height: 0;
 }
 .strong {
   font-weight: 700;
