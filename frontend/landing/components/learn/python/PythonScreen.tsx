@@ -14,7 +14,9 @@ import {
   type PyBlock,
   type PySubblock,
 } from '@/lib/python-course';
+import { copyText } from '@/lib/clipboard';
 import { PYTHON_CONTENT } from '@/lib/python-content';
+import { loadQuizResults, saveQuizResults } from '@/lib/python-quiz-state';
 import { PYTHON_QUIZ } from '@/lib/python-quiz';
 import { usePythonProgress } from '@/lib/use-python-progress';
 
@@ -97,13 +99,30 @@ export function PythonScreen({ courseId }: { courseId: string }) {
     }
   }, [courseId, active]);
 
-  // Итоги задач блока «Задачи» по id задачи. Живут здесь, а не в PyQuiz: по ним же
-  // считается «упражнения n/k» в «Содержании». Пока только на время сессии: задачи —
-  // заглушка до базы, и решённые никуда не сохраняются.
-  const [quizResults, setQuizResults] = useState<Record<string, PyQuizResult>>({});
-  // Решённая задача решённой и остаётся: повторная попытка её не «разрешает».
-  const saveQuizResult = (id: string, result: PyQuizResult) =>
-    setQuizResults((prev) => (prev[id] === 'right' ? prev : { ...prev, [id]: result }));
+  // Итоги задач блока «Упражнения» по id задачи. Живут здесь, а не в PyQuiz: по ним
+  // же считается «упражнения n/k» в «Содержании». Переживают перезагрузку
+  // (localStorage, ленивый инициализатор: иначе первый кадр показывал бы все
+  // задачи нерешёнными). Черновики ответов сохраняет сам PyQuiz.
+  const [quizResults, setQuizResults] = useState<Record<string, PyQuizResult>>(() =>
+    loadQuizResults(courseId),
+  );
+  useEffect(() => {
+    saveQuizResults(courseId, quizResults);
+  }, [courseId, quizResults]);
+
+  // `null` — задачу сбросили кнопкой «ещё раз»: убираем итог совсем, чтобы она
+  // снова выглядела нетронутой. Прежде итог «верно» был несменяемым, но тогда и
+  // сброс не возвращал задачу в исходное состояние.
+  const saveQuizResult = (id: string, result: PyQuizResult | null) =>
+    setQuizResults((prev) => {
+      if (result === null) {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      }
+      return prev[id] === result ? prev : { ...prev, [id]: result };
+    });
 
   // Плоский порядок тем — для активной темы и переходов «предыдущая/следующая».
   const flat = useMemo<SubRef[]>(
@@ -210,6 +229,7 @@ export function PythonScreen({ courseId }: { courseId: string }) {
               <section id={TASKS_ANCHOR} className={styles.tasksAnchor} aria-label="Упражнения">
                 <PyQuiz
                   key={activeInfo.sub.id}
+                  courseId={courseId}
                   tasks={PYTHON_QUIZ[activeInfo.sub.id]}
                   results={quizResults}
                   onResult={saveQuizResult}
@@ -282,12 +302,7 @@ function CodeBlock({
   }, [copied]);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+    setCopied(await copyText(code));
   };
   // Входные данные рисуются как вывод: моноширинный текст без подсветки и копии.
   const isOutput = variant === 'output' || variant === 'input';
