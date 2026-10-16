@@ -3,42 +3,25 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { PyQuizTask } from '@/lib/python-quiz';
+import {
+  EMPTY_DRAFT as EMPTY,
+  loadQuizDrafts,
+  saveQuizDrafts,
+  type PyQuizResult,
+  type QuizDraft as Draft,
+} from '@/lib/python-quiz-state';
 
-import { PyCodeTask, type TestRun } from './PyCodeTask';
+import { PyCodeTask } from './PyCodeTask';
 
 import styles from './PyQuiz.module.css';
 
-/** Итог задачи: решена или последняя попытка неверная. Нет записи — не трогали. */
-export type PyQuizResult = 'right' | 'wrong';
+export type { PyQuizResult };
 
 const KIND_HINT: Record<PyQuizTask['kind'], string> = {
   single: 'Выберите один ответ',
   multi: 'Выберите все правильные ответы',
   input: 'Впишите ответ',
   code: 'Напишите программу',
-};
-
-/** Черновик ответа на задачу. `checked` — ответ отправлен и заблокирован до «ещё раз»;
- *  `code` — программа ученика в задаче «код» (её «проверить» не блокирует); пока
- *  её не трогали, `null`, и в редакторе стоит заготовка задачи; `runs` — результаты
- *  её последней проверки (с ними же вердикт), `null` — ещё не проверяли.
- *  `again` — код после «Неверно» начали править в редакторе: прошлые результаты
- *  устарели и ждут повторной «Проверить». */
-type Draft = {
-  picked: number[];
-  value: string;
-  checked: boolean;
-  code: string | null;
-  runs: TestRun[] | null;
-  again: boolean;
-};
-const EMPTY: Draft = {
-  picked: [],
-  value: '',
-  checked: false,
-  code: null,
-  runs: null,
-  again: false,
 };
 
 /** Свой ответ сравниваем без пробелов по краям и без лишних пробелов внутри. */
@@ -58,23 +41,33 @@ function isRight(task: PyQuizTask, d: Draft): boolean {
  * показываем только «Верно» или «Неверно», правильный ответ не раскрываем.
  *
  * Итоги (`results`) живут в PythonScreen: по ним же считается «задачи n/k» в
- * «Содержании». Черновики ответов — здесь, до ухода с параграфа. В базу пока
- * ничего не пишется. Markdown условия и вариантов рисует `renderMd` (PyMarkdown
- * параграфа), как в MethodTabs.
+ * «Содержании». Черновики ответов — здесь. И те и другие переживают перезагрузку
+ * и переход между параграфами (`lib/python-quiz-state.ts`, localStorage).
+ * Markdown условия и вариантов рисует `renderMd` (PyMarkdown параграфа), как в
+ * MethodTabs.
  */
 export function PyQuiz({
+  courseId,
   tasks,
   results,
   onResult,
   renderMd,
 }: {
+  courseId: string;
   tasks: PyQuizTask[];
   results: Readonly<Record<string, PyQuizResult>>;
-  onResult: (id: string, result: PyQuizResult) => void;
+  /** `null` — задачу сбросили: она снова нетронутая, как до первой проверки. */
+  onResult: (id: string, result: PyQuizResult | null) => void;
   renderMd: (md: string) => ReactNode;
 }) {
   const [index, setIndex] = useState(0);
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  // Черновики читаем ленивым инициализатором: иначе первый кадр всегда пустой,
+  // и набранный ответ мигал бы при каждом открытии параграфа.
+  const [drafts, setDrafts] = useState<Record<string, Draft>>(() => loadQuizDrafts(courseId));
+
+  useEffect(() => {
+    saveQuizDrafts(courseId, drafts);
+  }, [courseId, drafts]);
 
   const task = tasks[index];
   const draft = drafts[task.id] ?? EMPTY;
@@ -102,9 +95,14 @@ export function PyQuiz({
     onResult(task.id, isRight(task, draft) ? 'right' : 'wrong');
   };
 
-  // «Попробовать ещё раз» / «Решить заново»: ответ снимается целиком. Засечка
-  // ошибки остаётся розовой, пока задачу не решат, а решённая остаётся зелёной.
-  const retry = () => update({ picked: [], value: '', checked: false, again: false });
+  // «Попробовать ещё раз» / «Решить заново»: задача возвращается в то состояние,
+  // в котором её не трогали. Снимается и ответ, и итог: засечка в степпере снова
+  // серая, а «упражнения n/k» в «Содержании» перестают её считать. Иначе
+  // «начать сначала» начинало не сначала: задача оставалась помеченной.
+  const reset = () => {
+    update({ picked: [], value: '', checked: false, runs: null, again: false });
+    onResult(task.id, null);
+  };
 
   // Поле «свой ответ» после «Неверно» не блокируется: правка снимает вердикт, ответ
   // остаётся в поле, и его можно проверить заново.
@@ -149,6 +147,7 @@ export function PyQuiz({
               runs={draft.runs}
               again={draft.again}
               onRuns={(runs) => update({ runs, again: false })}
+              onReset={reset}
               onResult={(right) => onResult(task.id, right ? 'right' : 'wrong')}
               onNext={index < tasks.length - 1 ? () => setIndex(index + 1) : undefined}
               renderMd={renderMd}
@@ -237,7 +236,7 @@ export function PyQuiz({
                   {verdict === 'right' ? (
                     // Решённую задачу можно пройти заново: тихая ссылка рядом с «Верно»,
                     // чтобы не спорить с главной кнопкой «Следующая задача».
-                    <button type="button" className={styles.againBtn} onClick={retry}>
+                    <button type="button" className={styles.againBtn} onClick={reset}>
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
                         <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
@@ -246,7 +245,7 @@ export function PyQuiz({
                     </button>
                   ) : null}
                   {verdict === 'wrong' ? (
-                    <button type="button" className={styles.retryBtn} onClick={retry}>
+                    <button type="button" className={styles.retryBtn} onClick={reset}>
                       Попробовать ещё раз
                     </button>
                   ) : index < tasks.length - 1 ? (

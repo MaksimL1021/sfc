@@ -4,20 +4,14 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { normalizeOutput, pythonLoaded, runPython } from '@/lib/py-runner';
 import type { PyQuizTask } from '@/lib/python-quiz';
+import type { TestRun } from '@/lib/python-quiz-state';
 
 import { highlightPython } from './pyHighlight';
 
 import styles from './PyCodeTask.module.css';
 import quizStyles from './PyQuiz.module.css';
 
-/** Итог одного теста: прошёл, неверный вывод или ошибка выполнения. */
-export type TestRun = {
-  input: string;
-  expected: string;
-  got: string;
-  error: string | null;
-  pass: boolean;
-};
+export type { TestRun };
 
 /** Сколько строк у редактора без кода: дальше он растёт вместе с кодом. */
 const MIN_LINES = 5;
@@ -29,11 +23,12 @@ const INDENT = '    ';
  * Проверка идёт в браузере (`lib/py-runner.ts`, Pyodide), база не участвует.
  *
  * Код ученика и результаты прогона живут в PyQuiz (`code` / `runs`), чтобы не
- * теряться при переходе между задачами. Кнопки повторяют остальные задачи:
- * «Попробовать ещё раз» (или «Решить заново» рядом с «Верно») снимает только
- * результаты, код остаётся в редакторе. После «Неверно» редактор не блокируется:
- * правка кода (`again`) снимает вердикт, прошлые результаты остаются бледными
- * подсказкой, а кнопка снова «Проверить».
+ * теряться при переходе между задачами и при перезагрузке страницы. Кнопки
+ * повторяют остальные задачи: «Попробовать ещё раз» (или «Решить заново» рядом
+ * с «Верно») возвращает задачу в нетронутое состояние, код при этом остаётся в
+ * редакторе. После «Неверно» редактор не блокируется: правка кода (`again`)
+ * снимает вердикт, прошлые результаты остаются бледными подсказкой, а кнопка
+ * снова «Проверить».
  */
 export function PyCodeTask({
   task,
@@ -42,6 +37,7 @@ export function PyCodeTask({
   runs,
   again,
   onRuns,
+  onReset,
   onResult,
   onNext,
   renderMd,
@@ -53,6 +49,8 @@ export function PyCodeTask({
   /** Код правят после «Неверно»: результаты устарели и ждут перепроверки. */
   again: boolean;
   onRuns: (runs: TestRun[] | null) => void;
+  /** «Попробовать ещё раз» / «Решить заново»: снять и результаты, и итог задачи. */
+  onReset: () => void;
   onResult: (right: boolean) => void;
   /** «Следующая задача» после верного решения; у последней задачи её нет. */
   onNext?: () => void;
@@ -158,7 +156,7 @@ export function PyCodeTask({
               {verdict === 'right' ? 'Верно' : 'Неверно'}
             </span>
             {verdict === 'right' ? (
-              <button type="button" className={quizStyles.againBtn} onClick={() => onRuns(null)}>
+              <button type="button" className={quizStyles.againBtn} onClick={onReset}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
                   <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
@@ -167,7 +165,7 @@ export function PyCodeTask({
               </button>
             ) : null}
             {verdict === 'wrong' ? (
-              <button type="button" className={quizStyles.retryBtn} onClick={() => onRuns(null)}>
+              <button type="button" className={quizStyles.retryBtn} onClick={onReset}>
                 Попробовать ещё раз
               </button>
             ) : onNext ? (

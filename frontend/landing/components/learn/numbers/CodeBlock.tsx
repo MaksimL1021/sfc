@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
+import { copyText } from '@/lib/clipboard';
+
 import { highlightPython } from './pyHighlight';
 import styles from './NumberScreen.module.css';
 
@@ -26,12 +28,7 @@ export function CodeBlock({ code }: { code: string }) {
   }, [copied]);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+    setCopied(await copyText(code));
   };
 
   return (
