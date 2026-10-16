@@ -99,7 +99,7 @@ export function useFavoriteTasks(courseId: string) {
     Promise.all(
       missing.map((n) =>
         getNumberContent(courseId, n, token)
-          .then((detail) => [n, toFaces(detail.tasks)] as const)
+          .then((detail) => [n, toFaces(detail.tasks, detail.blocks)] as const)
           .catch(() => [n, null] as const),
       ),
     ).then((pairs) => {
