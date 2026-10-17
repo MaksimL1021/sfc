@@ -63,6 +63,11 @@ const SYMBOLS: Record<string, string> = {
   qquad: '  ',
 };
 
+/** Знаки-префиксы: стоят вплотную к своему операнду. TeX съедает пробел после
+ *  команды, и в выгрузке пишут `\lnot x`; без этого выходило «¬ x» с дырой. У
+ *  бинарных знаков (∧, →) пробелы вокруг набраны в самом тексте и остаются. */
+const PREFIX = new Set(['lnot', 'neg']);
+
 /** Команды, после которых идёт группа прямого (не курсивного) текста. */
 const UPRIGHT_GROUPS = new Set(['text', 'mathrm', 'operatorname']);
 
@@ -169,7 +174,10 @@ function readCommand(src: string, start: number, upright: boolean): Chunk {
     return { nodes: [], next };
   }
   const symbol = SYMBOLS[name];
-  if (symbol !== undefined) return { nodes: [text(symbol)], next };
+  if (symbol !== undefined) {
+    if (PREFIX.has(name)) while (src[next] === ' ') next += 1;
+    return { nodes: [text(symbol)], next };
+  }
   // Команда, которой у нас нет: показываем как в источнике, чтобы её было видно
   // и можно было поправить текст задачи, а не гадать о пропавшем куске формулы.
   return { nodes: [text(match[0])], next };

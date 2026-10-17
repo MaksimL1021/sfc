@@ -24,7 +24,8 @@
      поэтому по масштабу страница выглядит одинаково на всех экранах (нет прыжка полей
      между ноутбуком и монитором). Текстовые блоки внутри всё равно ограничены по ch/em. */
   --gutter: clamp(22px, 5.5vw, 190px);
-  --font: var(--font-inter), 'SF Pro Text', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
+  --font:
+    var(--font-inter), 'SF Pro Text', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
     Arial, sans-serif;
   /* Наклоны vw сохранены (поведение до ~1270px не меняется), подняты только потолки
      clamp — чтобы на широких мониторах (1920/2560+) типографика и контейнер продолжали
@@ -214,6 +215,11 @@ button:focus-visible {
 /* Формула в тексте (`lib/tex-lite`, вместо KaTeX): наш шрифт, обычные <sub>/<sup>,
    перенос по пробелам как у остального текста. Класс общий для условий задач
    («Номера», «Избранное») и курса Python. */
+/* Знаки логики шрифтом Noto Sans Math (`--font-logic`, см. app/layout.tsx): у шрифта
+   unicode-range только на знаки логики, сравнения и стрелки, остальные символы идут в Inter. */
+.tex {
+  font-family: var(--font-logic), var(--font);
+}
 .tex var {
   font-family: inherit;
   font-style: italic;
