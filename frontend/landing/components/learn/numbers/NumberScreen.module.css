@@ -1312,6 +1312,9 @@
    иначе разорвала бы карточку. */
 .condText {
   overflow-x: auto;
+  /* Знаки логики Noto Sans Math (см. .tex в globals.css): в №15 выражение лежит
+     простым текстом условия, а не формулой, поэтому шрифт ставится на всё условие. */
+  font-family: var(--font-logic), var(--font);
 }
 .condText > :first-child {
   margin-top: 0;
