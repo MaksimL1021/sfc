@@ -14,13 +14,14 @@ const inter = Inter({
   display: 'swap',
 });
 
-// Знаки логики (¬ ∧ ∨ ≡ ∈ и стрелки) из Noto Sans Math: в Inter ∧ ∨ ≡ ∈ нет вовсе,
-// и браузер брал их из системного шрифта, разного на каждом устройстве и мельче букв.
-// Файл урезан до этих девяти знаков (3 КБ), unicode-range не пускает шрифт на
-// остальной текст. Подключается только в условиях задач и формулах (`--font-logic`
-// в .condText и .tex), UI-стрелки «← К номеру» остаются в Inter.
-// size-adjust подтягивает знак к росту букв Inter, ascent/descent-override держат
-// высоту строки: свои метрики у Noto Sans Math выше, и строка с ∧ распиралась бы.
+// Знаки логики и сравнения (¬ ∧ ∨ ≡ ∈ ∉ ≤ ≥ ≠ и стрелки) из Noto Sans Math: в Inter
+// ∧ ∨ ≡ ∈ нет вовсе, и браузер брал их из системного шрифта, разного на каждом
+// устройстве и мельче букв. Файл урезан до этих 13 знаков (4 КБ), unicode-range не
+// пускает шрифт на остальной текст. Подключается только в условиях задач и формулах
+// (`--font-logic` в .condText и .tex), UI-стрелки «← К номеру» остаются в Inter.
+// size-adjust 106% подобран по замеру: ∧ встаёт чуть выше строчных Inter, ось знака
+// совпадает с осью «+» и «=». ascent/descent-override равны метрикам Inter (с поправкой
+// на size-adjust), чтобы строка со знаком не росла: свои у Noto Sans Math выше.
 const logic = localFont({
   src: './fonts/logic-ops.woff2',
   variable: '--font-logic',
@@ -29,11 +30,12 @@ const logic = localFont({
   declarations: [
     {
       prop: 'unicode-range',
-      value: 'U+00AC, U+2190, U+2192, U+2194, U+21D2, U+2208, U+2227, U+2228, U+2261',
+      value:
+        'U+00AC, U+2190, U+2192, U+2194, U+21D2, U+2208, U+2209, U+2227, U+2228, U+2260, U+2261, U+2264, U+2265',
     },
-    { prop: 'size-adjust', value: '112%' },
-    { prop: 'ascent-override', value: '86%' },
-    { prop: 'descent-override', value: '22%' },
+    { prop: 'size-adjust', value: '106%' },
+    { prop: 'ascent-override', value: '91.4%' },
+    { prop: 'descent-override', value: '22.8%' },
   ],
 });
 

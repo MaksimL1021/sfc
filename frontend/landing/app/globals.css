@@ -216,7 +216,7 @@ button:focus-visible {
    перенос по пробелам как у остального текста. Класс общий для условий задач
    («Номера», «Избранное») и курса Python. */
 /* Знаки логики шрифтом Noto Sans Math (`--font-logic`, см. app/layout.tsx): у шрифта
-   unicode-range только на ¬ ∧ ∨ ≡ ∈ и стрелки, остальные символы идут в Inter. */
+   unicode-range только на знаки логики, сравнения и стрелки, остальные символы идут в Inter. */
 .tex {
   font-family: var(--font-logic), var(--font);
 }
