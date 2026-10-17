@@ -217,6 +217,16 @@ export const WORKS_FOR_SCORE: Record<Score, number> = {
   '95': 44,
 };
 
+/** Пояснение под «?» у КР и ДЗ там, где в `WORKS_FOR_SCORE` сидят оценки, а не
+ * реальные работы. Дописали работы №23/№27 — поправить число и убрать запись. */
+const WORKS_ESTIMATE =
+  'Из них 4 пока прикидка: работы №23 и №27 ещё готовятся. Заложили ≈1 работу на №23 и ≈3 на №27, когда они появятся, число уточнится.';
+
+export const WORKS_ESTIMATE_HINT: Partial<Record<Score, string>> = {
+  '85': WORKS_ESTIMATE,
+  '95': WORKS_ESTIMATE,
+};
+
 /** Сколько Python-подблоков нужно на целевой балл: те, что стоят под первыми
  * номерами маршрута из `NUMBERS_FOR_SCORE` (см. `PY_SUBBLOCKS_RAW`). */
 export const PYTHON_FOR_SCORE: Record<Score, number> = {

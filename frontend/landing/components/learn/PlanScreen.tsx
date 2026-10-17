@@ -7,6 +7,7 @@ import {
   DEFAULT_SCORE,
   NUMBERS_FOR_SCORE,
   PYTHON_FOR_SCORE,
+  WORKS_ESTIMATE_HINT,
   WORKS_FOR_SCORE,
   planProfile,
   readinessPct,
@@ -103,15 +104,30 @@ export function PlanScreen({ courseId }: { courseId: string }) {
   const pct = readinessPct(you, rec);
 
   // Строка «Python» — только у курсов, где курс «Python с нуля» вплетён в маршрут.
-  const figures: { label: string; you: number; rec: number; hint?: string }[] = [
+  // У КР/ДЗ «?» только на баллах, где цель включает оценку недописанных работ.
+  const worksHint = profile.targetScore ? WORKS_ESTIMATE_HINT[score] : undefined;
+  const figures: { label: string; you: number; rec: number; hint?: Hint }[] = [
     {
       label: 'Номера',
       you: you.num,
       rec: rec.num,
-      hint: 'Номер считается выполненным, если пройдены все КР, ДЗ и NEW этого номера.',
+      hint: {
+        label: 'Когда номер считается выполненным',
+        text: 'Номер считается выполненным, если пройдены все КР, ДЗ и NEW этого номера.',
+      },
     },
-    { label: 'КР', you: you.kr, rec: rec.kr },
-    { label: 'ДЗ', you: you.dz, rec: rec.dz },
+    {
+      label: 'КР',
+      you: you.kr,
+      rec: rec.kr,
+      hint: worksHint ? { label: 'Откуда число КР', text: worksHint } : undefined,
+    },
+    {
+      label: 'ДЗ',
+      you: you.dz,
+      rec: rec.dz,
+      hint: worksHint ? { label: 'Откуда число ДЗ', text: worksHint } : undefined,
+    },
     ...(profile.python ? [{ label: 'Python', you: you.py, rec: rec.py }] : []),
   ];
 
@@ -296,6 +312,8 @@ function ScoreAxis({ value, onPick }: { value: Score; onPick: (s: Score) => void
   );
 }
 
+type Hint = { label: string; text: string };
+
 /* Линейка объёма: каждая работа это засечка. Ширина засечки ОДНА на все метрики
  * (единый max по строкам), поэтому строка КР длиннее строки Номера ровно во
  * столько раз, во сколько там больше работы. Нормировать каждую строку на свой
@@ -311,7 +329,7 @@ function Metric({
   you: number;
   rec: number;
   max: number;
-  hint?: string;
+  hint?: Hint;
 }) {
   // Высота задаётся в CSS (.metricBar svg), а не пропорцией: preserveAspectRatio
   // "none" развязывает высоту от ширины строки, иначе тянущийся на всю ширину
@@ -347,8 +365,8 @@ function Metric({
       <span className={styles.metricLabel}>
         {label}
         {hint ? (
-          <InfoTip label="Когда номер считается выполненным" size="sm">
-            {hint}
+          <InfoTip label={hint.label} size="sm">
+            {hint.text}
           </InfoTip>
         ) : null}
       </span>
