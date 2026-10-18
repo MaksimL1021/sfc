@@ -44,8 +44,11 @@ export function CourseHeader({ courseId }: { courseId: string }) {
     { href: announcementsHref, label: 'Объявления' },
   ];
 
+  // Инфо-блоки маршрута (/info/<slug>) открываются из «Плана», им он и подсвечен.
   const isActive = (href: string) =>
-    href === base ? pathname === base : pathname === href || pathname.startsWith(`${href}/`);
+    href === base
+      ? pathname === base || pathname.startsWith(`${base}/info/`)
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header className={styles.header}>
