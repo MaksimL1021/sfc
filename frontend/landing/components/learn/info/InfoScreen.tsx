@@ -10,12 +10,11 @@ import { WorkMedia } from '../numbers/WorkMedia';
 import { WorkTitle } from '../numbers/WorkTitle';
 import numberStyles from '../numbers/NumberScreen.module.css';
 import { InfoCover } from './InfoCover';
-import styles from './InfoScreen.module.css';
 
 /**
  * Страница информационного блока маршрута (приветствие, установка ПО, прощание).
  * Устроена как разбор работы, но короче: возврат в «План», плеер с обложкой,
- * под ним название блока (как у работы, только без цифры), панель таймкодов и
+ * под ним название блока и подпись (как у работы, только без цифры), панель таймкодов и
  * отметка «пройдено» нижней строкой панели. Карточки задачи и степпера тут нет:
  * блок не про задачи, а про одно видео.
  *
@@ -31,25 +30,25 @@ export function InfoScreen({ courseId, block }: { courseId: string; block: InfoB
   const [at, setAt] = useState(0);
   const { done, toggle } = usePlanDone(courseId);
 
+  // Сетка та же, что у работы и варианта: сверху возврат, под ним плеер, без
+  // центрирования по высоте экрана (с ним блок уезжал под шапку вместе с возвратом).
   return (
-    <div className={styles.page}>
-      <div className={`container ${numberStyles.detail}`}>
-        {/* Возврат называет место назначения, как «← К номеру» в разборе работы. */}
-        <Link href={`/learn/${courseId}`} className={numberStyles.back}>
-          ← К плану
-        </Link>
-        <WorkMedia
-          cover={<InfoCover block={block} />}
-          videoLabel={`Видео: ${block.title}, позиция ${block.timecodes[at].tc}`}
-          timecodes={block.timecodes}
-          at={at}
-          onSeek={setAt}
-          title={<WorkTitle name={block.title} />}
-          doneLabel={block.doneLabel}
-          isDone={done.has(block.id)}
-          onToggleDone={() => toggle(block.id)}
-        />
-      </div>
+    <div className={`container ${numberStyles.detail}`}>
+      {/* Возврат называет место назначения, как «← К номеру» в разборе работы. */}
+      <Link href={`/learn/${courseId}`} className={numberStyles.back}>
+        ← К плану
+      </Link>
+      <WorkMedia
+        cover={<InfoCover block={block} />}
+        videoLabel={`Видео: ${block.title}, позиция ${block.timecodes[at].tc}`}
+        timecodes={block.timecodes}
+        at={at}
+        onSeek={setAt}
+        title={<WorkTitle name={block.title} sub={block.lead} />}
+        doneLabel={block.doneLabel}
+        isDone={done.has(block.id)}
+        onToggleDone={() => toggle(block.id)}
+      />
     </div>
   );
 }
