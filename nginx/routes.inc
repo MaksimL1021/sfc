@@ -123,3 +123,25 @@ location / {
     set $upstream_landing landing;
     proxy_pass http://$upstream_landing:3000;
 }
+
+# Заголовки безопасности. Стоят на уровне server, то есть действуют на весь
+# сайт сразу. ВАЖНО: add_header внутри любого location отменяет наследование
+# ЦЕЛИКОМ, поэтому в location, где свои add_header есть (маршрут хранилища в
+# tls.conf.template), нужные заголовки перечислены заново.
+#
+# Content-Security-Policy здесь намеренно НЕТ: Next.js раскладывает инлайновые
+# скрипты, и осмысленный CSP требует nonce на каждый из них. Политика «на глаз»
+# либо ничего не запрещает, либо молча ломает страницы, поэтому это отдельная
+# задача, а не строчка в конфиге.
+#
+# Браузер не должен угадывать тип по содержимому: с угадыванием загруженный
+# учеником .txt может быть исполнен как HTML в его же вкладке.
+add_header X-Content-Type-Options "nosniff" always;
+# Кликджекинг: страницу нельзя открыть в чужом фрейме. Своим фреймам (плеер
+# внутри страницы работы) SAMEORIGIN не мешает.
+add_header X-Frame-Options "SAMEORIGIN" always;
+# Чужому сайту уходит только origin, а не полный путь: иначе по ссылке из
+# условия задачи утекал бы адрес страницы курса целиком.
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+# Ничего из этого сайту не нужно, и спрашивать разрешения он не должен.
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;

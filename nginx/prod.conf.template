@@ -27,6 +27,7 @@ server {
     listen 80 default_server;
     server_name _;
 
+    include /etc/nginx/prod-hardening.inc;
     include /etc/nginx/routes.inc;
 }
 

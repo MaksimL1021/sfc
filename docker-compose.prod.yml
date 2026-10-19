@@ -97,10 +97,13 @@ services:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
     ports:
-      # 9000 отдаёт подписанные ссылки браузеру напрямую, БЕЗ TLS. С доменом
-      # ученик ходит сюда не по этому порту, а через шлюз на https://<домен>/<бакет>/
-      # (S3_ENDPOINT в .env), и порт нужен только для доступа по голому IP.
-      - "9000:9000"
+      # ТОЛЬКО localhost. Наружу этот порт отдавал бы S3 API по голому http:
+      # ученику он не нужен (подписанные ссылки идут через шлюз по https), а
+      # интернету доставалась бы лишняя точка для перебора ключей. Снаружи к
+      # хранилищу ходят по https://<домен>/<бакет>/ — тем же шлюзом.
+      # Разработчику, который наливает себе контент (PROD_S3_ENDPOINT), тоже
+      # нужен домен, а не этот порт.
+      - "127.0.0.1:9000:9000"
       # Admin console bound to localhost only — reach it via an SSH tunnel.
       - "127.0.0.1:9001:9001"
     volumes:
@@ -365,6 +368,7 @@ services:
       - ./nginx/prod.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ./nginx/tls.conf.template:/etc/nginx/tls.conf.template:ro
       - ./nginx/routes.inc:/etc/nginx/routes.inc:ro
+      - ./nginx/prod-hardening.inc:/etc/nginx/prod-hardening.inc:ro
       - ./nginx/40-tls.sh:/docker-entrypoint.d/40-tls.sh:ro
       - ./nginx/50-reload.sh:/docker-entrypoint.d/50-reload.sh:ro
       - letsencrypt:/etc/letsencrypt:ro
@@ -375,7 +379,9 @@ services:
   # Перечитать продлённый сертификат шлюзу помогает его же петля (50-reload.sh):
   # достучаться до соседнего контейнера certbot не может.
   certbot:
-    image: certbot/certbot:latest
+    # Тег прибит к версии: с latest продление сертификата однажды приедет
+    # на другой мажорной версии, и узнаем мы об этом в день, когда оно не сработает.
+    image: certbot/certbot:v5.8.0
     container_name: sfc-certbot
     restart: unless-stopped
     volumes:
