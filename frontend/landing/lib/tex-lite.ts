@@ -22,10 +22,11 @@
 
 import type { Element, ElementContent, Parent, Root } from 'hast';
 
-/** Класс-обёртка формулы: стили лежат в globals.css, их делят «Номера» и «Python». */
+/** Класс-обёртка формулы: стили лежат в globals.css. Только «Номера»: курс Python
+ *  рисует формулы KaTeX'ом (см. MD_REHYPE в PythonScreen). */
 export const TEX_CLASS = 'tex';
 
-/** Команды TeX → готовый символ. Всё, что встречается в условиях и в курсе Python. */
+/** Команды TeX → готовый символ. Всё, что встречается в условиях задач. */
 const SYMBOLS: Record<string, string> = {
   cdot: '·',
   times: '×',

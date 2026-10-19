@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
 
 import {
   PYTHON_COURSE,
@@ -17,7 +19,6 @@ import { PYTHON_CONTENT } from '@/lib/python-content';
 import { loadQuizResults, saveQuizResults } from '@/lib/python-quiz-state';
 import { PYTHON_QUIZ } from '@/lib/python-quiz';
 import { usePythonProgress } from '@/lib/use-python-progress';
-import { rehypeTexLite } from '@/lib/tex-lite';
 
 import { PaneIcon } from '../PaneIcon';
 
@@ -361,7 +362,11 @@ function CodeBlock({
    пересоздавал бы всё дерево параграфа. Так сворачивание «Содержания» сбрасывало
    выбранную вкладку в MethodTabs на первый метод. */
 const MD_REMARK = [remarkGfm, remarkMath];
-const MD_REHYPE = [rehypeTexLite];
+// Формулы курса рисует KaTeX, а не `lib/tex-lite` из «Номеров»: в параграфах это
+// настоящие выводы на отдельной строке (факториал и Фибоначчи в 7.6), им нужна
+// полноценная вёрстка TeX. tex-lite остаётся у условий задач, где формула стоит
+// внутри текста и обязана переноситься вместе с ним.
+const MD_REHYPE = [rehypeKatex];
 const MD_COMPONENTS: Components = {
   p: ({ children }) => <p className={styles.p}>{children}</p>,
   // Скриншоты: `![описание](путь)`. Пока вместо пути стоит `screenshot`, рисуем
@@ -442,8 +447,8 @@ const MD_COMPONENTS: Components = {
 
 /**
  * Markdown тела параграфа: тот же стек, что у условий задач в «Номерах»
- * (react-markdown + remark-gfm + remark-math/rehypeTexLite для формул, см.
- * CondMarkdown в learn/numbers/TaskCondition), с рендером под дизайн-систему
+ * (react-markdown + remark-gfm + remark-math, см. CondMarkdown в
+ * learn/numbers/TaskCondition), только формулы рисует KaTeX, с рендером под дизайн-систему
  * читалки. Формулы в черновике — LaTeX в `$…$`/`$$…$$` (глава 7.6, факториал).
  * Код-блоки в источнике — тройные бэктики
  * с фейковым языком `pytxt` (простановлены сборкой python-content.ts из
