@@ -307,7 +307,9 @@ services:
       # The whole site on one origin. Override with SITE_PORT in .env if 8080 is taken.
       - "${SITE_PORT:-8080}:80"
     volumes:
+      # routes.inc общий с продом: маршруты сайта правятся в одном месте.
       - ./nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/routes.inc:/etc/nginx/routes.inc:ro
 
 volumes:
   pgdata:
