@@ -350,10 +350,13 @@ cd /root/sfc
 git pull                                                  # нужна прод-обвязка шлюза
 docker compose -f docker-compose.prod.yml up -d --build gateway certbot
 
-# Проверка: ACME-файл должен отдаваться по домену (200 и слово ok)
+# Проверка: ACME-файл должен отдаваться по домену (200 и слово ok).
+# ВАЖНО: проверять НЕ с самого сервера — у него в DNS-кэше ещё старый адрес
+# домена (у регистратора это парковка), и curl оттуда вернёт чужую страницу.
+# Выполняй с любой другой машины, либо подставь адрес руками:
 docker compose -f docker-compose.prod.yml exec -T certbot \
   sh -c 'mkdir -p /var/www/certbot/.well-known/acme-challenge && echo ok > /var/www/certbot/.well-known/acme-challenge/test'
-curl -s http://<домен>/.well-known/acme-challenge/test
+curl -s --resolve <домен>:80:127.0.0.1 http://<домен>/.well-known/acme-challenge/test
 
 docker compose -f docker-compose.prod.yml run --rm --entrypoint certbot certbot \
   certonly --webroot -w /var/www/certbot \
@@ -380,23 +383,46 @@ S3_SECURE=true
 ```
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d content payment
+docker compose -f docker-compose.prod.yml up -d
 ```
 
-`content` подписывает ссылки на медиа, `payment` строит из `SITE_URL` адреса
-возврата и вебхука. Выданные до этого ссылки на картинки протухнут сами (6 ч),
-перезагрузка страницы выдаст новые.
+Переменные читают `content` (подписывает ссылки на медиа) и `payment` (строит из
+`SITE_URL` адреса возврата и вебхука), но поднимать стек надо ЦЕЛИКОМ, а не эти
+два сервиса по именам: compose тянет за ними зависимости и на половине пути
+может сорваться (`No such container`), оставив сервисы снятыми. `up -d` без имён
+пересоздаёт только то, у чего изменилась конфигурация, и доводит остальных до
+запущенного состояния.
+
+Выданные до этого ссылки на картинки протухнут сами (6 ч), перезагрузка страницы
+выдаст новые. А вот ученики, залогиненные по старому адресу (IP), разлогинятся:
+токены лежат в localStorage, а он у каждого origin свой.
 
 Последний шаг — переписать адрес вебхука в кабинете Т-Банка на
 `https://<домен>/api/payments/notify` (см. раздел 6).
 
 ### 5. Проверить
 
+Опять же не с самого сервера (его DNS-кэш), либо с подстановкой адреса:
+
 ```bash
-curl -sI https://<домен>/ | head -1                  # 200
-curl -sI http://<домен>/ | head -2                   # 301 на https
-curl -sI https://www.<домен>/ | head -2              # 301 на apex
-curl -s https://<домен>/api/courses | head -c 200    # каталог
+R="--resolve <домен>:443:127.0.0.1 --resolve www.<домен>:443:127.0.0.1 --resolve <домен>:80:127.0.0.1"
+curl -sI $R https://<домен>/ | head -1                  # 200
+curl -sI $R http://<домен>/ | head -2                   # 301 на https
+curl -sI $R https://www.<домен>/ | head -2              # 301 на apex
+curl -s  $R https://<домен>/api/courses | head -c 200   # каталог
+```
+
+Медиа проверяется подписанной ссылкой, не голым путём (без подписи хранилище
+законно отвечает 403):
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T content python -c "
+from app.core.config import get_settings
+from app.core.storage import presigned_get_url, _internal_client
+s = get_settings()
+key = _internal_client().list_objects_v2(Bucket=s.s3_bucket, Prefix='numbers/', MaxKeys=1)['Contents'][0]['Key']
+print(presigned_get_url(key, s))"
+# полученную ссылку забрать тем же curl с --resolve: ждём 200 и image/png
 ```
 
 И глазами: открыть курс, убедиться, что грузятся картинки задач и видео-разбор
