@@ -3,8 +3,7 @@
 # выпущен. Пути ниже ведут на симлинки certbot: при продлении меняется их цель,
 # а имена остаются, поэтому достаточно `nginx -s reload`.
 
-# Общие настройки TLS. Вынесены в map-свободный вид, потому что повторяются в
-# каждом из трёх серверов ниже.
+# Общие настройки TLS: наследуются обоими серверами ниже.
 ssl_certificate /etc/letsencrypt/live/${SITE_DOMAIN}/fullchain.pem;
 ssl_certificate_key /etc/letsencrypt/live/${SITE_DOMAIN}/privkey.pem;
 ssl_protocols TLSv1.2 TLSv1.3;
@@ -24,6 +23,43 @@ server {
     # намеренно НЕ ставим: поддомены заводятся без оглядки на этот заголовок.
     add_header Strict-Transport-Security "max-age=31536000" always;
 
+    # Хранилище: картинки задач, приложенные файлы и видео-разборы. Ученик
+    # открывает подписанные ссылки сам, поэтому отдавать их надо по https —
+    # иначе браузер заблокирует их на https-странице как mixed content, и курс
+    # останется без единой иллюстрации.
+    #
+    # Отдельного поддомена под это нет намеренно: ссылки path-style, то есть
+    # <endpoint>/<бакет>/<ключ>, и достаточно отдать путь бакета с того же
+    # origin. Подпись SigV4 считается в том числе по Host, а он тут ровно тот,
+    # которым content подписывал ссылку.
+    #
+    # ВАЖНО: ни одного proxy_set_header здесь быть не должно. Они заданы на
+    # уровне server (routes.inc), а первый же добавленный внутрь location
+    # обрывает наследование ЦЕЛИКОМ — пришлось бы перечислять все четыре.
+    location /${S3_BUCKET}/ {
+        resolver 127.0.0.11 valid=10s ipv6=off;
+
+        # MinIO шлёт свой HSTS, причём с includeSubDomains: на апексе это
+        # распространило бы принудительный https на ВСЕ будущие поддомены.
+        # Снимаем его и ставим свой, такой же, как у остальных страниц.
+        # (add_header внутри location отменяет наследование серверного, поэтому
+        # заголовок здесь повторён осознанно.)
+        proxy_hide_header Strict-Transport-Security;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+
+        # Отдаём байты потоком. Разбор это гигабайты, и с буферизацией шлюз
+        # сначала сложил бы файл во временный у себя, а уже потом начал отдавать:
+        # перемотка по таймкоду (Range-запрос, ответ 206) встала бы колом.
+        proxy_buffering off;
+        proxy_max_temp_file_size 0;
+        proxy_read_timeout 1h;
+
+        # Без пути в proxy_pass: URI уходит в MinIO КАК ЕСТЬ, вместе с именем
+        # бакета. Срежем префикс — не сойдётся подпись, она считается по пути.
+        set $upstream_minio minio;
+        proxy_pass http://$upstream_minio:9000;
+    }
+
     include /etc/nginx/routes.inc;
 }
 
@@ -35,36 +71,4 @@ server {
     server_name www.${SITE_DOMAIN};
 
     return 301 https://${SITE_DOMAIN}$request_uri;
-}
-
-# Хранилище: подписанные ссылки на картинки задач, приложенные файлы и
-# видео-разборы. Ученик открывает их прямо в браузере, поэтому они обязаны быть
-# https — иначе страница по https не покажет ни одной картинки (mixed content).
-server {
-    listen 443 ssl;
-    http2 on;
-    server_name media.${SITE_DOMAIN};
-
-    resolver 127.0.0.11 valid=10s ipv6=off;
-
-    location / {
-        # Подпись S3 (SigV4) считается в том числе по заголовку Host: content
-        # подписывает ссылку на media.<домен>, и ровно это имя должен увидеть
-        # MinIO. Подменим Host на minio — подпись не сойдётся, и ученик получит
-        # SignatureDoesNotMatch вместо картинки.
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-
-        # Отдаём байты потоком. Разбор это гигабайты, и с буферизацией шлюз
-        # сначала сложил бы файл себе во временный, а уже потом начал отдавать:
-        # перемотка по таймкоду (Range-запрос, ответ 206) встала бы колом.
-        proxy_buffering off;
-        proxy_max_temp_file_size 0;
-        proxy_read_timeout 1h;
-
-        set $upstream_minio minio;
-        proxy_pass http://$upstream_minio:9000;
-    }
 }

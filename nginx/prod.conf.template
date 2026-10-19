@@ -33,7 +33,7 @@ server {
 # Домен по http: проверка Let's Encrypt + режим (сайт или редирект на https).
 server {
     listen 80;
-    server_name ${SITE_DOMAIN} www.${SITE_DOMAIN} media.${SITE_DOMAIN};
+    server_name ${SITE_DOMAIN} www.${SITE_DOMAIN};
 
     # Webroot для выпуска и продления сертификата. Том общий с контейнером
     # certbot, он кладёт сюда файл-ответ, а забирает его Let's Encrypt.

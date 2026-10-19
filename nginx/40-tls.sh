@@ -20,8 +20,9 @@ DOMAIN="${SITE_DOMAIN:-}"
 LIVE="/etc/letsencrypt/live/$DOMAIN"
 
 if [ -n "$DOMAIN" ] && [ -s "$LIVE/fullchain.pem" ] && [ -s "$LIVE/privkey.pem" ]; then
-    # :443 для сайта, www и media + 301 с http.
-    envsubst '${SITE_DOMAIN}' < /etc/nginx/tls.conf.template > "$MODE_DIR/tls.conf"
+    # :443 для сайта и www + 301 с http. S3_BUCKET нужен маршруту хранилища:
+    # ссылки path-style, бакет это первый сегмент пути.
+    envsubst '${SITE_DOMAIN} ${S3_BUCKET}' < /etc/nginx/tls.conf.template > "$MODE_DIR/tls.conf"
     printf '%s\n' 'location / { return 301 https://$host$request_uri; }' > "$MODE_DIR/redirect.inc"
     echo "40-tls.sh: сертификат на $DOMAIN на месте, домен уходит на https"
 else
