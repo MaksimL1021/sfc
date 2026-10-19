@@ -40,7 +40,13 @@ services:
     image: redis:7-alpine
     container_name: sfc-local-redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes"]
+    # Пароль и локально, чтобы стек вёл себя как прод. Дефолт намеренно
+    # простой: это локалка, Redis никуда не опубликован, а требовать
+    # переменную в каждом .env разработчика значило бы ломать сборку.
+    command:
+      ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:-sfc-local-redis}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-sfc-local-redis}
     ports:
       - "6379:6379"
     volumes:
@@ -88,7 +94,7 @@ services:
     environment:
       # Reach the postgres container (overrides the localhost value in .env).
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: redis://:${REDIS_PASSWORD:-sfc-local-redis}@redis:6379/0
       NOTIFICATION_URL: http://notification:8000
       # Mounted under /api by the gateway -> correct docs/openapi URLs.
       ROOT_PATH: /api
@@ -111,7 +117,7 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sfc}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-sfc}
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: redis://:${REDIS_PASSWORD:-sfc-local-redis}@redis:6379/0
       NOTIFICATION_URL: http://notification:8000
       ROOT_PATH: /api
     depends_on:
