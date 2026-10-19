@@ -1,0 +1,70 @@
+# TLS-серверы прод-шлюза. Кладётся в /etc/nginx/mode/tls.conf скриптом
+# docker-entrypoint.d/40-tls.sh — ТОЛЬКО если сертификат на ${SITE_DOMAIN} уже
+# выпущен. Пути ниже ведут на симлинки certbot: при продлении меняется их цель,
+# а имена остаются, поэтому достаточно `nginx -s reload`.
+
+# Общие настройки TLS. Вынесены в map-свободный вид, потому что повторяются в
+# каждом из трёх серверов ниже.
+ssl_certificate /etc/letsencrypt/live/${SITE_DOMAIN}/fullchain.pem;
+ssl_certificate_key /etc/letsencrypt/live/${SITE_DOMAIN}/privkey.pem;
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:SSL:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+
+# Сам сайт.
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name ${SITE_DOMAIN};
+
+    # Год. Продление автоматическое (контейнер certbot), так что риска
+    # «сертификат протух, а браузер не пускает» нет. includeSubDomains
+    # намеренно НЕ ставим: поддомены заводятся без оглядки на этот заголовок.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    include /etc/nginx/routes.inc;
+}
+
+# www -> apex. Это не косметика: токены лежат в localStorage, а он у www свой,
+# то есть вход на www.домен не виден на домене. Origin должен быть один.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name www.${SITE_DOMAIN};
+
+    return 301 https://${SITE_DOMAIN}$request_uri;
+}
+
+# Хранилище: подписанные ссылки на картинки задач, приложенные файлы и
+# видео-разборы. Ученик открывает их прямо в браузере, поэтому они обязаны быть
+# https — иначе страница по https не покажет ни одной картинки (mixed content).
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name media.${SITE_DOMAIN};
+
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    location / {
+        # Подпись S3 (SigV4) считается в том числе по заголовку Host: content
+        # подписывает ссылку на media.<домен>, и ровно это имя должен увидеть
+        # MinIO. Подменим Host на minio — подпись не сойдётся, и ученик получит
+        # SignatureDoesNotMatch вместо картинки.
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Отдаём байты потоком. Разбор это гигабайты, и с буферизацией шлюз
+        # сначала сложил бы файл себе во временный, а уже потом начал отдавать:
+        # перемотка по таймкоду (Range-запрос, ответ 206) встала бы колом.
+        proxy_buffering off;
+        proxy_max_temp_file_size 0;
+        proxy_read_timeout 1h;
+
+        set $upstream_minio minio;
+        proxy_pass http://$upstream_minio:9000;
+    }
+}

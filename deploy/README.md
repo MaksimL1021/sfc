@@ -1,18 +1,20 @@
 # Deploy — SFC на одном сервере
 
-Весь сайт крутится на одном VPS в контейнерах за nginx-gateway на порту 80:
+Весь сайт крутится на одном VPS в контейнерах за nginx-gateway:
 
 ```
-http://<SERVER_IP>/          -> landing (Next.js)
-http://<SERVER_IP>/api/...   -> микросервисы (auth/user/course/access/payment/progress/content)
-http://<SERVER_IP>:9000/...  -> MinIO: картинки задач (браузер открывает подписанные ссылки)
+https://<домен>/              -> landing (Next.js)
+https://<домен>/api/...       -> микросервисы (auth/user/course/access/payment/progress/content)
+https://media.<домен>/...     -> MinIO: картинки, файлы и видео (браузер открывает подписанные ссылки)
 ```
 
 Стек описан в корневом `docker-compose.prod.yml`. Внутри сервисы остаются
 микросервисами, gateway сшивает их в один origin для браузера (без CORS).
 
-> Без домена и HTTPS: сайт на голом IP по HTTP. Пароли ходят в открытую, поэтому
-> до реальных пользователей подключи домен + Certbot (раздел «Домен + HTTPS»).
+> Пока `SITE_DOMAIN` в `.env` не задан и сертификат не выпущен, всё то же самое
+> работает по голому IP и HTTP (`http://<SERVER_IP>/`, MinIO на `:9000`), и
+> пароли ходят в открытую. До реальных пользователей пройти раздел
+> «Домен + HTTPS».
 
 ---
 
@@ -63,8 +65,12 @@ nano .env
   `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`
 - `S3_ACCESS_KEY` / `S3_SECRET_KEY` — креды MinIO (любые сильные строки; ими же
   content подписывает ссылки).
-- `S3_ENDPOINT` — `http://<SERVER_IP>:9000` (реальный публичный IP сервера!).
+- `S3_ENDPOINT` — адрес хранилища ДЛЯ БРАУЗЕРА: `https://media.<домен>` с
+  доменом, `http://<SERVER_IP>:9000` без него (реальный публичный IP сервера!).
+- `SITE_URL` — адрес сайта снаружи: из него payment строит возврат и вебхук.
 - `MAIL_SMTP_*` — если нужна реальная почта подтверждения (иначе коды не дойдут).
+- `SITE_DOMAIN`, `CERTBOT_EMAIL` — когда подключаешь домен, см. «Домен + HTTPS».
+  Пустой `SITE_DOMAIN` это рабочее состояние: сайт просто остаётся на http.
 
 ## 3. Поднять стек
 
@@ -282,19 +288,132 @@ docker run --rm -v sfc_miniodata:/data -v ~/:/backup alpine \
 
 ---
 
-## Домен + HTTPS (позже)
+## Домен + HTTPS
 
-Когда появится домен:
+Схема такая: сайт живёт на `https://<домен>`, хранилище (картинки задач,
+приложенные файлы, видео-разборы) — на `https://media.<домен>`, оба имени держит
+один и тот же шлюз, сертификат выпускает Let's Encrypt через контейнер `certbot`.
 
-1. Навести A-запись домена на `<SERVER_IP>`.
-2. Открыть 443: `sudo ufw allow 443/tcp`.
-3. Терминировать TLS. Простой путь — поставить Certbot на хост и проксировать
-   на gateway-контейнер (или добавить в стек `caddy`/`nginx-proxy` + companion
-   для Let's Encrypt). Тогда:
-   - фронт открывается по `https://<домен>/`;
-   - `S3_ENDPOINT` в `.env` меняем на `https://media.<домен>` (поддомен на MinIO
-     через тот же реверс-прокси) и пересобираем content, чтобы подписанные
-     ссылки были https.
+Поддомен `media` не прихоть. Подписанные ссылки открывает сам браузер ученика, и
+если страница пришла по https, а ссылка на картинку по http, браузер её просто
+заблокирует (mixed content): курс останется без единой иллюстрации и без видео.
 
-Точную обвязку HTTPS добавим отдельным шагом — здесь она сознательно не
-захардкожена, чтобы не привязываться к ещё не выбранному домену.
+### 1. DNS
+
+Три A-записи, все на IP сервера:
+
+| Запись | Тип | Значение |
+|--------|-----|----------|
+| `@`    | A   | `<SERVER_IP>` |
+| `www`  | A   | `<SERVER_IP>` |
+| `media`| A   | `<SERVER_IP>` |
+
+У reg.ru первые две делает кнопка «Подключение домена → Указать IP-адрес»,
+`media` добавляется руками в разделе DNS-записей. Проверить, что доехало:
+
+```bash
+dig +short <домен> www.<домен> media.<домен> @8.8.8.8   # ждём IP сервера
+```
+
+Пока DNS не доехал, выпускать сертификат бесполезно: Let's Encrypt ходит за
+проверкой по этим именам, а у неё лимит 5 неудач в час.
+
+### 2. Открыть порт и прописать домен
+
+```bash
+sudo ufw allow 443/tcp
+```
+
+В `.env` на сервере (он не в git, автодеплой его не трогает):
+
+```bash
+SITE_DOMAIN=<домен>          # без схемы и без www
+CERTBOT_EMAIL=<почта>        # сюда придёт письмо, если продление сломается
+```
+
+Остальные две переменные (`SITE_URL`, `S3_ENDPOINT`) правим ПОСЛЕ выпуска
+сертификата, шагом 4: до него сайта на https ещё нет.
+
+### 3. Выпустить сертификат
+
+```bash
+cd /root/sfc
+git pull                                                  # нужна прод-обвязка шлюза
+docker compose -f docker-compose.prod.yml up -d --build gateway certbot
+
+# Проверка: ACME-файл должен отдаваться по домену (200 и слово ok)
+docker compose -f docker-compose.prod.yml exec -T certbot \
+  sh -c 'mkdir -p /var/www/certbot/.well-known/acme-challenge && echo ok > /var/www/certbot/.well-known/acme-challenge/test'
+curl -s http://<домен>/.well-known/acme-challenge/test
+
+docker compose -f docker-compose.prod.yml run --rm --entrypoint certbot certbot \
+  certonly --webroot -w /var/www/certbot \
+  -d <домен> -d www.<домен> -d media.<домен> \
+  --email <почта> --agree-tos --no-eff-email
+
+docker compose -f docker-compose.prod.yml restart gateway
+```
+
+`restart` обязателен: режим (http или https) шлюз выбирает на старте контейнера,
+скриптом `nginx/40-tls.sh`. В логе должно появиться «сертификат на … на месте».
+
+Сломалось — гоняй с `--dry-run`: у Let's Encrypt лимит 5 выпусков на домен в
+неделю, а у проверочного сервера лимитов нет.
+
+### 4. Переключить сайт и хранилище на https
+
+В `.env` на сервере:
+
+```bash
+SITE_URL=https://<домен>
+S3_ENDPOINT=https://media.<домен>
+S3_SECURE=true
+```
+
+```bash
+docker compose -f docker-compose.prod.yml up -d content payment
+```
+
+`content` подписывает ссылки на медиа, `payment` строит из `SITE_URL` адреса
+возврата и вебхука. Выданные до этого ссылки на картинки протухнут сами (6 ч),
+перезагрузка страницы выдаст новые.
+
+Последний шаг — переписать адрес вебхука в кабинете Т-Банка на
+`https://<домен>/api/payments/notify` (см. раздел 6).
+
+### 5. Проверить
+
+```bash
+curl -sI https://<домен>/ | head -1                  # 200
+curl -sI http://<домен>/ | head -2                   # 301 на https
+curl -sI https://www.<домен>/ | head -2              # 301 на apex
+curl -s https://<домен>/api/courses | head -c 200    # каталог
+```
+
+И глазами: открыть курс, убедиться, что грузятся картинки задач и видео-разбор
+(они идут с `media.<домен>`), и что в адресной строке замок без предупреждений.
+
+### Как это устроено (и что чинить, когда сломается)
+
+- **Шлюз никогда не падает из-за сертификата.** `nginx/40-tls.sh` на старте
+  смотрит, лежит ли сертификат в `/etc/letsencrypt/live/$SITE_DOMAIN`, и
+  включает либо http-режим (сайт прямо на :80), либо https (:443 + 301 с :80).
+  Это важно для автодеплоя: он гоняет `up -d --build` на каждый пуш в main, и
+  конфиг, требующий отсутствующий файл, уронил бы сайт целиком.
+- **Обращение по IP продолжает работать** по http: на :80 отдельный
+  `default_server` без редиректа. На нём же держится healthcheck автодеплоя
+  (`curl http://localhost/` ждёт 200).
+- **Продление автоматическое.** Контейнер `certbot` дважды в сутки зовёт
+  `certbot renew` (до последних 30 дней срока это пустая операция), а шлюз раз в
+  6 часов перечитывает конфиг сам (`nginx/50-reload.sh`): достучаться из certbot
+  до соседнего контейнера нечем. Проверить вручную:
+  `docker compose -f docker-compose.prod.yml run --rm --entrypoint certbot certbot renew --dry-run`.
+- **Маршруты сайта лежат в `nginx/routes.inc`** и общие с локальным стеком;
+  прод-обвязка (ACME, редирект, TLS-серверы) — в `nginx/prod.conf.template` и
+  `nginx/tls.conf.template`, домен в них подставляет сам образ nginx из
+  `SITE_DOMAIN`. Правка любого из этих файлов требует пересоздать шлюз:
+  `docker compose -f docker-compose.prod.yml up -d --force-recreate gateway`.
+- **Порт 9000 (MinIO) остаётся открытым** и отдаёт по голому http. После
+  переезда на `media.<домен>` он нужен только для доступа по IP и для
+  `PROD_S3_ENDPOINT` в локальном `.env` разработчика. Закрывать —
+  `sudo ufw deny 9000/tcp` плюс убрать публикацию порта в compose.

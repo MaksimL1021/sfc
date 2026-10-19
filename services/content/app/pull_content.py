@@ -70,7 +70,10 @@ def _client(endpoint: str, access_key: str, secret_key: str) -> BaseClient:
         aws_access_key_id=access_key,
         aws_secret_access_key=secret_key,
         region_name="us-east-1",
-        config=Config(signature_version="s3v4"),
+        # path-style ЯВНО, как в app/core/storage.py: с доменным адресом хранилища
+        # (https://media.<домен>) автовыбор botocore мог бы уехать на virtual-host
+        # и постучаться в несуществующий поддомен <бакет>.media.<домен>.
+        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
     )
 
 

@@ -30,7 +30,12 @@ def _make_client(endpoint: str) -> BaseClient:
         aws_secret_access_key=s.s3_secret_key,
         region_name=s.s3_region,
         use_ssl=s.s3_secure,
-        config=Config(signature_version="s3v4"),
+        # path-style ЯВНО: ссылка должна быть <endpoint>/<бакет>/<ключ>. На
+        # автовыборе botocore волен переехать на virtual-host (<бакет>.<endpoint>),
+        # и с доменным endpoint'ом (https://media.<домен>) это дало бы ссылку на
+        # несуществующий поддомен: ни DNS-записи, ни сертификата у него нет.
+        # Пока endpoint был голым IP, вопрос не стоял: по IP такой стиль невозможен.
+        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
     )
 
 
