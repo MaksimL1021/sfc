@@ -34,7 +34,11 @@ class VariantService:
             name=variant.name,
             source_url=variant.source_url,
             video_url=(
-                presigned_get_url(variant.video_key, self._settings) if variant.video_key else None
+                presigned_get_url(
+                    variant.video_key, self._settings, ttl=self._settings.s3_video_url_ttl
+                )
+                if variant.video_key
+                else None
             ),
             timecodes=[Timecode(**t) for t in (variant.timecodes or [])],
             position=variant.position,
