@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Inter } from 'next/font/google';
 import localFont from 'next/font/local';
 
@@ -45,6 +46,18 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Чтение заголовка переводит ВЕСЬ сайт в динамический рендеринг, и это
+  // здесь ради CSP, а не ради самого заголовка. Nonce в политике уникален на
+  // каждый ответ (middleware.ts), а пререндеренная страница отдаёт один и тот
+  // же HTML всем: nonce в него Next не подставляет вовсе, и тогда ВСЕ его
+  // скрипты отлетают по политике, то есть страница просто перестаёт работать.
+  // Проверено на собранном сервере: до этой строки на главной было 13 тегов
+  // script и ни одного nonce, на динамических экранах курса nonce стоял.
+  //
+  // Цена: страницы больше не отдаются из пререндера. Для этого сайта это
+  // миллисекунды на запрос, а экраны курса и так были динамическими.
+  headers();
+
   return (
     <html lang="ru" className={`${inter.variable} ${logic.variable}`}>
       <body>

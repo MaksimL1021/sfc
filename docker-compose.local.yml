@@ -293,6 +293,9 @@ services:
       dockerfile: Dockerfile
     container_name: sfc-local-landing
     restart: unless-stopped
+    environment:
+      # Тот же рубильник, что на проде (см. frontend/landing/middleware.ts).
+      CSP_REPORT_ONLY: ${CSP_REPORT_ONLY:-false}
     depends_on:
       - auth
 

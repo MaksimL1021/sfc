@@ -507,6 +507,7 @@ print(presigned_get_url(key, s))"
 - **Заголовки безопасности** стоят в `nginx/routes.inc`, то есть одинаково
   локально и на проде: `X-Content-Type-Options`, `X-Frame-Options`,
   `Referrer-Policy`, `Permissions-Policy` (плюс HSTS на https-сервере).
-  `Content-Security-Policy` намеренно нет: с инлайновыми скриптами Next.js
-  осмысленный CSP требует nonce, и политика «на глаз» либо бесполезна, либо
-  молча ломает страницы.
+- **`Content-Security-Policy` ставит не шлюз, а сам Next** — в
+  `frontend/landing/middleware.ts`, с одноразовым nonce на каждый ответ.
+  Рубильник `CSP_REPORT_ONLY=true` в `.env` переводит её в режим «только
+  жалобы в консоль», ничего не блокируя: так её и стоит включать первый раз.

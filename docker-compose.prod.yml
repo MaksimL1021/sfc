@@ -370,6 +370,11 @@ services:
       dockerfile: Dockerfile
     container_name: sfc-landing
     restart: unless-stopped
+    environment:
+      # Рубильник CSP. true — политика только жалуется в консоль браузера,
+      # ничего не блокируя. Нужен, чтобы проверить политику на живом сайте, не
+      # рискуя уронить то, что она не предусмотрела (frontend/landing/middleware.ts).
+      CSP_REPORT_ONLY: ${CSP_REPORT_ONLY:-false}
     depends_on:
       - auth
 
