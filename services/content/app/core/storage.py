@@ -52,12 +52,21 @@ def _internal_client() -> BaseClient:
     return _make_client(s.s3_internal_endpoint or s.s3_endpoint)
 
 
-def presigned_get_url(key: str, settings: Settings, *, download_name: str | None = None) -> str:
+def presigned_get_url(
+    key: str,
+    settings: Settings,
+    *,
+    download_name: str | None = None,
+    ttl: int | None = None,
+) -> str:
     """Подписанная GET-ссылка на объект бакета (живёт ``s3_url_ttl`` секунд).
 
     ``download_name`` проставляет Content-Disposition: attachment — браузер сразу
     скачивает файл под этим именем вместо открытия вкладки (нужно для приложенных
     .txt с входными данными задачи).
+
+    ``ttl`` перебивает общий срок. Нужен разборам: они дороже всего остального,
+    что лежит в бакете, и дольше всего живут пересланной ссылкой.
     """
     params: dict[str, str] = {"Bucket": settings.s3_bucket, "Key": key}
     if download_name:
@@ -65,7 +74,7 @@ def presigned_get_url(key: str, settings: Settings, *, download_name: str | None
     url = _client().generate_presigned_url(
         "get_object",
         Params=params,
-        ExpiresIn=settings.s3_url_ttl,
+        ExpiresIn=ttl if ttl is not None else settings.s3_url_ttl,
     )
     return str(url)
 
