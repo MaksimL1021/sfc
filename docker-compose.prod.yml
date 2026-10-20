@@ -51,7 +51,12 @@ services:
   # Дампы в именованном томе `backups`, НЕ в bind-mount внутрь /root/sfc: там
   # git clone, который автодеплой каждый раз откатывает `reset --hard`.
   backup:
-    image: postgres:16-alpine
+    # Своя сборка ради openssl: в дампе персональные данные учеников, и лежать
+    # незашифрованным он не должен (см. deploy/backup.Dockerfile).
+    build:
+      context: .
+      dockerfile: deploy/backup.Dockerfile
+    image: sfc-backup:local
     container_name: sfc-backup
     restart: unless-stopped
     depends_on:
@@ -64,11 +69,37 @@ services:
       PGDATABASE: ${POSTGRES_DB:-sfc}
       BACKUP_KEEP: ${BACKUP_KEEP:-2}
       BACKUP_INTERVAL: ${BACKUP_INTERVAL:-86400}
+      # Пусто — дамп кладётся открытым и скрипт пишет об этом в лог.
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
     volumes:
       - ./deploy/backup.sh:/usr/local/bin/backup.sh:ro
       - backups:/backups
     # Минуя штатный entrypoint образа postgres: нам нужен не сервер, а скрипт.
     entrypoint: ["sh", "/usr/local/bin/backup.sh"]
+
+  # Архив тома MinIO: картинки, приложенные файлы, видео-разборы. Раз в неделю,
+  # потому что контент меняется редко, а весит на порядки больше базы. Образ тот
+  # же, что у backup, ради openssl.
+  media-backup:
+    build:
+      context: .
+      dockerfile: deploy/backup.Dockerfile
+    image: sfc-backup:local
+    container_name: sfc-media-backup
+    restart: unless-stopped
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      MEDIA_KEEP: ${MEDIA_KEEP:-1}
+      MEDIA_INTERVAL: ${MEDIA_INTERVAL:-604800}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+    volumes:
+      - ./deploy/backup-media.sh:/usr/local/bin/backup-media.sh:ro
+      # Только на чтение: задача архиватора — снять копию, а не править данные.
+      - miniodata:/media:ro
+      - backups:/backups
+    entrypoint: ["sh", "/usr/local/bin/backup-media.sh"]
 
   redis:
     image: redis:7-alpine
