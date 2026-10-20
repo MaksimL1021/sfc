@@ -34,7 +34,9 @@ class VideoService:
             id=video.id,
             number=video.number,
             gran_slug=video.gran_slug,
-            video_url=presigned_get_url(video.file_key, self._settings),
+            video_url=presigned_get_url(
+                video.file_key, self._settings, ttl=self._settings.s3_video_url_ttl
+            ),
             timecodes=[Timecode(**t) for t in (video.timecodes or [])],
         )
 
