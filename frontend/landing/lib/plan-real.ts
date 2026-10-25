@@ -16,11 +16,14 @@ import { pyCourseId, pySubblocks } from './plan-data';
 import { usePythonProgress } from './use-python-progress';
 import { useWorksDone } from './works-done';
 
-/** Объём по категориям (для кольца готовности и линейки объёма). */
+/** Объём по категориям (для кольца готовности и линейки объёма). `nw` — работы
+ *  грани NEW: их заводят в течение года, когда в экзамене появляется новый тип
+ *  задач, поэтому у большинства номеров там 0. */
 export interface PlanTotals {
   num: number;
   kr: number;
   dz: number;
+  nw: number;
   py: number;
 }
 
@@ -41,14 +44,14 @@ export function useRealPlan(courseId: string) {
   const faceDoneCount = (number: string, face: Face) =>
     blocksOf(number, face).filter((slug) => blockDone(number, slug)).length;
 
-  /** Номер выполнен = отмечены ВСЕ его реальные КР и ДЗ (и есть хотя бы что отмечать). */
+  /** Номер выполнен = отмечены ВСЕ его реальные КР, ДЗ и NEW (и есть хотя бы что
+   *  отмечать). Появилась у номера NEW-работа, и он снова не выполнен, пока её не
+   *  пройдут: NEW это часть номера, а не необязательный довесок. */
   const numberDone = (number: string): boolean => {
-    const kr = blocksOf(number, 'kr');
-    const dz = blocksOf(number, 'dz');
-    if (kr.length === 0 && dz.length === 0) return false;
-    return (
-      kr.every((slug) => blockDone(number, slug)) && dz.every((slug) => blockDone(number, slug))
-    );
+    const faces: Face[] = ['kr', 'dz', 'new'];
+    const blocks = faces.flatMap((face) => blocksOf(number, face));
+    if (blocks.length === 0) return false;
+    return blocks.every((slug) => blockDone(number, slug));
   };
 
   const pyDoneCount = (number: string) =>
@@ -57,17 +60,19 @@ export function useRealPlan(courseId: string) {
   /** Итоги по набору номеров. `done=false` — рекомендованный объём (всё), `true` —
    *  сколько выполнено. `python` выключает категорию Python у курсов без него. */
   const totals = (numbers: string[], done: boolean, python: boolean): PlanTotals => {
-    const acc: PlanTotals = { num: 0, kr: 0, dz: 0, py: 0 };
+    const acc: PlanTotals = { num: 0, kr: 0, dz: 0, nw: 0, py: 0 };
     for (const number of numbers) {
       if (done) {
         acc.num += numberDone(number) ? examNumbers(number) : 0;
         acc.kr += faceDoneCount(number, 'kr');
         acc.dz += faceDoneCount(number, 'dz');
+        acc.nw += faceDoneCount(number, 'new');
         acc.py += python ? pyDoneCount(number) : 0;
       } else {
         acc.num += examNumbers(number);
         acc.kr += blocksOf(number, 'kr').length;
         acc.dz += blocksOf(number, 'dz').length;
+        acc.nw += blocksOf(number, 'new').length;
         acc.py += python ? pySubblocks(number).length : 0;
       }
     }

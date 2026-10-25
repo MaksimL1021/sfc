@@ -45,22 +45,23 @@ function numberHref(courseId: string, blockId: string): string {
 
 /** Диплинк на конкретную работу грани: блок = реальный слаг папки-грани из выгрузки
  * (страница номера открывает блок по этому id). */
-function workHref(courseId: string, number: string, face: 'kr' | 'dz', slug: string): string {
+type WorkFace = 'kr' | 'dz' | 'new';
+
+function workHref(courseId: string, number: string, face: WorkFace, slug: string): string {
   return `${numberHref(courseId, number)}?face=${face}&block=${encodeURIComponent(slug)}`;
 }
 
-/** Первая не пройденная работа блока (КР приоритетнее ДЗ, порядок как в колонках),
- *  иначе первая существующая. `null` — у номера ещё нет ни одного реального блока
+/** Первая не пройденная работа блока (КР, потом ДЗ, потом NEW, порядок как в
+ *  карточке), иначе первая существующая. `null` — у номера ещё нет ни одного реального блока
  *  (например, пока не наполнен контентом) — тогда шапка ведёт на таблицу номера. */
 function firstOpenWork(
-  krSlugs: string[],
-  dzSlugs: string[],
+  faces: [WorkFace, string[]][],
   isDone: (slug: string) => boolean,
-): { face: 'kr' | 'dz'; slug: string } | null {
-  for (const slug of krSlugs) if (!isDone(slug)) return { face: 'kr', slug };
-  for (const slug of dzSlugs) if (!isDone(slug)) return { face: 'dz', slug };
-  if (krSlugs[0]) return { face: 'kr', slug: krSlugs[0] };
-  if (dzSlugs[0]) return { face: 'dz', slug: dzSlugs[0] };
+): { face: WorkFace; slug: string } | null {
+  for (const [face, slugs] of faces) {
+    for (const slug of slugs) if (!isDone(slug)) return { face, slug };
+  }
+  for (const [face, slugs] of faces) if (slugs[0]) return { face, slug: slugs[0] };
   return null;
 }
 
@@ -270,6 +271,10 @@ function Row({
   const blockDone = real.numberDone(block.id);
   const krSlugs = real.blocksOf(block.id, 'kr');
   const dzSlugs = real.blocksOf(block.id, 'dz');
+  // NEW появляются в течение года, у большинства номеров их нет. Номер без них не
+  // считается пройденным (`numberDone`), поэтому они стоят в карточке рядом с КР и ДЗ:
+  // иначе все видимые работы отмечены, а номер «не пройден» без видимой причины.
+  const newSlugs = real.blocksOf(block.id, 'new');
   const isSlugDone = (slug: string) => real.blockDone(block.id, slug);
   const rows = Math.max(krSlugs.length, dzSlugs.length, 1);
   // Пока скелет курса не загружен, krSlugs/dzSlugs пустые НЕ потому, что у номера
@@ -277,7 +282,16 @@ function Row({
   // отдать ссылку на таблицу номера, клик успевает уйти по ней до того, как посчитается
   // настоящий адрес (см. course-skeleton.ts). Поэтому пока !real.ready шапка не ссылка
   // вовсе, а обычный блок: не вести никуда лучше, чем вести не туда.
-  const nextWork = real.ready ? firstOpenWork(krSlugs, dzSlugs, isSlugDone) : null;
+  const nextWork = real.ready
+    ? firstOpenWork(
+        [
+          ['kr', krSlugs],
+          ['dz', dzSlugs],
+          ['new', newSlugs],
+        ],
+        isSlugDone,
+      )
+    : null;
   const headerHref = nextWork
     ? workHref(courseId, block.id, nextWork.face, nextWork.slug)
     : numberHref(courseId, block.id);
@@ -312,7 +326,7 @@ function Row({
         {/* Номер без единой работы (сейчас №23 и №27): объясняем, почему пусто, а не
             рисуем пустые столбики. Пока скелет не загрузился, пустота ещё ничего не
             значит, поэтому плашка только при real.ready. */}
-        {real.ready && krSlugs.length === 0 && dzSlugs.length === 0 ? (
+        {real.ready && krSlugs.length === 0 && dzSlugs.length === 0 && newSlugs.length === 0 ? (
           <div className={styles.pending}>
             <p className={styles.pendingText}>{PENDING_NOTE[block.id] ?? PENDING_NOTE.default}</p>
           </div>
@@ -344,6 +358,21 @@ function Row({
                 />
               ))}
             </div>
+            {newSlugs.length > 0 ? (
+              <div className={styles.newRow}>
+                {real.worksOf(block.id, 'new').map((work) => (
+                  <WorkRow
+                    key={work.id}
+                    face="new"
+                    courseId={courseId}
+                    number={block.id}
+                    work={work}
+                    checked={real.blockDone(block.id, work.id)}
+                    onToggle={real.works.toggle}
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
         )}
       </div>
@@ -364,7 +393,7 @@ function WorkRow({
   checked,
   onToggle,
 }: {
-  face: 'kr' | 'dz';
+  face: WorkFace;
   courseId: string;
   number: string;
   work: WorkLabel;
