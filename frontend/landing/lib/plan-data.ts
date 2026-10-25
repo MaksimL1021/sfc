@@ -341,7 +341,7 @@ export function pyCourseId(blockId: string, index: number): string {
   return id;
 }
 
-export type PlanTotals = { num: number; kr: number; dz: number; nw: number; py: number };
+export type PlanTotals = { num: number; kr: number; dz: number; py: number };
 
 /**
  * Готовность курса в процентах (0..100). Четыре категории (Номера, КР, ДЗ, Python)
@@ -352,10 +352,6 @@ export type PlanTotals = { num: number; kr: number; dz: number; nw: number; py: 
  * счётчик за 100%). Формула автора:
  *
  *   pct = Σ_i  0,25 · min(you_i, rec_i) / rec_i · 100        (i = Номера, КР, ДЗ, Python)
- *
- * NEW отдельной категорией не считается: работ там единицы и не у каждого номера, и
- * пятая категория с весом 0,2 давала бы одной NEW-работе пятую часть готовности. NEW
- * входит в готовность через «Номера»: номер не выполнен, пока не пройдены его NEW.
  *
  * Категория без рекомендации (rec = 0, напр. Python в курсе без Python) в среднее не
  * входит и вес не забирает — вес это 1 / (число активных категорий). На флагмане

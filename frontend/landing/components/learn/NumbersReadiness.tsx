@@ -60,11 +60,11 @@ export function NumbersReadiness({
   return (
     <ul className={styles.row} aria-busy={!ready}>
       {blocks.map((block) => {
-        // Реальные блоки номера (КР/ДЗ/NEW из скелета + Python своей системой).
+        // Реальные блоки номера (КР/ДЗ из скелета + Python своей системой).
         const rec = real.totals([block.id], false, python);
         const you = real.totals([block.id], true, python);
-        const total = rec.kr + rec.dz + rec.nw + rec.py;
-        const solved = you.kr + you.dz + you.nw + you.py;
+        const total = rec.kr + rec.dz + rec.py;
+        const solved = you.kr + you.dz + you.py;
         // Номер без работ проходить нечего: цифра залита целиком, как полоса пустой
         // грани в сетке «Номеров».
         const part = total === 0 ? 1 : solved / total;

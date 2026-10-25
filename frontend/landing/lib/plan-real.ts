@@ -16,14 +16,11 @@ import { pyCourseId, pySubblocks } from './plan-data';
 import { usePythonProgress } from './use-python-progress';
 import { useWorksDone } from './works-done';
 
-/** Объём по категориям (для кольца готовности и линейки объёма). `nw` — работы
- *  грани NEW: их заводят в течение года, когда в экзамене появляется новый тип
- *  задач, поэтому у большинства номеров там 0. */
+/** Объём по категориям (для кольца готовности и линейки объёма). */
 export interface PlanTotals {
   num: number;
   kr: number;
   dz: number;
-  nw: number;
   py: number;
 }
 
@@ -60,19 +57,17 @@ export function useRealPlan(courseId: string) {
   /** Итоги по набору номеров. `done=false` — рекомендованный объём (всё), `true` —
    *  сколько выполнено. `python` выключает категорию Python у курсов без него. */
   const totals = (numbers: string[], done: boolean, python: boolean): PlanTotals => {
-    const acc: PlanTotals = { num: 0, kr: 0, dz: 0, nw: 0, py: 0 };
+    const acc: PlanTotals = { num: 0, kr: 0, dz: 0, py: 0 };
     for (const number of numbers) {
       if (done) {
         acc.num += numberDone(number) ? examNumbers(number) : 0;
         acc.kr += faceDoneCount(number, 'kr');
         acc.dz += faceDoneCount(number, 'dz');
-        acc.nw += faceDoneCount(number, 'new');
         acc.py += python ? pyDoneCount(number) : 0;
       } else {
         acc.num += examNumbers(number);
         acc.kr += blocksOf(number, 'kr').length;
         acc.dz += blocksOf(number, 'dz').length;
-        acc.nw += blocksOf(number, 'new').length;
         acc.py += python ? pySubblocks(number).length : 0;
       }
     }

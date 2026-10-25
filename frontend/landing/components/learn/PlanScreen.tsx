@@ -94,9 +94,6 @@ export function PlanScreen({ courseId }: { courseId: string }) {
         num: NUMBERS_FOR_SCORE[score],
         kr: WORKS_FOR_SCORE[score],
         dz: WORKS_FOR_SCORE[score],
-        // NEW автор числом не задаёт: их заводят в течение года, поэтому цель берём
-        // из реальных работ номеров до рубежа (появилась NEW — строка появится сама).
-        nw: recRoute.nw,
         py: profile.python ? PYTHON_FOR_SCORE[score] : 0,
       }
     : recRoute;
@@ -131,21 +128,6 @@ export function PlanScreen({ courseId }: { courseId: string }) {
       rec: rec.dz,
       hint: worksHint ? { label: 'Откуда число ДЗ', text: worksHint } : undefined,
     },
-    // Строка NEW только когда NEW-работы есть в цели: пока их нет, пустая строка «0/0»
-    // ничего бы не сообщала.
-    ...(rec.nw > 0
-      ? [
-          {
-            label: 'NEW',
-            you: you.nw,
-            rec: rec.nw,
-            hint: {
-              label: 'Что такое NEW',
-              text: 'Работы по новым типам задач, которые появились в экзамене в этом году. Номер считается выполненным, только когда пройдены и они.',
-            },
-          },
-        ]
-      : []),
     ...(profile.python ? [{ label: 'Python', you: you.py, rec: rec.py }] : []),
   ];
 
@@ -156,7 +138,6 @@ export function PlanScreen({ courseId }: { courseId: string }) {
     full.num,
     full.kr,
     full.dz,
-    full.nw,
     full.py,
     ...figures.map((f) => Math.max(f.you, f.rec)),
   );
