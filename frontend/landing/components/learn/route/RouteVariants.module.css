@@ -126,7 +126,7 @@
   font-weight: 800;
   color: var(--graphite);
 }
-@media (max-width: 560px) {
+@container page (max-width: 35rem) {
   .infoCard {
     padding: 0.875rem 1rem;
   }
@@ -251,7 +251,7 @@
   font-weight: 600;
   color: var(--green);
 }
-@media (max-width: 560px) {
+@container page (max-width: 35rem) {
   .pyText {
     white-space: normal;
   }
@@ -387,7 +387,7 @@
 }
 
 /* ─────────── Адаптив ─────────── */
-@media (max-width: 560px) {
+@container page (max-width: 35rem) {
   .route {
     --seq-col: 2rem;
     --seq-gap: 0.75rem;

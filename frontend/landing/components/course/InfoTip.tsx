@@ -1,4 +1,11 @@
+'use client';
+
+import { useCallback, useLayoutEffect, useRef } from 'react';
+
 import styles from './InfoTip.module.css';
+
+/** Поле до края экрана, в которое окно подсказки не заходит, px. */
+const EDGE = 8;
 
 /**
  * Small «?»-in-a-circle affordance with a popup that appears on hover AND on
@@ -16,8 +23,31 @@ export function InfoTip({
   /** `sm` — компактный «?» (не так выделяется в мелком тексте, напр. линейка плана). */
   size?: 'sm' | 'md';
 }) {
+  const tipRef = useRef<HTMLSpanElement>(null);
+
+  // Окно центрировано над «?» и у края экрана уезжало за него: даже скрытое, оно
+  // раздвигало страницу вбок. Меряем его без сдвига и сдвигаем внутрь экрана. Мерить
+  // повторяем при наведении и фокусе: раскладка вокруг могла поменяться после загрузки.
+  const fit = useCallback(() => {
+    const tip = tipRef.current;
+    if (!tip) return;
+    tip.style.setProperty('--tip-shift', '0px');
+    const r = tip.getBoundingClientRect();
+    const width = document.documentElement.clientWidth;
+    let shift = 0;
+    if (r.right > width - EDGE) shift = width - EDGE - r.right;
+    if (r.left + shift < EDGE) shift = EDGE - r.left;
+    tip.style.setProperty('--tip-shift', `${Math.round(shift)}px`);
+  }, []);
+
+  useLayoutEffect(() => {
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [fit]);
+
   return (
-    <span className={styles.wrap}>
+    <span className={styles.wrap} onPointerEnter={fit} onFocus={fit}>
       <button
         type="button"
         className={`${styles.trigger}${size === 'sm' ? ` ${styles.triggerSm}` : ''}`}
@@ -29,7 +59,7 @@ export function InfoTip({
           </text>
         </svg>
       </button>
-      <span role="tooltip" className={styles.tip}>
+      <span role="tooltip" className={styles.tip} ref={tipRef}>
         {children}
       </span>
     </span>

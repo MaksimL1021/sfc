@@ -91,12 +91,12 @@
   }
 }
 
-@media (max-width: 920px) {
+@container page (max-width: 57.5rem) {
   .grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
-@media (max-width: 560px) {
+@container page (max-width: 35rem) {
   .grid {
     grid-template-columns: 1fr;
   }

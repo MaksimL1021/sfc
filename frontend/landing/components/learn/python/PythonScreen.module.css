@@ -471,7 +471,7 @@
   flex: 1 1 0;
   min-width: 0;
 }
-@media (max-width: 640px) {
+@container page (max-width: 40rem) {
   .p:has(> .shot + .shot) {
     flex-direction: column;
   }
@@ -931,14 +931,14 @@
   font-weight: 700;
   color: var(--graphite);
 }
-@media (max-width: 620px) {
+@container page (max-width: 38.75rem) {
   .prevNext {
     grid-template-columns: 1fr;
   }
 }
 
 /* ───────── Адаптив: на узком экране сайдбар сверху, чтение снизу ───────── */
-@media (max-width: 900px) {
+@container page (max-width: 56.25rem) {
   /* На мобиле — обычный скролл всей страницы (без внутренней колонки). */
   .layout {
     height: auto;

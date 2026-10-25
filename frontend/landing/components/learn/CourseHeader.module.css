@@ -202,7 +202,7 @@
 
 /* Уже ~1040px висящий тумблер наезжает на разделы: возвращаем его в поток
    (разделы чуть сдвинутся, зато ничего не перекрывается). */
-@media (max-width: 1040px) {
+@container page (max-width: 65rem) {
   .editSwitch {
     position: static;
     transform: none;
@@ -211,7 +211,7 @@
 
 /* Узкие экраны: ряд прокручивается по горизонтали (полноценная мобильная
    свёртка — отдельная задача из спеки). */
-@media (max-width: 860px) {
+@container page (max-width: 53.75rem) {
   .inner {
     gap: 1.25rem;
     overflow-x: auto;
