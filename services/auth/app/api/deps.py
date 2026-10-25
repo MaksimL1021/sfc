@@ -7,7 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
-from app.core.exceptions import InvalidTokenError, TooManyAttemptsError
+from app.core.exceptions import ForbiddenError, InvalidTokenError, TooManyAttemptsError
 from app.core.rate_limit import RateLimiter, RedisRateLimiter, Rule
 from app.core.redis_client import get_redis
 from app.core.security import ACCESS_TOKEN, TokenDecodeError, decode_token
@@ -17,6 +17,7 @@ from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.auth import AuthService
 from app.services.notification_client import HttpNotificationClient, NotificationClient
+from sfc_schemas.user import UserRole
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
@@ -131,3 +132,17 @@ async def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+def require_admin(user: CurrentUserDep) -> User:
+    """Гейт админки: заводить аккаунты может только админ.
+
+    Помощник (teacher) правит контент, но людей не заводит: роль, выданная «на
+    поправить задачи», иначе превращается в право раздавать доступ к платформе.
+    """
+    if user.role is not UserRole.ADMIN:
+        raise ForbiddenError("Аккаунты заводит только админ")
+    return user
+
+
+AdminDep = Annotated[User, Depends(require_admin)]

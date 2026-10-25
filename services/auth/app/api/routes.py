@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, status
 
-from app.api.deps import AuthServiceDep, CurrentUserDep, RateGuardDep
+from app.api.deps import AdminDep, AuthServiceDep, CurrentUserDep, RateGuardDep
 from app.core.rate_limit import (
     CODE_REQUEST_EMAIL,
     CODE_REQUEST_IP,
@@ -16,6 +16,7 @@ from app.core.rate_limit import (
 from sfc_schemas.common import ErrorResponse, MessageResponse
 from sfc_schemas.token import TokenPair
 from sfc_schemas.user import (
+    AdminUserCreate,
     ForgotPasswordRequest,
     ResendVerificationRequest,
     ResetPasswordRequest,
@@ -41,6 +42,27 @@ async def register(data: UserCreate, service: AuthServiceDep, guard: RateGuardDe
     """Register a new user (unverified) and email them a verification code."""
     await guard.ip(REGISTER_IP)
     user = await service.register(data)
+    return UserSchema.model_validate(user)
+
+
+@router.post(
+    "/users",
+    response_model=UserSchema,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        status.HTTP_403_FORBIDDEN: {"model": ErrorResponse},
+        status.HTTP_409_CONFLICT: {"model": ErrorResponse},
+    },
+)
+async def create_student(
+    data: AdminUserCreate, service: AuthServiceDep, admin: AdminDep
+) -> UserSchema:
+    """Завести ученика от имени админа: аккаунт сразу подтверждён, письма нет.
+
+    Лимита попыток здесь нет намеренно: эндпоинт закрыт ролью админа, а не
+    открыт всем желающим, как регистрация.
+    """
+    user = await service.create_student(data)
     return UserSchema.model_validate(user)
 
 

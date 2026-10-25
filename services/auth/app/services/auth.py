@@ -25,7 +25,7 @@ from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.notification_client import NotificationClient
 from sfc_schemas.token import TokenPair
-from sfc_schemas.user import UserCreate, UserLogin
+from sfc_schemas.user import AdminUserCreate, UserCreate, UserLogin
 
 
 class AuthService:
@@ -56,6 +56,22 @@ class AuthService:
         )
         await self._send_verification(user)
         return user
+
+    async def create_student(self, data: AdminUserCreate) -> User:
+        """Завести ученика от имени админа: сразу подтверждённым и с его паролем.
+
+        Это не регистрация: писем не шлём, кода не выдаём. На площадке, где
+        аккаунты раздаёт преподаватель, подтверждать почту нечем, а аккаунт,
+        которым нельзя войти, бессмыслен.
+        """
+        if await self._users.get_by_email(data.email) is not None:
+            raise EmailAlreadyExistsError()
+        return await self._users.create(
+            email=data.email,
+            hashed_password=hash_password(data.password),
+            full_name=data.full_name,
+            is_verified=True,
+        )
 
     async def verify_email(self, email: str, code: str) -> None:
         """Confirm an account from the six-digit code emailed at registration."""

@@ -25,6 +25,18 @@ class UserCreate(BaseModel):
     full_name: str = Field(min_length=1, max_length=200)
 
 
+class AdminUserCreate(BaseModel):
+    """Админ заводит ученика сам: саморегистрации на площадке нет.
+
+    Пароль задаёт админ и передаёт его ученику лично, поэтому письма с кодом
+    здесь нет, а почта считается подтверждённой сразу: подтверждать её нечем.
+    """
+
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str = Field(min_length=1, max_length=200)
+
+
 class UserLogin(BaseModel):
     """Login request payload."""
 

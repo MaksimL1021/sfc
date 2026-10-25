@@ -13,14 +13,16 @@ from app.core.exceptions import (
     InvalidTokenError,
     InvalidVerificationCodeError,
 )
+from app.core.security import verify_password
 from app.core.tokens import generate_code
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.auth import AuthService
 
-from sfc_schemas.user import UserCreate, UserLogin, UserRole
+from sfc_schemas.user import AdminUserCreate, UserCreate, UserLogin, UserRole
 
 REGISTRATION = UserCreate(email="a@example.com", password="password123", full_name="Ann")
+BY_ADMIN = AdminUserCreate(email="pupil@example.com", password="password123", full_name="Петя")
 CREDENTIALS = UserLogin(email="a@example.com", password="password123")
 
 
@@ -36,7 +38,9 @@ class InMemoryUserRepository(UserRepository):
     async def get_by_id(self, user_id: uuid.UUID) -> User | None:
         return self.users.get(user_id)
 
-    async def create(self, *, email: str, hashed_password: str, full_name: str) -> User:
+    async def create(
+        self, *, email: str, hashed_password: str, full_name: str, is_verified: bool = False
+    ) -> User:
         user = User(
             id=uuid.uuid4(),
             email=email,
@@ -44,7 +48,7 @@ class InMemoryUserRepository(UserRepository):
             full_name=full_name,
             role=UserRole.STUDENT,
             is_active=True,
-            is_verified=False,
+            is_verified=is_verified,
             created_at=datetime.now(UTC),
         )
         self.users[user.id] = user
@@ -245,3 +249,43 @@ async def test_reset_password_rejects_bad_code(service: AuthService) -> None:
     await service.request_password_reset(REGISTRATION.email)
     with pytest.raises(InvalidResetCodeError):
         await service.reset_password(REGISTRATION.email, "999999", "new-password-456")
+
+
+# Аккаунты, которые заводит админ: саморегистрации на площадке «курс под ключ»
+# нет, поэтому письма с кодом тут не бывает, а войти ученик должен сразу.
+
+
+@pytest.mark.asyncio
+async def test_create_student_is_verified_and_can_sign_in(service: AuthService) -> None:
+    user = await service.create_student(BY_ADMIN)
+
+    assert user.is_verified is True
+    assert user.role is UserRole.STUDENT
+    tokens = await service.authenticate(UserLogin(email=BY_ADMIN.email, password=BY_ADMIN.password))
+    assert tokens.access_token
+
+
+@pytest.mark.asyncio
+async def test_create_student_sends_no_email(service: AuthService, notifier: FakeNotifier) -> None:
+    await service.create_student(BY_ADMIN)
+
+    # Пароль ученику передаёт преподаватель лично: подтверждать почту нечем.
+    assert notifier.sent == []
+
+
+@pytest.mark.asyncio
+async def test_create_student_stores_a_hash_not_the_password(service: AuthService) -> None:
+    user = await service.create_student(BY_ADMIN)
+
+    assert user.hashed_password != BY_ADMIN.password
+    assert verify_password(BY_ADMIN.password, user.hashed_password)
+
+
+@pytest.mark.asyncio
+async def test_create_student_refuses_a_taken_email(service: AuthService) -> None:
+    await service.register(REGISTRATION)
+
+    with pytest.raises(EmailAlreadyExistsError):
+        await service.create_student(
+            AdminUserCreate(email=REGISTRATION.email, password="password123", full_name="Двойник")
+        )

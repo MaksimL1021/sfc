@@ -23,9 +23,20 @@ class UserRepository:
         """Return the user with this id, or None."""
         return await self._session.get(User, user_id)
 
-    async def create(self, *, email: str, hashed_password: str, full_name: str) -> User:
-        """Persist a new user and return it populated with DB-side defaults."""
-        user = User(email=email, hashed_password=hashed_password, full_name=full_name)
+    async def create(
+        self, *, email: str, hashed_password: str, full_name: str, is_verified: bool = False
+    ) -> User:
+        """Persist a new user and return it populated with DB-side defaults.
+
+        `is_verified` поднимают только там, где подтверждать почту нечем и не
+        нужно: аккаунт завёл админ и пароль отдал ученику лично.
+        """
+        user = User(
+            email=email,
+            hashed_password=hashed_password,
+            full_name=full_name,
+            is_verified=is_verified,
+        )
         self._session.add(user)
         await self._session.flush()
         await self._session.refresh(user)

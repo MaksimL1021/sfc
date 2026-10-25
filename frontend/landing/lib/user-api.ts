@@ -51,6 +51,20 @@ export function listUsers(
   return apiFetch<UserPage>(`/users/?${search}`, { token });
 }
 
+/**
+ * Завести ученика от имени админа: аккаунт сразу подтверждён, письма нет.
+ *
+ * Маршрут живёт в auth (там пароли и таблица аккаунтов), поэтому путь без
+ * префикса `/users`: шлюз отдаёт `/api/users/*` сервису user, а всё остальное
+ * из `/api/` уходит в auth.
+ */
+export function createStudent(
+  token: string,
+  input: { email: string; password: string; full_name: string },
+): Promise<User> {
+  return apiFetch<User>('/auth/users', { method: 'POST', token, body: input });
+}
+
 /** Выдать или снять роль. «Снять» — это вернуть `student`, базовый уровень. */
 export function setUserRole(token: string, userId: string, role: UserRole): Promise<User> {
   return apiFetch<User>(`/users/${encodeURIComponent(userId)}/role`, {

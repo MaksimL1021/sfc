@@ -20,6 +20,13 @@ class EmailAlreadyExistsError(HTTPException):
         )
 
 
+class ForbiddenError(HTTPException):
+    """Raised when the caller is authenticated but lacks the rights."""
+
+    def __init__(self, detail: str = "Недостаточно прав") -> None:
+        super().__init__(status.HTTP_403_FORBIDDEN, detail)
+
+
 class InvalidCredentialsError(HTTPException):
     """Raised when email/password do not match a user."""
 
