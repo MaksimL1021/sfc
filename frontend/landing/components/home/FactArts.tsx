@@ -6,7 +6,7 @@ export function GraphArt() {
       viewBox="0 0 300 92"
       fill="none"
       aria-hidden="true"
-      style={{ width: '100%', maxWidth: 300 }}
+      style={{ width: '100%', maxWidth: '18.75rem' }}
     >
       <g stroke="#2F5A43" strokeWidth="1" opacity=".55">
         <line x1="30" y1="58" x2="82" y2="24" />
@@ -39,7 +39,7 @@ export function SignalArt() {
       viewBox="0 0 300 40"
       fill="none"
       aria-hidden="true"
-      style={{ width: '100%', maxWidth: 300 }}
+      style={{ width: '100%', maxWidth: '18.75rem' }}
     >
       <path
         d="M0 28 H36 V10 H72 V28 H104 V10 H168 V28 H208 V10 H244 V28 H300"
@@ -65,12 +65,20 @@ export function PracticeArt() {
       viewBox="0 0 300 92"
       fill="none"
       aria-hidden="true"
-      style={{ width: '100%', maxWidth: 300 }}
+      style={{ width: '100%', maxWidth: '18.75rem' }}
     >
       <g stroke="#2F5A43" strokeWidth="1.2" fill="none" strokeLinejoin="round">
         <circle cx="45" cy="50" r="21" opacity=".75" />
         <rect x="95" y="30" width="40" height="40" rx="3" opacity=".6" />
-        <rect x="167" y="32" width="36" height="36" rx="3" opacity=".7" transform="rotate(45 185 50)" />
+        <rect
+          x="167"
+          y="32"
+          width="36"
+          height="36"
+          rx="3"
+          opacity=".7"
+          transform="rotate(45 185 50)"
+        />
         <path d="M255 28 L274 39 L274 61 L255 72 L236 61 L236 39 Z" opacity=".65" />
       </g>
       <g fill="#2F5A43">
@@ -90,9 +98,15 @@ export function ReachArt() {
       viewBox="0 0 252 54"
       fill="none"
       aria-hidden="true"
-      style={{ width: '100%', maxWidth: 252 }}
+      style={{ width: '100%', maxWidth: '15.75rem' }}
     >
-      <path d="M8 42 L116 28" stroke="#2F5A43" strokeWidth="1.5" strokeLinecap="round" opacity=".8" />
+      <path
+        d="M8 42 L116 28"
+        stroke="#2F5A43"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        opacity=".8"
+      />
       <path
         d="M116 28 L232 13"
         stroke="#2F5A43"
@@ -101,7 +115,13 @@ export function ReachArt() {
         strokeDasharray="4 6"
         opacity=".5"
       />
-      <g stroke="#2F5A43" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none">
+      <g
+        stroke="#2F5A43"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+      >
         <path d="M232 13 L221 9 M232 13 L226 21" />
       </g>
       <circle cx="116" cy="28" r="4.5" fill="#2F5A43" />
@@ -115,7 +135,7 @@ export function BitsArt() {
       viewBox="0 0 240 43"
       fill="none"
       aria-hidden="true"
-      style={{ width: '100%', maxWidth: 248 }}
+      style={{ width: '100%', maxWidth: '15.5rem' }}
     >
       <g stroke="#2F5A43" strokeWidth="1" opacity=".35">
         <rect x="60" y="0" width="11" height="11" rx="1.5" />

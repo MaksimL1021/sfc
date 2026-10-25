@@ -1,16 +1,16 @@
 .hero {
   /* Экран курса открывается по центру: hero занимает высоту вьюпорта (минус шапка
      74px + 1px бордер), а его содержимое центрируется по вертикали. */
-  min-height: calc(100dvh - 75px);
+  min-height: calc(100dvh - 4.6875rem);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-block: clamp(36px, 4.6vw, 68px) clamp(56px, 7vw, 96px);
+  padding-block: clamp(2.25rem, 4.6vw, 4.25rem) clamp(3.5rem, 7vw, 6rem);
 }
 .grid {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
-  gap: clamp(32px, 4vw, 64px);
+  gap: clamp(2rem, 4vw, 4rem);
   /* Текст и картинка выровнены по центру друг относительно друга. */
   align-items: center;
 }
@@ -18,7 +18,7 @@
   min-width: 0;
 }
 .title {
-  font-size: clamp(40px, 6.4vw, 84px);
+  font-size: clamp(2.5rem, 6.4vw, 5.25rem);
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.035em;
@@ -26,8 +26,8 @@
   text-wrap: balance;
 }
 .lead {
-  margin-top: clamp(22px, 2.8vw, 36px);
-  font-size: clamp(17px, 1.5vw, 21px);
+  margin-top: clamp(1.375rem, 2.8vw, 2.25rem);
+  font-size: clamp(1.0625rem, 1.5vw, 1.3125rem);
   line-height: 1.5;
   color: var(--muted-3);
   max-width: 30em;
@@ -36,17 +36,17 @@
    верхний отступ, что и .lead, чтобы высота текстовой колонки (а с ней центр
    геом-акцента и общая высота секции) почти не менялась. */
 .leadList {
-  margin-top: clamp(22px, 2.8vw, 36px);
+  margin-top: clamp(1.375rem, 2.8vw, 2.25rem);
   max-width: 32em;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: clamp(10px, 1vw, 14px);
+  gap: clamp(0.625rem, 1vw, 0.875rem);
 }
 .leadItem {
   position: relative;
   padding-left: 1.4em;
-  font-size: clamp(17px, 1.5vw, 21px);
+  font-size: clamp(1.0625rem, 1.5vw, 1.3125rem);
   line-height: 1.5;
   color: var(--muted-3);
 }
@@ -55,8 +55,8 @@
   position: absolute;
   left: 0;
   top: 0.62em;
-  width: 6px;
-  height: 6px;
+  width: 0.375rem;
+  height: 0.375rem;
   border-radius: 50%;
   background: var(--green);
 }
@@ -68,13 +68,13 @@
 }
 .art {
   width: 100%;
-  max-width: 520px;
+  max-width: 32.5rem;
   height: auto;
 }
 /* The nested-squares accent carries 27 labels → render it larger so the inner
    rings and small numbers stay legible. */
 .artNest {
-  max-width: 660px;
+  max-width: 41.25rem;
 }
 /* Геом-акцент курса «Вторая часть» (фрактал) тянется на всю высоту текстовой
    колонки: верх у макушки заголовка, низ у последней строки lead. Аспект
@@ -89,21 +89,21 @@
 @media (max-width: 920px) {
   .grid {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 1.75rem;
   }
   .artCol {
     order: -1;
     justify-content: flex-start;
   }
   .art {
-    max-width: 300px;
+    max-width: 18.75rem;
   }
   .artNest {
-    max-width: 380px;
+    max-width: 23.75rem;
   }
   .artFractal {
     width: 100%;
     height: auto;
-    max-width: 300px;
+    max-width: 18.75rem;
   }
 }

@@ -5,12 +5,12 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
-  margin: 48px 0 20px;
+  gap: 1rem;
+  margin: 3rem 0 1.25rem;
 }
 .title {
   margin: 0;
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -24,12 +24,12 @@
 .step {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 .navBtn {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -43,8 +43,8 @@
     opacity 0.18s;
 }
 .navBtn svg {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -67,9 +67,9 @@
   position: relative;
   flex: 1;
   display: flex;
-  gap: 3px;
+  gap: 0.1875rem;
   align-items: center;
-  height: 32px;
+  height: 2rem;
   min-width: 0;
 }
 .stepTick {
@@ -99,8 +99,8 @@
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  height: 8px;
-  border-radius: 4px;
+  height: 0.5rem;
+  border-radius: 0.25rem;
   background: var(--tick);
   transition:
     background 0.14s,
@@ -108,8 +108,8 @@
 }
 .stepTick:hover::before {
   background: var(--green-tint);
-  height: 26px;
-  border-radius: 7px;
+  height: 1.625rem;
+  border-radius: 0.4375rem;
 }
 .stepTick:hover .stepNum {
   opacity: 1;
@@ -117,14 +117,14 @@
 .stepTick:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 0.375rem;
 }
 .stepNum {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--green-deep);
@@ -135,14 +135,14 @@
 .stepThumb {
   position: absolute;
   top: 2px;
-  height: 28px;
+  height: 1.75rem;
   display: grid;
   place-items: center;
   background: var(--green);
   color: var(--white);
-  border-radius: 8px;
+  border-radius: 0.5rem;
   box-shadow: var(--shadow-soft);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -174,41 +174,41 @@
 
 /* ─── Карточка задачи (как qCard на странице номера) ─── */
 .card {
-  margin-top: 24px;
+  margin-top: 1.5rem;
   background: var(--white);
   border: 1px solid var(--border);
-  border-radius: 24px;
+  border-radius: 1.5rem;
   box-shadow: var(--shadow-soft);
-  padding: 22px clamp(20px, 3vw, 32px) 26px;
+  padding: 1.375rem clamp(1.25rem, 3vw, 2rem) 1.625rem;
 }
 .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.75rem;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
 }
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 8px 18px;
+  padding: 0.5rem 1.125rem;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-soft);
   background: var(--highlight);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--graphite);
 }
 .kind {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .rule {
   border-top: 1px solid var(--border);
 }
 .body {
-  padding: 20px 0;
+  padding: 1.25rem 0;
 }
 
 /* Условие: PyMarkdown рисует абзацы и карточки кода с отступом 20px сверху,
@@ -217,8 +217,8 @@
   margin-top: 0;
 }
 .prompt p {
-  margin-top: 14px;
-  font-size: 16px;
+  margin-top: 0.875rem;
+  font-size: 1rem;
   line-height: 1.7;
   color: var(--muted-3);
 }
@@ -226,24 +226,24 @@
   margin-top: 0;
 }
 .prompt > div {
-  margin-top: 14px;
+  margin-top: 0.875rem;
 }
 
 /* ─── Варианты ─── */
 .options {
-  margin-top: 16px;
+  margin-top: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
 }
 .option {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 0.75rem;
   background: var(--white);
   cursor: pointer;
   transition:
@@ -290,9 +290,9 @@
 .mark {
   flex: none;
   position: relative;
-  width: 18px;
-  height: 18px;
-  margin-top: 3px;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: 0.1875rem;
   box-sizing: border-box;
   border: 1.5px solid var(--border-soft);
   border-radius: 50%;
@@ -302,14 +302,14 @@
     background 0.15s;
 }
 .markSquare {
-  border-radius: 5px;
+  border-radius: 0.3125rem;
 }
 .optionPicked .mark,
 .optionRight .mark,
 .optionWrong .mark {
   border-color: var(--green);
   background: var(--green);
-  box-shadow: inset 0 0 0 3px var(--white);
+  box-shadow: inset 0 0 0 0.1875rem var(--white);
 }
 .optionWrong .mark {
   border-color: var(--error);
@@ -325,10 +325,10 @@
 .optionWrong .markSquare::after {
   content: '';
   position: absolute;
-  left: 4.5px;
+  left: 0.2813rem;
   top: 1px;
-  width: 4px;
-  height: 9px;
+  width: 0.25rem;
+  height: 0.5625rem;
   border: solid var(--white);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
@@ -337,7 +337,7 @@
 .optionText {
   min-width: 0;
   flex: 1;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
   color: var(--graphite);
 }
@@ -346,25 +346,25 @@
 }
 .optionText p {
   margin-top: 0;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
 }
 .optionText p + * {
-  margin-top: 10px;
+  margin-top: 0.625rem;
 }
 
 /* ─── Свой ответ ─── */
 .input {
   display: block;
   width: 100%;
-  max-width: 360px;
-  margin-top: 16px;
-  padding: 11px 14px;
+  max-width: 22.5rem;
+  margin-top: 1rem;
+  padding: 0.6875rem 0.875rem;
   box-sizing: border-box;
   border: 1px solid var(--border-input);
-  border-radius: 12px;
+  border-radius: 0.75rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--graphite);
   background: var(--white);
   transition:
@@ -388,32 +388,32 @@
 
 /* ─── Проверка ─── */
 .actions {
-  margin-top: 20px;
+  margin-top: 1.25rem;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 1rem;
   flex-wrap: wrap;
-  min-height: 48px;
+  min-height: 3rem;
 }
 .checkBtn,
 .nextBtn,
 .retryBtn {
-  height: 48px;
+  height: 3rem;
   border-radius: var(--radius-pill);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 0.5625rem;
   transition:
     background 0.16s,
     color 0.16s;
 }
 .checkBtn,
 .nextBtn {
-  padding: 0 30px;
+  padding: 0 1.875rem;
   border: none;
   background: var(--green);
   color: var(--white);
@@ -428,11 +428,11 @@
 }
 .nextBtn {
   margin-left: auto;
-  padding: 0 24px;
+  padding: 0 1.5rem;
 }
 .nextBtn svg {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.2;
@@ -441,7 +441,7 @@
 }
 .retryBtn {
   margin-left: auto;
-  padding: 0 30px;
+  padding: 0 1.875rem;
   border: 1.5px solid var(--green);
   background: transparent;
   color: var(--green);
@@ -458,14 +458,14 @@
 .againBtn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 12px;
+  gap: 0.4375rem;
+  height: 2.25rem;
+  padding: 0 0.75rem;
   border: none;
   border-radius: var(--radius-pill);
   background: transparent;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted-3);
   cursor: pointer;
@@ -474,8 +474,8 @@
     color 0.16s;
 }
 .againBtn svg {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -497,13 +497,13 @@
 .verdict {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 15px;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 .verdict svg {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;

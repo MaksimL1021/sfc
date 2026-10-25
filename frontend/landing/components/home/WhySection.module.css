@@ -1,19 +1,19 @@
 .why {
-  padding-block: clamp(56px, 7vw, 96px);
+  padding-block: clamp(3.5rem, 7vw, 6rem);
   /* keep the heading clear of the 74px sticky header when scrolled to via #why */
-  scroll-margin-top: 74px;
+  scroll-margin-top: 4.625rem;
 }
 .title {
   font-size: var(--fs-h2);
   font-weight: 700;
   letter-spacing: -0.02em;
-  margin-bottom: clamp(16px, 2.2vw, 28px);
+  margin-bottom: clamp(1rem, 2.2vw, 1.75rem);
 }
 .accent {
   text-decoration: underline;
   text-decoration-color: var(--green);
   text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
+  text-underline-offset: 0.3125rem;
 }
 /* gap:1px + border-coloured background shows through → continuous shared lines */
 .grid {
@@ -25,10 +25,10 @@
 }
 .fact {
   background: var(--white);
-  padding: clamp(30px, 2.8vw, 46px);
+  padding: clamp(1.875rem, 2.8vw, 2.875rem);
   display: flex;
   flex-direction: column;
-  min-height: clamp(200px, 16vw, 248px);
+  min-height: clamp(12.5rem, 16vw, 15.5rem);
 }
 .span3 {
   grid-column: span 3;
@@ -37,10 +37,10 @@
   grid-column: span 2;
 }
 .fact h3 {
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  margin-bottom: 11px;
+  margin-bottom: 0.6875rem;
 }
 .fact p {
   color: var(--muted);
@@ -49,7 +49,7 @@
 }
 .art {
   margin-top: auto;
-  padding-top: 28px;
+  padding-top: 1.75rem;
 }
 
 @media (max-width: 920px) {

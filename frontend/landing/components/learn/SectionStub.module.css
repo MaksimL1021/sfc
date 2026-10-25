@@ -1,5 +1,5 @@
 .wrap {
-  padding: clamp(48px, 9vw, 130px) 0;
+  padding: clamp(3rem, 9vw, 8.125rem) 0;
 }
 .title {
   font-size: var(--fs-h2);
@@ -8,7 +8,7 @@
   color: var(--graphite);
 }
 .note {
-  margin-top: 14px;
+  margin-top: 0.875rem;
   max-width: 56ch;
   font-size: var(--fs-lead);
   line-height: 1.5;

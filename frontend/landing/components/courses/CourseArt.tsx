@@ -27,7 +27,13 @@ export function CourseArt({ pattern, className }: { pattern: CoursePattern; clas
       style={
         className
           ? undefined
-          : { width: '46%', maxWidth: 185, height: 'auto', alignSelf: 'flex-end', flex: 'none' }
+          : {
+              width: '46%',
+              maxWidth: '11.5625rem',
+              height: 'auto',
+              alignSelf: 'flex-end',
+              flex: 'none',
+            }
       }
     >
       {dots.map((d, k) => (

@@ -4,8 +4,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 /* Путь `№5 / Классная работа / Тема / Задача 1` — он же ссылка в исходный блок и
@@ -13,7 +13,7 @@
    при наведении: постоянное превратило бы всю строку в сплошную линию. */
 .path {
   min-width: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.4;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -24,7 +24,7 @@
 .path:hover {
   color: var(--green);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 0.1875rem;
 }
 
 /* Ссылка на видео разбора: только значок цепи, без подписи. Поля дают палец-мишень,
@@ -36,9 +36,9 @@
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  margin: -6px 0 -6px -7px;
+  width: 2.125rem;
+  height: 2.125rem;
+  margin: -0.375rem 0 -0.375rem -0.4375rem;
   color: var(--green);
   text-decoration: none;
   transition: color 0.16s;
@@ -50,8 +50,8 @@
   content: '';
   position: absolute;
   left: 50%;
-  bottom: 4px;
-  width: 19px;
+  bottom: 0.25rem;
+  width: 1.1875rem;
   height: 1.5px;
   border-radius: 2px;
   background: currentColor;
@@ -67,8 +67,8 @@
   opacity: 1;
 }
 .videoLink svg {
-  width: 19px;
-  height: 19px;
+  width: 1.1875rem;
+  height: 1.1875rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;

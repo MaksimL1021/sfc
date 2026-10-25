@@ -3,27 +3,27 @@
 .section {
   position: relative;
   /* высота шапки ровно 75px → так секция достаёт до самого низа экрана, без белой полосы */
-  min-height: calc(100dvh - 75px);
+  min-height: calc(100dvh - 4.6875rem);
   overflow: hidden;
-  padding-top: clamp(28px, 4vw, 48px);
+  padding-top: clamp(1.75rem, 4vw, 3rem);
 }
 
 .head {
   position: relative;
-  max-width: 640px;
+  max-width: 40rem;
 }
 .title {
   display: inline-block;
-  font-size: clamp(32px, 4.4vw, 56px);
+  font-size: clamp(2rem, 4.4vw, 3.5rem);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.025em;
   color: var(--graphite);
-  border-bottom: 3px solid var(--green);
-  padding-bottom: 10px;
+  border-bottom: 0.1875rem solid var(--green);
+  padding-bottom: 0.625rem;
 }
 .lead {
-  margin-top: clamp(16px, 1.8vw, 24px);
+  margin-top: clamp(1rem, 1.8vw, 1.5rem);
   max-width: 52ch;
   font-size: var(--fs-lead);
   color: var(--muted);
@@ -48,7 +48,7 @@
   /* Веер чуть опущен (peek снизу меньше) — освобождает место сверху под окно отзыва.
      Согласовано с расчётом --pop-scale в ReviewsSection (там base reach уменьшен на ту же
      величину). overflow:hidden секции клипает лишнее снизу. */
-  bottom: -28px;
+  bottom: -1.75rem;
   width: 0;
   height: 0;
 }
@@ -67,14 +67,14 @@
    Зелёная «рубашка» игральной карты со светлым текстом. */
 .face {
   position: absolute;
-  left: -155px; /* половина ширины → центр карты на оси веера */
-  bottom: -104px; /* уход под нижний край в покое (карты сидят ниже) */
-  width: 310px;
-  height: 452px;
-  border-radius: 18px;
+  left: -9.6875rem; /* половина ширины → центр карты на оси веера */
+  bottom: -6.5rem; /* уход под нижний край в покое (карты сидят ниже) */
+  width: 19.375rem;
+  height: 28.25rem;
+  border-radius: 1.125rem;
   background: var(--green);
   border: 1px solid var(--green-deep);
-  box-shadow: 0 18px 40px -18px rgba(24, 35, 29, 0.5);
+  box-shadow: 0 1.125rem 2.5rem -1.125rem rgba(24, 35, 29, 0.5);
   overflow: hidden;
   /* Карты не кликабельны: раскрытие только по наведению (и Tab-фокусу), клик мышью
      ничего не «залипает» — курсор обычный. */
@@ -93,33 +93,33 @@
 /* при наведении лицо чуть приподнимается и подсвечивается (курсор остаётся над ним) */
 .card:hover .face,
 .card:focus-within .face {
-  transform: translateY(calc(-30px * var(--s, 1)))
+  transform: translateY(calc(-1.875rem * var(--s, 1)))
     translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1))) rotate(var(--rot))
     scale(calc(1.02 * var(--s, 1)));
   border-color: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 30px 60px -20px rgba(24, 35, 29, 0.6);
+  box-shadow: 0 1.875rem 3.75rem -1.25rem rgba(24, 35, 29, 0.6);
 }
 .card:focus-visible .face {
   outline: 2px solid var(--green-deep);
-  outline-offset: 3px;
+  outline-offset: 0.1875rem;
 }
 .face::before {
   content: '';
   position: absolute;
-  inset: 11px;
+  inset: 0.6875rem;
   border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 9px;
+  border-radius: 0.5625rem;
   pointer-events: none;
 }
 .rank {
   position: absolute;
-  top: 20px;
-  left: 22px;
+  top: 1.25rem;
+  left: 1.375rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   line-height: 0.95;
-  font-size: 44px;
+  font-size: 2.75rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--white);
@@ -127,16 +127,16 @@
 .rankBottom {
   top: auto;
   left: auto;
-  right: 22px;
-  bottom: 20px;
+  right: 1.375rem;
+  bottom: 1.25rem;
   transform: rotate(180deg); /* второй ранг вверх ногами, как на игральной карте */
 }
 .emblem {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 150px;
-  height: 150px;
+  width: 9.375rem;
+  height: 9.375rem;
   transform: translate(-50%, -50%);
   /* MathArt рисует зелёным → перекрашиваем в белый под зелёный фон */
   filter: brightness(0) invert(1);
@@ -151,7 +151,7 @@
    Масштаб — трансформом от верхнего правого угла, так верх и правый край не сдвигаются. */
 .full {
   position: fixed;
-  top: clamp(96px, 13vh, 140px);
+  top: clamp(6rem, 13vh, 8.75rem);
   /* Правый край окна = правый контент-край .container (совпадает с правым краем шапки,
      «Регистрация»). На экранах шире --maxw контейнер центрируется, поэтому к гаттеру
      добавляем внешнее поле (100vw - min(100vw, --maxw))/2. */
@@ -161,18 +161,18 @@
   /* Шире влево (окно прижато вправо, растёт левым краем). Точную ширину считает
      ReviewsSection (--pop-w): максимально широко, но с зазором ≥20px до текста лида слева
      на любой ширине. Фолбэк-clamp — для SSR до расчёта. */
-  width: var(--pop-w, clamp(440px, 48vw, 820px));
+  width: var(--pop-w, clamp(27.5rem, 48vw, 51.25rem));
   display: flex;
   flex-direction: column;
   background: var(--white);
   border: 1px solid var(--border);
-  border-radius: 20px;
-  box-shadow: 0 44px 90px -30px rgba(24, 35, 29, 0.35);
+  border-radius: 1.25rem;
+  box-shadow: 0 2.75rem 5.625rem -1.875rem rgba(24, 35, 29, 0.35);
   opacity: 0;
   /* Чуть ниже по высоте; низ короче верха. */
-  padding: 28px 38px 20px;
+  padding: 1.75rem 2.375rem 1.25rem;
   transform-origin: 100% 0;
-  transform: scale(var(--pop-scale, 1)) translateY(10px);
+  transform: scale(var(--pop-scale, 1)) translateY(0.625rem);
   transition:
     opacity 0.28s ease,
     transform 0.3s ease;
@@ -189,10 +189,10 @@
    Анимация без forwards → после въезда действует базовое (открытое) состояние,
    поэтому карта остаётся раскрытой, а наведение на другие карты всё ещё работает. */
 .intro .face {
-  transform: translateY(calc(-30px * var(--s, 1)))
+  transform: translateY(calc(-1.875rem * var(--s, 1)))
     translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1))) rotate(var(--rot))
     scale(calc(1.02 * var(--s, 1)));
-  box-shadow: 0 30px 60px -20px rgba(24, 35, 29, 0.6);
+  box-shadow: 0 1.875rem 3.75rem -1.25rem rgba(24, 35, 29, 0.6);
   border-color: rgba(255, 255, 255, 0.55);
   animation: introFaceIn 0.7s ease 0.1s backwards;
 }
@@ -206,64 +206,64 @@
 .fan:focus-within .intro:not(:focus-within) .face {
   transform: translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1)))
     rotate(var(--rot)) scale(var(--s, 1));
-  box-shadow: 0 18px 40px -18px rgba(24, 35, 29, 0.5);
+  box-shadow: 0 1.125rem 2.5rem -1.125rem rgba(24, 35, 29, 0.5);
   border-color: var(--green-deep);
 }
 .fan:hover .intro:not(:hover) .full,
 .fan:focus-within .intro:not(:focus-within) .full {
   opacity: 0;
-  transform: scale(var(--pop-scale, 1)) translateY(10px);
+  transform: scale(var(--pop-scale, 1)) translateY(0.625rem);
 }
 @keyframes introFaceIn {
   from {
     transform: translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1)))
       rotate(var(--rot)) scale(var(--s, 1));
-    box-shadow: 0 18px 40px -18px rgba(24, 35, 29, 0.5);
+    box-shadow: 0 1.125rem 2.5rem -1.125rem rgba(24, 35, 29, 0.5);
     border-color: var(--green-deep);
   }
 }
 @keyframes introFullIn {
   from {
     opacity: 0;
-    transform: scale(var(--pop-scale, 1)) translateY(10px);
+    transform: scale(var(--pop-scale, 1)) translateY(0.625rem);
   }
 }
 
 .scoreRow {
   display: flex;
   align-items: baseline;
-  gap: 9px;
+  gap: 0.5625rem;
 }
 .score {
-  font-size: 46px;
+  font-size: 2.875rem;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
   color: var(--green);
 }
 .scoreCap {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted-2);
 }
 .text {
-  margin: 22px 0 auto;
+  margin: 1.375rem 0 auto;
   color: var(--graphite);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.6;
 }
 .who {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding-top: 14px;
+  gap: 0.75rem;
+  padding-top: 0.875rem;
   border-top: 1px solid var(--border);
 }
 .name {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--graphite);
@@ -274,16 +274,16 @@
   .section {
     min-height: auto;
     overflow: visible;
-    padding-bottom: clamp(40px, 8vw, 64px);
+    padding-bottom: clamp(2.5rem, 8vw, 4rem);
   }
   .fan {
     position: static;
     width: 100%;
     height: auto;
-    margin-top: clamp(28px, 6vw, 40px);
+    margin-top: clamp(1.75rem, 6vw, 2.5rem);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 0.875rem;
   }
   .card {
     position: static;
@@ -298,10 +298,10 @@
     transform: none;
     pointer-events: auto;
     box-shadow: var(--shadow-soft);
-    padding: clamp(22px, 5vw, 30px);
+    padding: clamp(1.375rem, 5vw, 1.875rem);
   }
   .text {
-    margin: 14px 0;
+    margin: 0.875rem 0;
   }
 }
 

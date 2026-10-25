@@ -1,21 +1,21 @@
 .footer {
   background: var(--highlight);
   border-top: 1px solid var(--border);
-  padding-block: 28px;
+  padding-block: 1.75rem;
 }
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 48px;
+  gap: 3rem;
   text-align: center;
 }
 .grid h4 {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--muted-2);
-  margin-bottom: 18px;
+  margin-bottom: 1.125rem;
 }
 .col ul {
   list-style: none;
@@ -24,11 +24,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 11px;
+  gap: 0.6875rem;
 }
 .col a {
   color: var(--muted-3);
-  font-size: 15px;
+  font-size: 0.9375rem;
   transition: color 0.18s;
 }
 .col a:hover {
@@ -38,9 +38,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 1.5rem;
   flex-wrap: wrap;
-  margin-top: 40px;
+  margin-top: 2.5rem;
 }
 .copy {
   color: var(--muted-2);
@@ -50,7 +50,7 @@
 @media (max-width: 920px) {
   .grid {
     grid-template-columns: 1fr 1fr;
-    gap: 36px;
+    gap: 2.25rem;
   }
 }
 @media (max-width: 560px) {
@@ -60,6 +60,6 @@
   .bottom {
     flex-direction: column;
     align-items: center;
-    gap: 16px;
+    gap: 1rem;
   }
 }

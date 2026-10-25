@@ -1,8 +1,8 @@
 .allCourses {
-  padding-block: clamp(48px, 5.8vw, 80px);
+  padding-block: clamp(3rem, 5.8vw, 5rem);
   /* Каталог занимает высоту экрана под шапкой; паддинги сверху/снизу остаются
      (box-sizing: border-box → входят внутрь min-height), карточки тянутся по высоте. */
-  min-height: calc(100dvh - 75px);
+  min-height: calc(100dvh - 4.6875rem);
   display: flex;
   flex-direction: column;
 }
@@ -23,11 +23,11 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: 1.5rem;
   align-content: start;
   /* Немного выше естественной высоты (min-row), но с потолком — чтобы карты не были
      низкими, но и не раздувались на всю высоту экрана, как раньше. */
-  grid-auto-rows: minmax(clamp(500px, 54vh, 560px), auto);
+  grid-auto-rows: minmax(clamp(31.25rem, 54vh, 35rem), auto);
 }
 
 /* Входная анимация карточек при открытии каталога: плавное появление со сдвигом
@@ -49,7 +49,7 @@
 @keyframes cardIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translateY(0.625rem) scale(0.985);
   }
   to {
     opacity: 1;
@@ -64,7 +64,7 @@
 
 .empty {
   color: var(--muted);
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.6;
 }
 

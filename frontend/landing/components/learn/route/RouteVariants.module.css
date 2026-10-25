@@ -3,13 +3,13 @@
    линией внутри тира. Токены из globals.css, длинного тире в текстах нет. */
 
 .route {
-  --seq-col: 36px;
-  --seq-gap: 16px;
-  --row-gap: 14px;
+  --seq-col: 2.25rem;
+  --seq-gap: 1rem;
+  --row-gap: 0.875rem;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 1.75rem;
 }
 /* Единая сплошная линия через все кружки маршрута (в т.ч. сквозь разделители
    баллов). Позицию (top/height) задаёт компонент замером первого/последнего
@@ -36,7 +36,7 @@
 .tierHead {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 0.875rem;
   padding-left: calc(var(--seq-col) + var(--seq-gap));
   opacity: 0.62;
   transition: opacity 0.18s;
@@ -46,7 +46,7 @@
 }
 .tierText {
   flex: none;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 800;
   white-space: nowrap;
   color: var(--tier-color, var(--muted-2));
@@ -84,7 +84,7 @@
   background: var(--white);
   border: 1.5px solid var(--green);
   color: var(--green);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   transition:
@@ -105,10 +105,10 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 20px 22px;
+  gap: 0.9375rem;
+  padding: 1.25rem 1.375rem;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 1rem;
   background: var(--white);
   transition:
     border-color 0.18s ease,
@@ -117,18 +117,18 @@
 }
 .infoCard:hover {
   border-color: var(--green);
-  box-shadow: 0 8px 22px rgba(24, 35, 29, 0.1);
+  box-shadow: 0 0.5rem 1.375rem rgba(24, 35, 29, 0.1);
 }
 .infoTitle {
   flex: 1;
   min-width: 0;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 800;
   color: var(--graphite);
 }
 @media (max-width: 560px) {
   .infoCard {
-    padding: 14px 16px;
+    padding: 0.875rem 1rem;
   }
 }
 
@@ -138,10 +138,10 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 22px;
+  gap: 1rem;
+  padding: 1.25rem 1.375rem;
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 1rem;
   background: var(--white);
   transition:
     border-color 0.18s ease,
@@ -150,7 +150,7 @@
 }
 .card:hover {
   border-color: var(--green);
-  box-shadow: 0 8px 22px rgba(24, 35, 29, 0.1);
+  box-shadow: 0 0.5rem 1.375rem rgba(24, 35, 29, 0.1);
 }
 .cardDone {
   background: var(--green-tint);
@@ -160,20 +160,20 @@
 .cardTop {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 0.75rem;
   flex-wrap: wrap;
   text-decoration: none;
   color: inherit;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: 0.5rem;
 }
 .cardTop:focus-visible {
   outline: 2px solid var(--green);
-  outline-offset: 3px;
+  outline-offset: 0.1875rem;
 }
 .cardN {
   flex: none;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 800;
   color: var(--graphite);
 }
@@ -183,7 +183,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--green);
 }
@@ -192,19 +192,19 @@
 .cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 9px 16px;
+  gap: 0.5625rem 1rem;
 }
 /* Номер без работ: пунктирная плашка с пояснением вместо пустых столбиков, тот же
    приём, что у пустой грани на странице номера (`.newEmpty`), но пунктир серый:
    это пояснение, а не место под работу. */
 .pending {
-  padding: 14px 18px;
+  padding: 0.875rem 1.125rem;
   border: 1.5px dashed var(--border-soft);
-  border-radius: 12px;
+  border-radius: 0.75rem;
 }
 .pendingText {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.45;
   color: var(--muted);
@@ -222,22 +222,22 @@
 /* Живёт в .rowWrap с кружком, карточка — как инфо-блок (полная ширина, заголовок
    слева, галочка справа). Отдельный класс на случай будущих отличий (иконка/акцент). */
 .pyCard {
-  gap: 12px;
+  gap: 0.75rem;
 }
 .pyText {
   flex: 1;
   min-width: 0;
-  font-size: 16px;
+  font-size: 1rem;
   text-decoration: none;
   color: inherit;
-  border-radius: 6px;
+  border-radius: 0.375rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .pyText:focus-visible {
   outline: 2px solid var(--green);
-  outline-offset: 3px;
+  outline-offset: 0.1875rem;
 }
 /* «Python» + название — точно как шапка номера: маркер графитом (как №10), название
    зелёным (как топик номера). */
@@ -246,8 +246,8 @@
   color: var(--graphite);
 }
 .pyName {
-  margin-left: 10px;
-  font-size: 15px; /* один размер с топиком номера (.topic) — зелёный текст везде одинаков */
+  margin-left: 0.625rem;
+  font-size: 0.9375rem; /* один размер с топиком номера (.topic) — зелёный текст везде одинаков */
   font-weight: 600;
   color: var(--green);
 }
@@ -266,12 +266,12 @@
   overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 14px 17px 14px 22px;
+  gap: 0.9375rem;
+  padding: 0.875rem 1.0625rem 0.875rem 1.375rem;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 0.75rem;
   background: var(--white);
-  box-shadow: 0 1px 3px rgba(24, 35, 29, 0.06);
+  box-shadow: 0 1px 0.1875rem rgba(24, 35, 29, 0.06);
   transition:
     border-color 0.15s,
     background 0.15s,
@@ -284,7 +284,7 @@
   left: 0;
   top: 0;
   bottom: 0;
-  width: 4px;
+  width: 0.25rem;
   background: var(--green);
 }
 .work:hover {
@@ -295,15 +295,15 @@
 .workText {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   text-decoration: none;
   color: inherit;
   cursor: pointer;
 }
 .workText:focus-visible {
   outline: 2px solid var(--green);
-  outline-offset: 3px;
-  border-radius: 6px;
+  outline-offset: 0.1875rem;
+  border-radius: 0.375rem;
 }
 .workType {
   font-weight: 600;
@@ -329,9 +329,9 @@
 }
 .box {
   flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.4375rem;
   border: 1.5px solid var(--border-input);
   background: var(--white);
   position: relative;
@@ -389,11 +389,11 @@
 /* ─────────── Адаптив ─────────── */
 @media (max-width: 560px) {
   .route {
-    --seq-col: 32px;
-    --seq-gap: 12px;
+    --seq-col: 2rem;
+    --seq-gap: 0.75rem;
   }
   .card {
-    padding: 14px 16px;
+    padding: 0.875rem 1rem;
   }
   .topic {
     white-space: normal;

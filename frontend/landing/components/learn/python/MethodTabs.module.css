@@ -6,13 +6,13 @@
   --mt-line: rgba(24, 35, 29, 0.1);
   --mt-label: #6b776f;
   --mt-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  margin-top: 24px;
+  margin-top: 1.5rem;
   container-type: inline-size;
 }
 
 .methods {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px;
+  grid-template-columns: minmax(0, 1fr) 11.875rem;
 }
 
 .panel {
@@ -23,13 +23,13 @@
 
 .slide {
   display: grid;
-  gap: 16px;
-  padding: 26px 28px 30px;
+  gap: 1rem;
+  padding: 1.625rem 1.75rem 1.875rem;
 }
 
 .sig {
   font-family: var(--mt-mono);
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -39,16 +39,16 @@
 
 .row {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 16px;
-  padding-top: 16px;
+  grid-template-columns: 5.75rem minmax(0, 1fr);
+  gap: 1rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--mt-line);
 }
 
 .label {
-  padding-top: 4px;
+  padding-top: 0.25rem;
   font-family: var(--mt-mono);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -63,7 +63,7 @@
   margin-top: 0;
 }
 .text p {
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.6;
 }
 
@@ -72,7 +72,7 @@
   min-width: 0;
   overflow-x: auto;
   font-family: var(--mt-mono);
-  font-size: 14.5px;
+  font-size: 0.9063rem;
   line-height: 1.6;
   color: var(--graphite);
 }
@@ -90,10 +90,10 @@
   flex: 1 1 auto;
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 9px 12px 9px 14px;
+  min-height: 2.75rem;
+  padding: 0.5625rem 0.75rem 0.5625rem 0.875rem;
   font-family: var(--mt-mono);
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-align: left;
   color: var(--graphite);
   background: transparent;
@@ -123,7 +123,7 @@
 @keyframes mtRowIn {
   from {
     opacity: 0;
-    transform: translateX(28px);
+    transform: translateX(1.75rem);
   }
 }
 .slide > * {
@@ -161,19 +161,19 @@
   .tab {
     flex: 0 0 auto;
     white-space: nowrap;
-    padding: 10px 14px;
+    padding: 0.625rem 0.875rem;
   }
 }
 /* Узкая панель: ярлыки над содержимым, а не на поле. */
 @container (max-width: 420px) {
   .slide {
-    padding: 22px 18px 24px;
+    padding: 1.375rem 1.125rem 1.5rem;
   }
   .row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+    gap: 0.375rem;
   }
   .sig {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
 }

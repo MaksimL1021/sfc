@@ -333,7 +333,10 @@ function CodeEditor({
           ))}
         </div>
         <div className={styles.scroll}>
-          <div className={styles.stack} style={{ minHeight: `calc(${lines} * var(--lh) + 28px)` }}>
+          <div
+            className={styles.stack}
+            style={{ minHeight: `calc(${lines} * var(--lh) + 1.75rem)` }}
+          >
             {/* Хвостовой \n: иначе пустая последняя строка у <pre> схлопывается,
                 и каретка на ней уезжает ниже подсветки. */}
             <pre className={styles.highlight} aria-hidden="true">

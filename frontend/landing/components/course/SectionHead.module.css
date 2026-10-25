@@ -1,12 +1,12 @@
 .head {
   display: inline-block;
-  font-size: clamp(32px, 4.4vw, 56px);
+  font-size: clamp(2rem, 4.4vw, 3.5rem);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.025em;
   color: var(--graphite);
-  border-bottom: 3px solid var(--green);
-  padding-bottom: 10px;
+  border-bottom: 0.1875rem solid var(--green);
+  padding-bottom: 0.625rem;
 }
 
 /* underline={false}: снимаем зелёный акцент (одно-тарифный блок «Разовая»).
