@@ -14,18 +14,21 @@ export function flyToFavorites(origin: HTMLElement) {
   const from = origin.getBoundingClientRect();
   const to = target.getBoundingClientRect();
 
+  // Звёздочка в rem-пикселях: шире 1280px вёрстка масштабируется (globals.css).
+  const size = 22 * (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1);
+
   const clone = document.createElement('div');
   clone.setAttribute('aria-hidden', 'true');
   clone.innerHTML =
-    '<svg viewBox="0 0 24 24" width="22" height="22">' +
+    '<svg viewBox="0 0 24 24" width="100%" height="100%">' +
     '<path d="M12 3.4l2.65 5.37 5.93.86-4.29 4.18 1.01 5.9L12 17.02l-5.3 2.79 1.01-5.9L3.42 9.63l5.93-.86z" fill="var(--green)"/>' +
     '</svg>';
   Object.assign(clone.style, {
     position: 'fixed',
-    left: `${from.left + from.width / 2 - 11}px`,
-    top: `${from.top + from.height / 2 - 11}px`,
-    width: '22px',
-    height: '22px',
+    left: `${from.left + from.width / 2 - size / 2}px`,
+    top: `${from.top + from.height / 2 - size / 2}px`,
+    width: `${size}px`,
+    height: `${size}px`,
     zIndex: '9999',
     pointerEvents: 'none',
     transition: 'transform 0.55s cubic-bezier(.2,.8,.3,1), opacity 0.5s ease-in 0.05s',

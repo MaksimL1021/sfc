@@ -14,27 +14,27 @@
 /* Локальная (динамическая) шапка Избранного — вторая строка под глобальной. */
 .local {
   position: sticky;
-  top: 75px;
+  top: 4.6875rem;
   z-index: 15;
   background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: saturate(150%) blur(10px);
-  -webkit-backdrop-filter: saturate(150%) blur(10px);
+  backdrop-filter: saturate(150%) blur(0.625rem);
+  -webkit-backdrop-filter: saturate(150%) blur(0.625rem);
   border-bottom: 1px solid var(--border);
 }
 .localInner {
-  height: 56px;
+  height: 3.5rem;
   display: flex;
   align-items: center;
 }
 .tabs {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 1.375rem;
   overflow-x: auto;
 }
 .tab {
-  padding: 4px 0;
-  font-size: 15px;
+  padding: 0.25rem 0;
+  font-size: 0.9375rem;
   font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
@@ -53,18 +53,18 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -17px;
+  bottom: -1.0625rem;
   height: 2px;
   background: var(--green);
   border-radius: 2px;
 }
 
 .page {
-  padding: clamp(28px, 4vw, 56px) 0 clamp(60px, 9vw, 120px);
+  padding: clamp(1.75rem, 4vw, 3.5rem) 0 clamp(3.75rem, 9vw, 7.5rem);
 }
 .head {
   max-width: 62ch;
-  margin-bottom: clamp(24px, 3vw, 40px);
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
 }
 .title {
   font-size: var(--fs-h2);
@@ -73,13 +73,13 @@
   color: var(--graphite);
 }
 .lead {
-  margin-top: 10px;
+  margin-top: 0.625rem;
   font-size: var(--fs-lead);
   color: var(--muted);
 }
 
 .emptyState {
-  padding: clamp(30px, 5vw, 56px);
+  padding: clamp(1.875rem, 5vw, 3.5rem);
   border: 1px dashed var(--border-soft);
   border-radius: var(--radius-course);
   max-width: 70ch;
@@ -91,12 +91,12 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 1rem;
   max-width: 88ch;
 }
 
 .card {
-  padding: 20px 24px;
+  padding: 1.25rem 1.5rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-course);
   background: var(--white);
@@ -109,11 +109,11 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 1rem;
 }
 /* Путь вместо номера — единственное отличие карточки в Избранном. */
 .path {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--graphite);
@@ -123,7 +123,7 @@
   flex: none;
   line-height: 0;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   transition:
     transform 0.15s,
     opacity 0.15s;
@@ -139,31 +139,31 @@
 }
 
 .body {
-  margin-top: 12px;
-  padding: 22px;
+  margin-top: 0.75rem;
+  padding: 1.375rem;
   border: 1px dashed var(--border-soft);
-  border-radius: 14px;
+  border-radius: 0.875rem;
   color: var(--muted-2);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 /* ДЗ-тип: поле ввода + проверка. */
 .answer {
-  margin-top: 14px;
+  margin-top: 0.875rem;
 }
 .answerRow {
   display: flex;
-  gap: 10px;
+  gap: 0.625rem;
   align-items: center;
 }
 .input {
   flex: 1;
   min-width: 0;
-  padding: 11px 14px;
+  padding: 0.6875rem 0.875rem;
   border: 1px solid var(--border-input);
-  border-radius: 12px;
+  border-radius: 0.75rem;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--graphite);
   background: var(--white);
   transition: border-color 0.18s;
@@ -173,8 +173,8 @@
   border-color: var(--green);
 }
 .verdict {
-  margin-top: 8px;
-  font-size: 14px;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .correct {
@@ -188,8 +188,8 @@
 }
 
 .solToggle {
-  margin-top: 16px;
-  font-size: 15px;
+  margin-top: 1rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--green);
 }
@@ -198,26 +198,26 @@
 }
 
 .solution {
-  margin-top: 12px;
-  padding-top: 14px;
+  margin-top: 0.75rem;
+  padding-top: 0.875rem;
   border-top: 1px solid var(--border);
 }
 .tc {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--green);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 0.1875rem;
 }
 .solText {
-  margin-top: 10px;
-  font-size: 15px;
+  margin-top: 0.625rem;
+  font-size: 0.9375rem;
   line-height: 1.55;
   color: var(--muted-3);
 }
 .ansLine {
-  margin-top: 12px;
-  font-size: 15px;
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
   color: var(--graphite);
 }
 .ansCap {
@@ -227,7 +227,7 @@
 
 @media (max-width: 560px) {
   .card {
-    padding: 18px 18px;
+    padding: 1.125rem 1.125rem;
   }
   .answerRow {
     flex-direction: column;

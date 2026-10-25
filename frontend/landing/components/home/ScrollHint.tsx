@@ -49,7 +49,14 @@ export function ScrollHint() {
       onClick={scrollToWhy}
       aria-label="Листать к разделу «Коротко о главном»"
     >
-      <svg width="26" height="15" viewBox="0 0 26 15" fill="none" aria-hidden="true">
+      <svg
+        width="26"
+        height="15"
+        style={{ width: '1.625rem', height: '0.9375rem' }}
+        viewBox="0 0 26 15"
+        fill="none"
+        aria-hidden="true"
+      >
         <path
           d="M2 2 L13 13 L24 2"
           stroke="currentColor"

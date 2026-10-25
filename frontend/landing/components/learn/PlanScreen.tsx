@@ -259,7 +259,7 @@ function ScoreAxis({ value, onPick }: { value: Score; onPick: (s: Score) => void
       <div
         className={styles.axisFill}
         aria-hidden="true"
-        style={{ width: `calc((100% - 12px) * ${pos} / ${last})` }}
+        style={{ width: `calc((100% - 0.75rem) * ${pos} / ${last})` }}
       />
       <div className={styles.axisStops} aria-hidden="true">
         {SCORES.map((o, i) => (
@@ -306,7 +306,7 @@ function ScoreAxis({ value, onPick }: { value: Score; onPick: (s: Score) => void
       <span
         className={styles.thumb}
         aria-hidden="true"
-        style={{ left: `calc(6px + (100% - 12px) * ${pos} / ${last})` }}
+        style={{ left: `calc(0.375rem + (100% - 0.75rem) * ${pos} / ${last})` }}
       />
     </div>
   );

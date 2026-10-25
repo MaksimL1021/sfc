@@ -1,11 +1,11 @@
 .benefits {
-  padding-block: clamp(36px, 5vw, 72px);
+  padding-block: clamp(2.25rem, 5vw, 4.5rem);
 }
 .body {
-  margin-top: clamp(36px, 4.5vw, 64px);
+  margin-top: clamp(2.25rem, 4.5vw, 4rem);
   display: grid;
-  grid-template-columns: minmax(150px, 0.82fr) minmax(0, 2.5fr);
-  gap: clamp(24px, 4vw, 72px);
+  grid-template-columns: minmax(9.375rem, 0.82fr) minmax(0, 2.5fr);
+  gap: clamp(1.5rem, 4vw, 4.5rem);
   align-items: start;
 }
 /* The accent column stretches to the text column's height; the SVG fills that column
@@ -19,7 +19,7 @@
   position: absolute;
   top: 0;
   /* nudged a touch right (still within the gutter, no text overlap) */
-  left: 16px;
+  left: 1rem;
   width: 100%;
   height: auto;
   /* Fill the column width (no air on the right), but never taller than the text
@@ -44,19 +44,19 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(34px, 4vw, 52px) clamp(32px, 4vw, 64px);
+  gap: clamp(2.125rem, 4vw, 3.25rem) clamp(2rem, 4vw, 4rem);
 }
 .label {
-  font-size: clamp(19px, 1.9vw, 25px);
+  font-size: clamp(1.1875rem, 1.9vw, 1.5625rem);
   font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.18;
   color: var(--graphite);
-  margin-bottom: 10px;
+  margin-bottom: 0.625rem;
 }
 /* number (00, 01 …) as part of the subheading line, in the site green */
 .num {
-  margin-right: clamp(7px, 0.9vw, 12px);
+  margin-right: clamp(0.4375rem, 0.9vw, 0.75rem);
   color: var(--green);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -68,7 +68,7 @@
 .desc {
   color: var(--muted-3);
   line-height: 1.55;
-  font-size: clamp(15px, 1.2vw, 17px);
+  font-size: clamp(0.9375rem, 1.2vw, 1.0625rem);
   max-width: 42ch;
 }
 /* Emphasis word inside a description (e.g. БЕСПЛАТНЫЙ / СРАЗУ) */
@@ -80,7 +80,7 @@
 @media (max-width: 900px) {
   .body {
     grid-template-columns: 1fr;
-    gap: clamp(28px, 5vw, 40px);
+    gap: clamp(1.75rem, 5vw, 2.5rem);
   }
   .accentCol {
     display: none;
@@ -89,6 +89,6 @@
 @media (max-width: 560px) {
   .grid {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 1.5rem;
   }
 }

@@ -12,9 +12,9 @@
 /* Поля страницы даёт глобальный `.container`, как у номеров: карточки тянутся от
    «К курсам» до профиля в шапке курса. --head = высота шапки курса (74px + 1px). */
 .page {
-  --head: 75px;
-  padding-top: clamp(20px, 2.4vw, 36px);
-  padding-bottom: clamp(60px, 8vw, 120px);
+  --head: 4.6875rem;
+  padding-top: clamp(1.25rem, 2.4vw, 2.25rem);
+  padding-bottom: clamp(3.75rem, 8vw, 7.5rem);
 }
 
 /* ── Сегмент-контрол по номерам ──────────────────────────────────────────── */
@@ -22,13 +22,13 @@
    может стать много: тогда полоса прокручивается вбок, а не переносится. */
 .bar {
   display: flex;
-  margin-bottom: clamp(16px, 2vw, 24px);
+  margin-bottom: clamp(1rem, 2vw, 1.5rem);
 }
 .tabs {
   display: flex;
   gap: 2px;
   max-width: 100%;
-  padding: 4px;
+  padding: 0.25rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -41,10 +41,10 @@
 
 .tab {
   flex: none;
-  height: 36px;
-  padding: 0 18px;
+  height: 2.25rem;
+  padding: 0 1.125rem;
   border-radius: var(--radius-pill);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--muted-3);
@@ -65,7 +65,7 @@
 .tabOn:hover {
   background: var(--white);
   color: var(--green);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 0.1875rem rgba(0, 0, 0, 0.08);
 }
 
 /* Заголовок раздела скрыт визуально, но остаётся для скринридера. */
@@ -85,7 +85,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: clamp(16px, 2vw, 24px);
+  gap: clamp(1rem, 2vw, 1.5rem);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -102,7 +102,7 @@
   min-height: calc(100dvh - var(--head));
   display: flex;
   align-items: stretch;
-  padding-bottom: clamp(20px, 2.4vw, 36px);
+  padding-bottom: clamp(1.25rem, 2.4vw, 2.25rem);
 }
 .empty {
   flex: 1;
@@ -111,27 +111,27 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  min-height: 320px;
-  padding: clamp(32px, 5vw, 56px);
+  gap: 0.75rem;
+  min-height: 20rem;
+  padding: clamp(2rem, 5vw, 3.5rem);
   /* Звезда с текстом сидят чуть выше геометрического центра: добавляем нижний вес,
      и центрируемая группа поднимается вверх. */
-  padding-bottom: clamp(88px, 15vh, 190px);
+  padding-bottom: clamp(5.5rem, 15vh, 11.875rem);
   text-align: center;
   background: transparent;
   border: 1.5px dashed var(--green);
-  border-radius: 20px;
+  border-radius: 1.25rem;
 }
 /* Звезда над текстом — тот же значок, что ставит задачу в «Избранное»: прямой намёк,
    чем наполняется раздел. Без подложки — только контур. */
 .emptyStar {
   display: grid;
   place-items: center;
-  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
 }
 .emptyStar svg {
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   fill: none;
   stroke: var(--green);
   stroke-width: 1.5;

@@ -1,18 +1,15 @@
 .video {
-  padding-block: clamp(36px, 5vw, 72px);
+  padding-block: clamp(2.25rem, 5vw, 4.5rem);
 }
 .frame {
   position: relative;
   aspect-ratio: 16 / 9;
-  max-width: 900px;
-  margin-top: clamp(24px, 3vw, 40px);
+  max-width: 56.25rem;
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: radial-gradient(
-      120% 120% at 50% 0%,
-      rgba(47, 90, 67, 0.06),
-      rgba(47, 90, 67, 0.02) 60%
-    ),
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(47, 90, 67, 0.06), rgba(47, 90, 67, 0.02) 60%),
     var(--white);
   box-shadow: var(--shadow-soft);
   overflow: hidden;
@@ -24,8 +21,8 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: clamp(64px, 7vw, 84px);
-  height: clamp(64px, 7vw, 84px);
+  width: clamp(4rem, 7vw, 5.25rem);
+  height: clamp(4rem, 7vw, 5.25rem);
   border-radius: 50%;
   border: 1.5px solid var(--green);
   background: rgba(255, 255, 255, 0.7);

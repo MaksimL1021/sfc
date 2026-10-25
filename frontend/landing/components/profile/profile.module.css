@@ -4,48 +4,48 @@
    в globals.css с scoped-именем не совпадёт). */
 
 .section {
-  padding-block: clamp(32px, 4vw, 56px) clamp(56px, 8vw, 96px);
+  padding-block: clamp(2rem, 4vw, 3.5rem) clamp(3.5rem, 8vw, 6rem);
   /* короткий контент всё равно заполняет экран (футера на /profile нет) */
-  min-height: calc(100dvh - 75px);
+  min-height: calc(100dvh - 4.6875rem);
 }
 
 .shell {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: clamp(24px, 3vw, 48px);
+  grid-template-columns: 18.75rem minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
   align-items: start;
 }
 
 /* Левая «шапка» профиля — липкая колонка с идентити, тремя разделами и выходом. */
 .sidebar {
   position: sticky;
-  top: 90px;
+  top: 5.625rem;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.375rem;
   border: 1px solid var(--border);
-  border-radius: 24px;
-  padding: 20px;
+  border-radius: 1.5rem;
+  padding: 1.25rem;
 }
 .identity {
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 4px 4px 18px;
-  margin-bottom: 8px;
+  gap: 0.8125rem;
+  padding: 0.25rem 0.25rem 1.125rem;
+  margin-bottom: 0.5rem;
   border-bottom: 1px solid var(--border);
   overflow: hidden;
 }
 .avatar {
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   border-radius: 50%;
   background: var(--green);
   color: var(--white);
   display: grid;
   place-items: center;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 600;
 }
 .identityText {
@@ -55,7 +55,7 @@
 }
 .name {
   display: block;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.25;
   overflow: hidden;
@@ -65,7 +65,7 @@
 .email {
   display: block;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -75,15 +75,15 @@
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
 }
 .navItem {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  gap: 0.8125rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
   color: var(--muted-3);
   transition:
     background 0.16s,
@@ -95,8 +95,8 @@
 }
 .navIcon {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 1.375rem;
+  height: 1.375rem;
   color: var(--muted-2);
   transition: color 0.16s;
 }
@@ -110,19 +110,19 @@
   min-width: 0;
 }
 .navLabel {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
   white-space: nowrap;
 }
 .navHint {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted-2);
   white-space: nowrap;
 }
 .navActive {
   background: var(--green-tint);
   color: var(--green);
-  box-shadow: inset 3px 0 0 var(--green);
+  box-shadow: inset 0.1875rem 0 0 var(--green);
 }
 .navActive .navLabel {
   font-weight: 600;
@@ -138,16 +138,16 @@
 .logout {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
   width: 100%;
-  margin-top: 10px;
-  padding: 12px 14px;
+  margin-top: 0.625rem;
+  padding: 0.75rem 0.875rem;
   border: none;
   border-top: 1px solid var(--border);
-  border-radius: 0 0 14px 14px;
+  border-radius: 0 0 0.875rem 0.875rem;
   background: transparent;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
   color: var(--muted);
   text-align: left;
@@ -166,28 +166,28 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 1.375rem;
   animation: profileIn 0.4s ease both;
 }
 .pageTitle {
-  font-size: clamp(26px, 3vw, 34px);
+  font-size: clamp(1.625rem, 3vw, 2.125rem);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .pageSub {
-  margin-top: 6px;
+  margin-top: 0.375rem;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .panel {
   border: 1px solid var(--border);
-  border-radius: 24px;
-  padding: clamp(22px, 3vw, 32px);
+  border-radius: 1.5rem;
+  padding: clamp(1.375rem, 3vw, 2rem);
 }
 .note {
-  margin-top: 18px;
+  margin-top: 1.125rem;
   color: var(--muted-2);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .noteError {
   color: #b42318;
@@ -196,10 +196,10 @@
 /* Сообщения об успехе/ошибке над строками */
 .successMsg,
 .errorMsg {
-  margin-bottom: 18px;
-  padding: 11px 14px;
-  border-radius: 12px;
-  font-size: 14px;
+  margin-bottom: 1.125rem;
+  padding: 0.6875rem 0.875rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
 }
 .successMsg {
   color: var(--green);
@@ -218,9 +218,9 @@
 }
 .row {
   display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 16px;
-  padding: 16px 0;
+  grid-template-columns: 12.5rem 1fr;
+  gap: 1rem;
+  padding: 1rem 0;
   border-top: 1px solid var(--border);
 }
 .row:first-child {
@@ -229,7 +229,7 @@
 }
 .rowLabel {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .rowValue {
   margin: 0;
@@ -240,7 +240,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 1rem;
   min-width: 0;
 }
 .valueRow span {
@@ -253,7 +253,7 @@
   border: none;
   background: none;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--green);
   cursor: pointer;
@@ -266,16 +266,16 @@
 .editForm {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
 }
 .textInput {
   width: 100%;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 400;
-  padding: 11px 13px;
+  padding: 0.6875rem 0.8125rem;
   border: 1px solid var(--border-input);
-  border-radius: 12px;
+  border-radius: 0.75rem;
   background: var(--white);
   color: var(--graphite);
   transition:
@@ -285,31 +285,31 @@
 .textInput:focus {
   outline: none;
   border-color: var(--green);
-  box-shadow: 0 0 0 3px var(--green-tint);
+  box-shadow: 0 0 0 0.1875rem var(--green-tint);
 }
 .fieldHint {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .editActions {
   display: flex;
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 /* Оплата и доступ — карточки доступа */
 .access {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0.875rem;
 }
 .accessCard {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 20px 22px;
+  gap: 1.25rem;
+  padding: 1.25rem 1.375rem;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   transition:
     border-color 0.18s,
     box-shadow 0.18s;
@@ -323,18 +323,18 @@
 }
 /* Одинаковая ширина у «Продлить»/«Активен»/«Истёк» — кнопки встают ровным столбцом. */
 .accessAction {
-  min-width: 128px;
+  min-width: 8rem;
 }
 .accessTitle {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
 }
 .accessStatus {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 7px;
-  font-size: 13.5px;
+  gap: 0.5rem;
+  margin-top: 0.4375rem;
+  font-size: 0.8438rem;
 }
 .statusActive {
   color: var(--green);
@@ -344,8 +344,8 @@
 }
 .dot {
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 0.4375rem;
+  height: 0.4375rem;
   border-radius: 50%;
 }
 .dotActive {
@@ -357,20 +357,20 @@
 
 /* Пустое состояние */
 .empty {
-  padding: clamp(32px, 5vw, 56px);
+  padding: clamp(2rem, 5vw, 3.5rem);
   border: 1px dashed var(--border-soft);
-  border-radius: 24px;
+  border-radius: 1.5rem;
   text-align: center;
 }
 .emptyTitle {
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 .emptyText {
   max-width: 42ch;
-  margin: 10px auto 22px;
+  margin: 0.625rem auto 1.375rem;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 /* История покупок — таблица */
@@ -380,19 +380,19 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14.5px;
+  font-size: 0.9063rem;
 }
 .table th {
-  padding: 0 16px 14px 0;
+  padding: 0 1rem 0.875rem 0;
   text-align: left;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--muted);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 .table td {
-  padding: 16px 16px 16px 0;
+  padding: 1rem 1rem 1rem 0;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
@@ -407,9 +407,9 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 11px;
+  padding: 0.25rem 0.6875rem;
   border-radius: var(--radius-pill);
-  font-size: 12.5px;
+  font-size: 0.7813rem;
   font-weight: 500;
   color: var(--green);
   background: var(--green-tint);
@@ -419,20 +419,20 @@
 /* Загрузка — скелет в форме будущего контента (не спиннер) */
 .skel {
   background: var(--highlight);
-  border-radius: 24px;
+  border-radius: 1.5rem;
   animation: profilePulse 1.3s ease-in-out infinite;
 }
 .skelSidebar {
-  height: 340px;
+  height: 21.25rem;
 }
 .skelPanel {
-  height: 420px;
+  height: 26.25rem;
 }
 
 @keyframes profileIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(0.625rem);
   }
   to {
     opacity: 1;
@@ -457,14 +457,14 @@
 @media (max-width: 900px) {
   .shell {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 1.25rem;
   }
   .sidebar {
     position: static;
   }
   .nav {
     flex-direction: row;
-    gap: 8px;
+    gap: 0.5rem;
     overflow-x: auto;
     padding-bottom: 2px;
   }
@@ -475,15 +475,15 @@
     display: none;
   }
   .logout {
-    border-radius: 14px;
+    border-radius: 0.875rem;
   }
   .skelSidebar {
-    height: 96px;
+    height: 6rem;
   }
 }
 @media (max-width: 520px) {
   .row {
     grid-template-columns: 1fr;
-    gap: 4px;
+    gap: 0.25rem;
   }
 }

@@ -10,8 +10,8 @@
 .trigger {
   display: block;
   box-sizing: border-box;
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
   padding: 0;
   border: 1px solid var(--border-soft);
   border-radius: 50%;
@@ -30,8 +30,8 @@
 }
 /* Компактный вариант: «?» меньше и меньше бросается в глаза (мелкий текст). */
 .triggerSm {
-  width: 11px;
-  height: 11px;
+  width: 0.6875rem;
+  height: 0.6875rem;
 }
 
 /* «?» drawn as SVG text and centred geometrically (font-metric-independent) */
@@ -42,28 +42,28 @@
 }
 .glyph text {
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   fill: currentColor;
 }
 
 .tip {
   position: absolute;
-  bottom: calc(100% + 10px);
+  bottom: calc(100% + 0.625rem);
   left: 50%;
   z-index: 5;
   width: max-content;
-  max-width: 250px;
+  max-width: 15.625rem;
   /* grows out of the «?» below it */
   transform-origin: bottom center;
-  transform: translate(-50%, 8px) scale(0.94);
-  padding: 11px 13px;
+  transform: translate(-50%, 0.5rem) scale(0.94);
+  padding: 0.6875rem 0.8125rem;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 0.75rem;
   background: var(--highlight);
   box-shadow: var(--shadow-soft);
   color: var(--graphite);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 400;
   line-height: 1.45;
   text-align: left;
@@ -81,8 +81,8 @@
   position: absolute;
   top: 100%;
   left: 50%;
-  width: 10px;
-  height: 10px;
+  width: 0.625rem;
+  height: 0.625rem;
   transform: translate(-50%, -55%) rotate(45deg);
   background: var(--highlight);
   border-right: 1px solid var(--border);
@@ -101,11 +101,11 @@
   .tip {
     left: 0;
     transform-origin: bottom left;
-    transform: translate(0, 8px) scale(0.94);
-    max-width: min(250px, 78vw);
+    transform: translate(0, 0.5rem) scale(0.94);
+    max-width: min(15.625rem, 78vw);
   }
   .tip::after {
-    left: 8px;
+    left: 0.5rem;
   }
   .wrap:hover .tip,
   .wrap:focus-within .tip {

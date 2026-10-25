@@ -1,6 +1,6 @@
 .cta {
   text-align: center;
-  padding-block: clamp(60px, 8vw, 104px);
+  padding-block: clamp(3.75rem, 8vw, 6.5rem);
 }
 .title {
   font-size: var(--fs-h2);
@@ -8,16 +8,16 @@
   letter-spacing: -0.02em;
   color: var(--graphite);
   max-width: 18ch;
-  margin: 0 auto 16px;
+  margin: 0 auto 1rem;
 }
 .sub {
   color: var(--muted);
   font-size: var(--fs-lead);
   max-width: 46ch;
-  margin: 0 auto 36px;
+  margin: 0 auto 2.25rem;
 }
 .soonNote {
-  margin-top: 14px;
-  font-size: 14px;
+  margin-top: 0.875rem;
+  font-size: 0.875rem;
   color: var(--muted-2);
 }

@@ -76,8 +76,9 @@ cd frontend/landing && npm install && npm run dev      # :3000, /api прокс�
 
 - **Python:** ruff + mypy (`strict`, без `Any`) — настройки в корневом `pyproject.toml`. Сервис строго по
   слоям `router → service → repository → model`. Общие схемы берём из `sfc_schemas`, локально не дублируем.
-- **TypeScript/React:** Next.js 14 App Router, **CSS Modules** (НЕ Tailwind), prettier + eslint. Браузер
-  ходит на один origin `/api` (`lib/api.ts`), токены в localStorage (`lib/auth-api.ts`).
+- **TypeScript/React:** Next.js 14 App Router, **CSS Modules** (НЕ Tailwind), prettier + eslint.
+  Браузер ходит на один origin `/api` (`lib/api.ts`), токены в localStorage (`lib/auth-api.ts`).
+  **Размеры только в rem** (px / 16), кроме линий ≤2px и брейкпоинтов `@media` (см. «Грабли»).
 - Один self-contained `.html`-макет на экран живёт ВНЕ репо (см. «Дизайн»).
 
 ## Скиллы (Claude Code)
@@ -380,6 +381,16 @@ HTML-макеты — папка `SOS/макеты страниц` на маши
   текста держит сама строка. На узком экране рисунок возвращается в поток с
   `max-height: 320px`. Мобильные клетки `.qCond .condText th/td` с лишним классом
   намеренно: без него общее правило ячеек ниже по файлу перебивало медиазапрос.
+- **Вёрстка масштабируется целиком шире 1280px, поэтому размеры пишем в rem.** Эталон —
+  окно MacBook 1280×720, там `1rem = 16px`. В `globals.css` у `html` стоит
+  `font-size: max(16px, min(1.25vw, 2.25vh))`: на мониторе корневой кегль растёт, и страница
+  выглядит как увеличенная копия ноутбучной, а не мелким текстом в растянутых колонках (так
+  было, пока размеры стояли в px). Уже 1280 ничего не меняется, мобильные раскладки те же.
+  Правила: новые размеры в rem (`px / 16`); тонкие линии ≤2px и брейкпоинты в `@media`
+  оставляем в px (медиа-запросы rem не масштабирует). JS, который считает геометрию в
+  пикселях (веер `ReviewsSection`, звёздочка `flyToFavorites`), переводит замеры через
+  корневой кегль (`getComputedStyle(html).fontSize / 16`). CSS `zoom` для этого НЕ годится:
+  Chromium/Firefox умножают на него `vw`/`dvh`, а WebKit ломает раскладку.
 - **CSS Modules + `@keyframes`:** объявляй keyframes ВНУТРИ того же `*.module.css`, где стоит `animation`.
   css-loader скоупит имя анимации; глобальный `@keyframes` (в `globals.css`) с ним НЕ совпадёт → анимация
   молча не запустится. Так было сломано вращение hero-акцента.

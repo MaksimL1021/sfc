@@ -31,6 +31,16 @@ const MAXW = 2400;
 // Фолбэк-высота окна отзыва, если замер в DOM недоступен (SSR / первый кадр), px.
 const POPUP_MAX_H = 320;
 
+/**
+ * Сколько реальных пикселей в одном «пикселе макета». Вёрстка в rem, и шире 1280px
+ * корневой кегль растёт (см. `html` в globals.css), поэтому все замеры окна и DOM
+ * переводим в пиксели макета, а результат отдаём в rem: веер масштабируется вместе
+ * со страницей, а не остаётся маленьким на мониторе.
+ */
+function remScale(): number {
+  return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+}
+
 export function ReviewsSection() {
   const mid = (REVIEWS.length - 1) / 2;
   // Пока пользователь не тронул веер, карта «100» открыта (интро). После первого
@@ -57,8 +67,9 @@ export function ReviewsSection() {
   // контента шапки, чтобы крайние карты не выходили за «Главная»/«Регистрация»; >1:1 не растим.
   useEffect(() => {
     const fit = () => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const k = remScale();
+      const vw = window.innerWidth / k;
+      const vh = window.innerHeight / k;
       const gutter = Math.min(190, Math.max(22, 0.055 * vw));
       const contentW = Math.min(vw, MAXW) - 2 * gutter;
       // Веер ЗАПОЛНЯЕТ ширину контента шапки (как в референсе веер.png), но не выходит за неё.
@@ -77,7 +88,8 @@ export function ReviewsSection() {
   // левая четверть остаётся открытой). Ограничения: не заходить на текст лида слева и не
   // выходить за правый край шапки (правый край окна = правый контент-край .container).
   useEffect(() => {
-    const vw = window.innerWidth;
+    const k = remScale();
+    const vw = window.innerWidth / k;
     const gutter = Math.min(190, Math.max(22, 0.055 * vw));
     const rightMargin = (vw - Math.min(vw, MAXW)) / 2 + gutter;
     const rightEdge = vw - rightMargin; // правый край окна = правый край шапки
@@ -86,12 +98,12 @@ export function ReviewsSection() {
     const c91 = fanRef.current?.querySelector<HTMLElement>('[data-score="91"]');
     if (c91) {
       const r = c91.getBoundingClientRect();
-      targetLeft = r.right - 0.72 * r.width; // окно перекрывает карту «91» ~на 3/4 (чуть у́же слева)
+      targetLeft = (r.right - 0.72 * r.width) / k; // окно перекрывает карту «91» ~на 3/4 (чуть у́же слева)
     }
     if (leadRef.current) {
       const range = document.createRange();
       range.selectNodeContents(leadRef.current);
-      targetLeft = Math.max(targetLeft, range.getBoundingClientRect().right + 16);
+      targetLeft = Math.max(targetLeft, range.getBoundingClientRect().right / k + 16);
     }
     setPopWidth(Math.round(Math.max(440, Math.min(820, rightEdge - targetLeft))));
   }, [fanScale, tick]);
@@ -101,14 +113,15 @@ export function ReviewsSection() {
   // чтобы окно было максимально крупным и при этом гарантированно помещалось между шапкой и
   // веером. На высоких экранах avail большой → масштаб 1 (референс).
   useEffect(() => {
-    const vh = window.innerHeight;
+    const k = remScale();
+    const vh = window.innerHeight / k;
     const fanReach = 92 + 238 * fanScale; // веер опущен на 28px (.fan bottom:-28px)
     const fanTopHover = vh - fanReach - 30; // верх карты при наведении (подскок 30px)
     const popTop = Math.min(140, Math.max(96, 0.13 * vh));
     const avail = fanTopHover - popTop - 16;
     const heights = fanRef.current
       ? Array.from(fanRef.current.querySelectorAll<HTMLElement>('[data-full]')).map(
-          (el) => el.offsetHeight,
+          (el) => el.offsetHeight / k,
         )
       : [];
     const natH = heights.length ? Math.max(...heights) : POPUP_MAX_H;
@@ -134,7 +147,7 @@ export function ReviewsSection() {
           {
             '--s': fanScale,
             '--pop-scale': popScale,
-            ...(popWidth ? { '--pop-w': `${popWidth}px` } : {}),
+            ...(popWidth ? { '--pop-w': `${popWidth / 16}rem` } : {}),
           } as CSSProperties
         }
       >
@@ -144,8 +157,8 @@ export function ReviewsSection() {
           const x = Math.round(FAN_RADIUS * Math.sin(rad));
           const y = Math.round(FAN_RADIUS * (1 - Math.cos(rad)));
           const cardStyle = {
-            '--x': `${x}px`,
-            '--y': `${y}px`,
+            '--x': `${x / 16}rem`,
+            '--y': `${y / 16}rem`,
             '--rot': `${angle}deg`,
           } as CSSProperties;
 

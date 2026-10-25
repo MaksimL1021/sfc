@@ -1,29 +1,29 @@
 /* Экран ошибки раздела курса: тот же воздух и типографика, что на остальных
    экранах курса, без «аварийной» эстетики — это всё ещё страница сайта. */
 .wrap {
-  max-width: 560px;
+  max-width: 35rem;
   margin: 0 auto;
-  padding: 96px 24px 120px;
+  padding: 6rem 1.5rem 7.5rem;
   text-align: center;
 }
 
 .title {
-  margin: 0 0 14px;
+  margin: 0 0 0.875rem;
   font-size: clamp(1.6rem, 3vw, 2.2rem);
   letter-spacing: -0.02em;
   color: var(--graphite);
 }
 
 .text {
-  margin: 0 0 8px;
-  font-size: 16px;
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
   line-height: 1.6;
   color: var(--muted);
 }
 
 .digest {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted-2);
 }
 
@@ -31,17 +31,17 @@
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 28px;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
 }
 
 .retry {
-  padding: 12px 26px;
+  padding: 0.75rem 1.625rem;
   border: none;
   border-radius: var(--radius-pill);
   background: var(--green);
   color: #fff;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.16s;
@@ -51,11 +51,11 @@
 }
 
 .back {
-  padding: 12px 26px;
+  padding: 0.75rem 1.625rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   color: var(--graphite);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   text-decoration: none;
   transition:
