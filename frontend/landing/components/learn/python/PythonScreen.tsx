@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -54,8 +55,15 @@ export function PythonScreen({ courseId }: { courseId: string }) {
   // Активная (открытая справа) тема. Пришли по ссылке на тему (`?p=3.5`, так ведут
   // Python-шаги «Плана») — открываем её; иначе ту, на которой ученик остановился
   // (localStorage, ленивым инициализатором: без мигания 1.1).
+  //
+  // Тему из адреса берём через useSearchParams, а НЕ из window.location: при переходе
+  // по ссылке внутри сайта Next меняет адресную строку уже ПОСЛЕ отрисовки новой
+  // страницы, и window.location в этот момент ещё показывал «План» без `?p=`. Шаг
+  // маршрута открывал тогда последнюю прочитанную тему или 1.1, а по прямой ссылке
+  // (или после обновления страницы) всё работало.
+  const linked = linkedSub(useSearchParams().get('p'));
   const [active, setActive] = useState<string>(
-    () => readLinkedActive() ?? readSavedActive(courseId) ?? PYTHON_COURSE[0].subblocks[0].id,
+    () => linked ?? readSavedActive(courseId) ?? PYTHON_COURSE[0].subblocks[0].id,
   );
   // Раскрытые блоки: первый (как в референсе) и тот, где лежит активная тема.
   const [open, setOpen] = useState<Set<string>>(
@@ -77,6 +85,12 @@ export function PythonScreen({ courseId }: { courseId: string }) {
     setActive(subId);
     setOpen((prev) => (prev.has(blockId) ? prev : new Set(prev).add(blockId)));
   };
+
+  // Ссылка на другую тему, пока экран уже открыт (тот же маршрут, другой `?p=`):
+  // компонент не пересоздаётся, поэтому тему переключаем сами.
+  useEffect(() => {
+    if (linked) openSub(blockOf(linked), linked);
+  }, [linked]);
 
   // Запрос «прокрутить к задачам»: счётчик, а не флаг, чтобы повторный клик по
   // ссылке той же темы тоже срабатывал. Прокрутка в эффекте: он идёт после
@@ -471,15 +485,9 @@ function activeStorageKey(courseId: string): string {
   return `sfc:python-active:${courseId}`;
 }
 
-/** Тема из адреса (`?p=<id подблока>`, см. `pythonHref`), если она есть в программе.
- *  Экран клиентский (его монтирует LearnGate), поэтому адрес читаем прямо из window. */
-function readLinkedActive(): string | null {
-  try {
-    const linked = new URLSearchParams(window.location.search).get('p');
-    return linked && blockOf(linked) ? linked : null;
-  } catch {
-    return null;
-  }
+/** Тема из адреса (`?p=<id подблока>`, см. `pythonHref`), если она есть в программе. */
+function linkedSub(param: string | null): string | null {
+  return param && blockOf(param) ? param : null;
 }
 
 /** Сохранённая тема, если она ещё есть в программе (курс могли переписать). */
