@@ -41,14 +41,14 @@ export function useRealPlan(courseId: string) {
   const faceDoneCount = (number: string, face: Face) =>
     blocksOf(number, face).filter((slug) => blockDone(number, slug)).length;
 
-  /** Номер выполнен = отмечены ВСЕ его реальные КР и ДЗ (и есть хотя бы что отмечать). */
+  /** Номер выполнен = отмечены ВСЕ его реальные КР, ДЗ и NEW (и есть хотя бы что
+   *  отмечать). Появилась у номера NEW-работа, и он снова не выполнен, пока её не
+   *  пройдут: NEW это часть номера, а не необязательный довесок. */
   const numberDone = (number: string): boolean => {
-    const kr = blocksOf(number, 'kr');
-    const dz = blocksOf(number, 'dz');
-    if (kr.length === 0 && dz.length === 0) return false;
-    return (
-      kr.every((slug) => blockDone(number, slug)) && dz.every((slug) => blockDone(number, slug))
-    );
+    const faces: Face[] = ['kr', 'dz', 'new'];
+    const blocks = faces.flatMap((face) => blocksOf(number, face));
+    if (blocks.length === 0) return false;
+    return blocks.every((slug) => blockDone(number, slug));
   };
 
   const pyDoneCount = (number: string) =>
