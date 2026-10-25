@@ -55,7 +55,7 @@
   height: 1.125rem;
 }
 
-@media (max-width: 560px) {
+@container page (max-width: 35rem) {
   .bar {
     flex-direction: column;
     align-items: flex-start;

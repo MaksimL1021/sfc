@@ -120,7 +120,7 @@
   transform: translateX(0.1875rem);
 }
 
-@media (max-width: 920px) {
+@container page (max-width: 57.5rem) {
   .grid {
     grid-template-columns: 1fr;
     gap: clamp(1.875rem, 6vw, 2.75rem);
@@ -132,7 +132,7 @@
     margin-inline: auto;
   }
 }
-@media (max-width: 560px) {
+@container page (max-width: 35rem) {
   .row {
     grid-template-columns: 3rem minmax(0, 1fr) auto;
     gap: 0.875rem;

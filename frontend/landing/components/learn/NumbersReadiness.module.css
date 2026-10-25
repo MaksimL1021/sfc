@@ -69,7 +69,7 @@
   color: var(--muted-2);
 }
 
-@media (max-width: 720px) {
+@container page (max-width: 45rem) {
   .row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem 1rem;

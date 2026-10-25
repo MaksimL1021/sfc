@@ -380,7 +380,7 @@
   white-space: pre-wrap;
 }
 
-@media (max-width: 640px) {
+@container page (max-width: 40rem) {
   .testDetail {
     grid-template-columns: minmax(0, 1fr);
   }

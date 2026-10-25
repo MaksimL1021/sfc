@@ -145,7 +145,7 @@
 }
 
 /* Узкая колонка чтения: вкладки строкой над панелью, листаются вбок. */
-@container (max-width: 560px) {
+@container (max-width: 35rem) {
   .methods {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -165,7 +165,7 @@
   }
 }
 /* Узкая панель: ярлыки над содержимым, а не на поле. */
-@container (max-width: 420px) {
+@container (max-width: 26.25rem) {
   .slide {
     padding: 1.375rem 1.125rem 1.5rem;
   }

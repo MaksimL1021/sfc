@@ -56,7 +56,7 @@
   max-width: 15.625rem;
   /* grows out of the «?» below it */
   transform-origin: bottom center;
-  transform: translate(-50%, 0.5rem) scale(0.94);
+  transform: translate(calc(-50% + var(--tip-shift, 0px)), 0.5rem) scale(0.94);
   padding: 0.6875rem 0.8125rem;
   border: 1px solid var(--border);
   border-radius: 0.75rem;
@@ -80,7 +80,8 @@
   content: '';
   position: absolute;
   top: 100%;
-  left: 50%;
+  /* --tip-shift сдвигает окно внутрь экрана (InfoTip.tsx), стрелка остаётся над «?». */
+  left: calc(50% - var(--tip-shift, 0px));
   width: 0.625rem;
   height: 0.625rem;
   transform: translate(-50%, -55%) rotate(45deg);
@@ -93,43 +94,43 @@
 .wrap:focus-within .tip {
   opacity: 1;
   visibility: visible;
-  transform: translate(-50%, 0) scale(1);
+  transform: translate(calc(-50% + var(--tip-shift, 0px)), 0) scale(1);
 }
 
 /* Popup would overflow the left edge on narrow screens → pin it left-aligned */
-@media (max-width: 560px) {
+@container page (max-width: 35rem) {
   .tip {
     left: 0;
     transform-origin: bottom left;
-    transform: translate(0, 0.5rem) scale(0.94);
+    transform: translate(var(--tip-shift, 0px), 0.5rem) scale(0.94);
     max-width: min(15.625rem, 78vw);
   }
   .tip::after {
-    left: 0.5rem;
+    left: calc(0.5rem - var(--tip-shift, 0px));
   }
   .wrap:hover .tip,
   .wrap:focus-within .tip {
-    transform: translate(0, 0) scale(1);
+    transform: translate(var(--tip-shift, 0px), 0) scale(1);
   }
 }
 
 /* Respect reduced-motion: fade only, no slide/scale */
 @media (prefers-reduced-motion: reduce) {
   .tip {
-    transform: translate(-50%, 0);
+    transform: translate(calc(-50% + var(--tip-shift, 0px)), 0);
     transition:
       opacity 0.18s ease,
       visibility 0.18s ease;
   }
   .wrap:hover .tip,
   .wrap:focus-within .tip {
-    transform: translate(-50%, 0);
+    transform: translate(calc(-50% + var(--tip-shift, 0px)), 0);
   }
-  @media (max-width: 560px) {
+  @container page (max-width: 35rem) {
     .tip,
     .wrap:hover .tip,
     .wrap:focus-within .tip {
-      transform: translate(0, 0);
+      transform: translate(var(--tip-shift, 0px), 0);
     }
   }
 }

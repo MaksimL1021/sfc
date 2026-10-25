@@ -225,7 +225,7 @@
   color: var(--muted);
 }
 
-@media (max-width: 560px) {
+@container page (max-width: 35rem) {
   .card {
     padding: 1.125rem 1.125rem;
   }

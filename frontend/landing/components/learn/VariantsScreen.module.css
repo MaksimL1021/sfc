@@ -58,14 +58,19 @@
   font-size: 1rem;
   font-weight: 500;
   color: var(--ink);
-  white-space: nowrap;
+  /* В строку, пока влезает; длинный раздел на телефоне переносится, а не выталкивает
+     счётчик за экран. Линия-разделитель тогда держит минимум. */
+  min-width: 0;
+  text-wrap: balance;
 }
 .secLine {
   flex: 1;
+  min-width: 1.5rem;
   height: 0;
   border-top: 0.5px solid var(--line);
 }
 .secCount {
+  flex: none;
   font-size: 0.75rem;
   color: var(--ink-3);
 }
@@ -198,7 +203,7 @@
 }
 
 /* ---- < 640px ---- */
-@media (max-width: 640px) {
+@container page (max-width: 40rem) {
   .hero {
     padding: 1.75rem 1.25rem;
   }
