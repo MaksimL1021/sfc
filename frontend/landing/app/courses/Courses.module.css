@@ -6,10 +6,10 @@
   display: flex;
   flex-direction: column;
 }
-/* Каталог на всю ширину экрана: без max-width контейнера, только боковые
-   отступы-гаттеры, чтобы карточки не липли к самым краям. */
 .wide {
   width: 100%;
+  max-width: var(--maxw);
+  margin-inline: auto;
   padding-inline: var(--gutter);
   flex: 1;
   display: flex;

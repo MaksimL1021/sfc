@@ -1,5 +1,5 @@
 .how {
-  padding-block: clamp(1.75rem, 3.4vw, 3.125rem);
+  padding-block: clamp(1.75rem, 3.4vw, 3.06rem);
 }
 .title {
   font-size: var(--fs-h2);
@@ -20,7 +20,7 @@
      поэтому auto-колонка схлопнулась бы в 0; фикс. ширина это закрывает и заодно не
      зависит от того, как движок трактует размеры dimensionless SVG. */
   grid-template-columns: minmax(0, 0.9fr) 1.125rem minmax(0, 1.1fr);
-  gap: clamp(1rem, 2vw, 1.875rem);
+  gap: clamp(1rem, 2vw, 1.8rem);
   align-items: stretch;
   border-top: 1px solid var(--green);
   padding-top: clamp(1.5rem, 3vw, 2.5rem);
@@ -75,12 +75,12 @@
 .list {
   display: flex;
   flex-direction: column;
-  padding-right: clamp(1.25rem, 2.6vw, 2.5rem);
+  padding-right: clamp(1.25rem, 2.6vw, 2.34rem);
 }
 .step {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: clamp(1rem, 1.8vw, 1.75rem);
+  gap: clamp(1rem, 1.8vw, 1.62rem);
   align-items: start;
   padding: 0.875rem 0;
 }
@@ -96,7 +96,7 @@
   position: absolute;
   top: calc(-1 * clamp(1.5rem, 3vw, 2.5rem) - 1px);
   bottom: 0;
-  right: calc(-1 * clamp(1.25rem, 2.6vw, 2.5rem));
+  right: calc(-1 * clamp(1.25rem, 2.6vw, 2.34rem));
   width: 1px;
   background: var(--green);
 }

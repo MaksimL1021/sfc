@@ -1,5 +1,5 @@
 .page {
-  padding: clamp(1.875rem, 4vw, 3.75rem) 0 clamp(3.75rem, 9vw, 7.5rem);
+  padding: clamp(1.875rem, 4vw, 3.6rem) 0 clamp(3.75rem, 9vw, 7.5rem);
 }
 /* Заголовок экрана и вводная плашка убраны: лента идёт сразу под шапкой курса,
    поэтому у .feed нет своего отступа сверху (его задаёт padding у .page). */
@@ -96,7 +96,7 @@
 }
 .cardTitle {
   padding-right: 1.625rem;
-  font-size: clamp(1.1875rem, 1.5vw, 1.5rem);
+  font-size: clamp(1.1875rem, 1.5vw, 1.35rem);
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--graphite);
@@ -359,7 +359,7 @@
   color: var(--muted-3);
 }
 .titleInput {
-  font-size: clamp(1.1875rem, 1.5vw, 1.5rem);
+  font-size: clamp(1.1875rem, 1.5vw, 1.35rem);
   font-weight: 650;
   letter-spacing: -0.01em;
 }

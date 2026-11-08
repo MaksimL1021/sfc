@@ -25,10 +25,10 @@
 }
 .fact {
   background: var(--white);
-  padding: clamp(1.875rem, 2.8vw, 2.875rem);
+  padding: clamp(1.875rem, 2.8vw, 2.52rem);
   display: flex;
   flex-direction: column;
-  min-height: clamp(12.5rem, 16vw, 15.5rem);
+  min-height: clamp(12.5rem, 16vw, 14.4rem);
 }
 .span3 {
   grid-column: span 3;

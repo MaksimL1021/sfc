@@ -26,16 +26,19 @@ const FAN_WIDTH = 1310;
 const FAN_HEIGHT = 560;
 // Совпадает с CSS-токеном --maxw (макс. ширина .container). Нужен, чтобы на экранах шире
 // --maxw считать контент-края шапки с учётом внешних полей центрированного контейнера.
-const MAXW = 2400;
+const MAXW = 1440;
+// Потолок поля --gutter: 5.5vw при ширине 1440px.
+const GUTTER_MAX = 79.2;
+// Потолок высоты композиции, токен --stage-h.
+const STAGE_H = 900;
 // Максимальная естественная высота окна отзыва (самый длинный отзыв на узком экране), px.
 // Фолбэк-высота окна отзыва, если замер в DOM недоступен (SSR / первый кадр), px.
 const POPUP_MAX_H = 320;
 
 /**
- * Сколько реальных пикселей в одном «пикселе макета». Вёрстка в rem, и шире 1280px
- * корневой кегль растёт (см. `html` в globals.css), поэтому все замеры окна и DOM
- * переводим в пиксели макета, а результат отдаём в rem: веер масштабируется вместе
- * со страницей, а не остаётся маленьким на мониторе.
+ * Сколько реальных пикселей в одном «пикселе макета». Вёрстка в rem, а кегль браузера
+ * может быть не 16px (настройка шрифта), поэтому замеры окна и DOM переводим в пиксели
+ * макета, а результат отдаём в rem.
  */
 function remScale(): number {
   return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
@@ -70,11 +73,11 @@ export function ReviewsSection() {
       const k = remScale();
       const vw = window.innerWidth / k;
       const vh = window.innerHeight / k;
-      const gutter = Math.min(190, Math.max(22, 0.055 * vw));
+      const gutter = Math.min(GUTTER_MAX, Math.max(22, 0.055 * vw));
       const contentW = Math.min(vw, MAXW) - 2 * gutter;
       // Веер ЗАПОЛНЯЕТ ширину контента шапки (как в референсе веер.png), но не выходит за неё.
       // Потолок 1.2 не даёт картам стать гигантскими на очень широких мониторах.
-      const s = Math.min(1.2, contentW / FAN_WIDTH, (vh - 150) / FAN_HEIGHT);
+      const s = Math.min(1.2, contentW / FAN_WIDTH, (Math.min(vh, STAGE_H) - 150) / FAN_HEIGHT);
       setFanScale(Math.max(0.45, Number(s.toFixed(3))));
       setTick((t) => t + 1);
     };
@@ -90,7 +93,7 @@ export function ReviewsSection() {
   useEffect(() => {
     const k = remScale();
     const vw = window.innerWidth / k;
-    const gutter = Math.min(190, Math.max(22, 0.055 * vw));
+    const gutter = Math.min(GUTTER_MAX, Math.max(22, 0.055 * vw));
     const rightMargin = (vw - Math.min(vw, MAXW)) / 2 + gutter;
     const rightEdge = vw - rightMargin; // правый край окна = правый край шапки
 
@@ -114,7 +117,8 @@ export function ReviewsSection() {
   // веером. На высоких экранах avail большой → масштаб 1 (референс).
   useEffect(() => {
     const k = remScale();
-    const vh = window.innerHeight / k;
+    // Веер и окно сходятся к центру экрана выше «сцены» (--lift в Reviews.module.css).
+    const vh = Math.min(window.innerHeight / k, STAGE_H);
     const fanReach = 92 + 238 * fanScale; // веер опущен на 28px (.fan bottom:-28px)
     const fanTopHover = vh - fanReach - 30; // верх карты при наведении (подскок 30px)
     const popTop = Math.min(140, Math.max(96, 0.13 * vh));

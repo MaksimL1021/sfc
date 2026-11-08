@@ -16,6 +16,9 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* На высоком мониторе экран не растягивается, а стоит по центру. */
+  max-height: 50rem;
+  margin-block: auto;
 }
 
 /* Шапка страницы: заголовок + кнопка на курсы (единственный funnel) */
@@ -29,7 +32,7 @@
   margin: 0;
 }
 .intro {
-  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  font-size: clamp(1.75rem, 3vw, 2.7rem);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -60,7 +63,7 @@
   min-width: 0;
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: clamp(1.5rem, 3.4vw, 3.25rem);
+  gap: clamp(1.5rem, 3.4vw, 3.06rem);
   align-items: stretch;
 }
 
@@ -80,7 +83,7 @@
      из-за чего фотоколонка схлопывалась и весь экран разъезжался (в Chromium/Яндексе
      работало). Значение подобрано под прежний height:90% (карточка ~85.7dvh) с учётом
      высоты шапки, padding-block и плашки — совпадает попиксельно, вид не меняется. */
-  width: calc(57dvh - 5rem);
+  width: calc(var(--stage-h) * 0.57 - 5rem);
   max-width: 100%;
   height: auto;
   max-height: 100%;

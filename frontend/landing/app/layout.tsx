@@ -6,7 +6,6 @@ import localFont from 'next/font/local';
 import { Header } from '@/components/layout/Header';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { AuthProvider } from '@/lib/auth';
-import { UI_SCALE_SCRIPT } from '@/lib/ui-scale';
 
 import './globals.css';
 
@@ -57,13 +56,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   //
   // Цена: страницы больше не отдаются из пререндера. Для этого сайта это
   // миллисекунды на запрос, а экраны курса и так были динамическими.
-  const nonce = headers().get('x-nonce') ?? undefined;
+  headers();
 
   return (
-    <html lang="ru" className={`${inter.variable} ${logic.variable}`} suppressHydrationWarning>
-      <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: UI_SCALE_SCRIPT }} />
-      </head>
+    <html lang="ru" className={`${inter.variable} ${logic.variable}`}>
       <body>
         <AuthProvider>
           <Header />

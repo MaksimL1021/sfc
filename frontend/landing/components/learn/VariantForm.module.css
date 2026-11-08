@@ -28,7 +28,7 @@
 }
 .title {
   margin: 0;
-  font-size: clamp(1.25rem, 1.8vw, 1.75rem);
+  font-size: clamp(1.25rem, 1.8vw, 1.62rem);
   font-weight: 650;
   letter-spacing: -0.01em;
   color: var(--graphite);

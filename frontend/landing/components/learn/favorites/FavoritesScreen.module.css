@@ -13,8 +13,8 @@
    «К курсам» до профиля в шапке курса. --head = высота шапки курса (74px + 1px). */
 .page {
   --head: 4.6875rem;
-  padding-top: clamp(1.25rem, 2.4vw, 2.25rem);
-  padding-bottom: clamp(3.75rem, 8vw, 7.5rem);
+  padding-top: clamp(1.25rem, 2.4vw, 2.16rem);
+  padding-bottom: clamp(3.75rem, 8vw, 7.2rem);
 }
 
 /* ── Сегмент-контрол по номерам ──────────────────────────────────────────── */
@@ -102,7 +102,7 @@
   min-height: calc(100dvh - var(--head));
   display: flex;
   align-items: stretch;
-  padding-bottom: clamp(1.25rem, 2.4vw, 2.25rem);
+  padding-bottom: clamp(1.25rem, 2.4vw, 2.16rem);
 }
 .empty {
   flex: 1;

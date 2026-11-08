@@ -1,5 +1,5 @@
 .wrap {
-  padding: clamp(3rem, 9vw, 8.125rem) 0;
+  padding: clamp(3rem, 9vw, 8.1rem) 0;
 }
 .title {
   font-size: var(--fs-h2);

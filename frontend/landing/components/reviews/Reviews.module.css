@@ -5,7 +5,9 @@
   /* высота шапки ровно 75px → так секция достаёт до самого низа экрана, без белой полосы */
   min-height: calc(100dvh - 4.6875rem);
   overflow: hidden;
-  padding-top: clamp(1.75rem, 4vw, 3rem);
+  /* Выше «сцены» заголовок и веер сходятся к центру: иначе между ними пустота. */
+  --lift: max(0px, (100dvh - 56.25rem) / 2);
+  padding-top: calc(clamp(1.75rem, 4vw, 3rem) + var(--lift));
 }
 
 .head {
@@ -48,7 +50,7 @@
   /* Веер чуть опущен (peek снизу меньше) — освобождает место сверху под окно отзыва.
      Согласовано с расчётом --pop-scale в ReviewsSection (там base reach уменьшен на ту же
      величину). overflow:hidden секции клипает лишнее снизу. */
-  bottom: -1.75rem;
+  bottom: calc(-1.75rem + var(--lift));
   width: 0;
   height: 0;
 }
@@ -151,7 +153,7 @@
    Масштаб — трансформом от верхнего правого угла, так верх и правый край не сдвигаются. */
 .full {
   position: fixed;
-  top: clamp(6rem, 13vh, 8.75rem);
+  top: calc(clamp(6rem, 13vh, 8.75rem) + var(--lift));
   /* Правый край окна = правый контент-край .container (совпадает с правым краем шапки,
      «Регистрация»). На экранах шире --maxw контейнер центрируется, поэтому к гаттеру
      добавляем внешнее поле (100vw - min(100vw, --maxw))/2. */
@@ -161,7 +163,7 @@
   /* Шире влево (окно прижато вправо, растёт левым краем). Точную ширину считает
      ReviewsSection (--pop-w): максимально широко, но с зазором ≥20px до текста лида слева
      на любой ширине. Фолбэк-clamp — для SSR до расчёта. */
-  width: var(--pop-w, clamp(27.5rem, 48vw, 51.25rem));
+  width: var(--pop-w, clamp(27.5rem, 48vw, 43.2rem));
   display: flex;
   flex-direction: column;
   background: var(--white);

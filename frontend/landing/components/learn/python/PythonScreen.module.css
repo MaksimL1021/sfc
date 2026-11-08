@@ -384,8 +384,8 @@
   /* Левый отступ заметно больше правого: с открытой панелью текст должен отойти
      от неё, иначе колонка липнет к списку. У Яндекса разрыв ещё шире, тут взят
      умеренный. Порядок значений: верх / право / низ / ЛЕВО. */
-  padding: clamp(1.75rem, 4vw, 3.75rem) clamp(1.5rem, 5vw, 4.5rem) clamp(4rem, 9vw, 7.5rem)
-    clamp(1.75rem, 7.5vw, 8.125rem);
+  padding: clamp(1.75rem, 4vw, 3.6rem) clamp(1.5rem, 5vw, 4.5rem) clamp(4rem, 9vw, 7.5rem)
+    max(clamp(1.75rem, 7.5vw, 6.75rem), calc((100vw - var(--side) - var(--col)) / 2));
   min-width: 0;
   transition:
     margin-left var(--nav-anim) cubic-bezier(0.4, 0, 0.2, 1),
