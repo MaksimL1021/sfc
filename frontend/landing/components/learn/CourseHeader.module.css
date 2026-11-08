@@ -209,15 +209,64 @@
   }
 }
 
-/* Узкие экраны: ряд прокручивается по горизонтали (полноценная мобильная
-   свёртка — отдельная задача из спеки). */
+/* Телефон: «назад» и профиль стоят на месте, вбок листаются только разделы. */
 @container page (max-width: 53.75rem) {
   .inner {
-    gap: 1.25rem;
-    overflow-x: auto;
+    gap: 0.5rem;
+  }
+  .back {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-left: -0.75rem;
+    /* Подпись остаётся для скринридера, на экране только стрелка. */
+    font-size: 0;
+  }
+  .back::before {
+    content: '←';
+    font-size: 1.375rem;
   }
   .sections {
+    flex: 1;
+    min-width: 0;
+    align-self: stretch;
     gap: 1.375rem;
     margin-inline: 0;
+    padding-right: 1.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+  }
+  .sections::-webkit-scrollbar {
+    display: none;
+  }
+  .sections a {
+    position: relative;
+  }
+  .sections a::before {
+    content: '';
+    position: absolute;
+    inset: -0.75rem 0;
+  }
+  .active::after {
+    bottom: -1.5625rem;
+  }
+  .editSwitch {
+    position: relative;
+    inset: auto;
+    transform: none;
+  }
+  .editSwitch::before {
+    content: '';
+    position: absolute;
+    inset: -0.625rem -0.25rem;
+  }
+  .profileName {
+    display: none;
+  }
+  .profile {
+    padding: 0.4375rem;
   }
 }

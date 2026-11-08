@@ -134,3 +134,14 @@
     }
   }
 }
+
+@media (pointer: coarse) {
+  .trigger {
+    position: relative;
+  }
+  .trigger::after {
+    content: '';
+    position: absolute;
+    inset: -0.875rem;
+  }
+}

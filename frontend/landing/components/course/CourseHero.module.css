@@ -1,16 +1,16 @@
 .hero {
   /* Экран курса открывается по центру: hero занимает высоту вьюпорта (минус шапка
      74px + 1px бордер), а его содержимое центрируется по вертикали. */
-  min-height: calc(100dvh - 4.6875rem);
+  min-height: calc(var(--stage-h) - 4.6875rem);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-block: clamp(2.25rem, 4.6vw, 4.25rem) clamp(3.5rem, 7vw, 6rem);
+  padding-block: clamp(2.25rem, 4.6vw, 4.14rem) clamp(3.5rem, 7vw, 6rem);
 }
 .grid {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
-  gap: clamp(2rem, 4vw, 4rem);
+  gap: clamp(2rem, 4vw, 3.6rem);
   /* Текст и картинка выровнены по центру друг относительно друга. */
   align-items: center;
 }

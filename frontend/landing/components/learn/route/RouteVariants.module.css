@@ -409,3 +409,19 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (pointer: coarse) {
+  .check::after {
+    content: '';
+    position: absolute;
+    inset: -0.625rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .workText,
+  .pyText {
+    padding-block: 0.75rem;
+    margin-block: -0.75rem;
+  }
+}

@@ -1,5 +1,5 @@
 .page {
-  padding-bottom: clamp(4rem, 8vw, 7.5rem);
+  padding-bottom: clamp(4rem, 8vw, 7.2rem);
 }
 
 /* ─────────────────────────── Хиро (открытая композиция) ─────────────────────────── */
@@ -21,7 +21,7 @@
 .readRow {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: clamp(1.75rem, 4vw, 3.75rem);
+  gap: clamp(1.75rem, 4vw, 3.6rem);
   align-items: stretch;
 }
 .readReady {
@@ -282,7 +282,7 @@
 
 /* ─────────────────────────── Маршрут ─────────────────────────── */
 .block {
-  margin-top: clamp(1.25rem, 3vw, 2.75rem);
+  margin-top: clamp(1.25rem, 3vw, 2.7rem);
 }
 .h2 {
   font-size: var(--fs-sec);

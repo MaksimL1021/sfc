@@ -2,7 +2,7 @@
   padding-block: clamp(2.25rem, 5vw, 4.5rem);
   /* Последний блок страницы курса: футера тут нет, поэтому добавляем немного
      воздуха снизу, чтобы «Тарифы и оплата» не упирались в край окна. */
-  margin-bottom: clamp(1.5rem, 3vw, 2.75rem);
+  margin-bottom: clamp(1.5rem, 3vw, 2.7rem);
 }
 
 .grid {
@@ -11,7 +11,7 @@
      надпись стояла одинаково во всех состояниях (флагман / одно-тарифный / владелец). */
   margin-top: clamp(0.75rem, 1.7vw, 1.375rem);
   display: flex;
-  gap: clamp(0.875rem, 1.4vw, 1.375rem);
+  gap: clamp(0.875rem, 1.4vw, 1.26rem);
   align-items: stretch;
 }
 
@@ -23,7 +23,7 @@
   overflow: hidden;
   min-width: 0;
   flex: 1 1 0;
-  padding: clamp(1.875rem, 3.2vw, 3.25rem);
+  padding: clamp(1.875rem, 3.2vw, 2.88rem);
   background-color: var(--p-bg);
   border: 1px solid var(--p-border);
   color: var(--p-fg);
@@ -34,9 +34,9 @@
     border-color 0.35s ease;
 }
 .hero {
-  min-height: clamp(18.75rem, 28vw, 26.25rem);
+  min-height: clamp(18.75rem, 28vw, 25.2rem);
   flex-grow: 1.4;
-  --price-fs: clamp(3rem, 5.6vw, 5.125rem);
+  --price-fs: clamp(3rem, 5.6vw, 5.04rem);
 }
 /* Одиночная панель «Разовая» (не в гриде): отбиваем от заголовка тем же
    отступом, что грид даёт двухпанельному блоку, чтобы «Тарифы и оплата» не
@@ -46,7 +46,7 @@
 }
 .alt {
   flex-grow: 1;
-  --price-fs: clamp(2.125rem, 3.6vw, 3.25rem);
+  --price-fs: clamp(2.125rem, 3.6vw, 3.24rem);
 }
 
 /* default: «Разом» green, «Помесячно» white */
@@ -81,7 +81,7 @@
 /* swap the schemes while the monthly panel is hovered */
 .grid.altActive .hero {
   flex-grow: 1;
-  --price-fs: clamp(2.125rem, 3.6vw, 3.25rem);
+  --price-fs: clamp(2.125rem, 3.6vw, 3.24rem);
   --p-bg: #ffffff;
   --p-fg: var(--graphite);
   --p-sub: #39443d;
@@ -96,7 +96,7 @@
 }
 .grid.altActive .alt {
   flex-grow: 1.4;
-  --price-fs: clamp(3rem, 5.6vw, 5.125rem);
+  --price-fs: clamp(3rem, 5.6vw, 5.04rem);
   --p-bg: #2f5a43;
   --p-fg: #ffffff;
   --p-sub: rgba(255, 255, 255, 0.86);
@@ -192,7 +192,7 @@
     color 0.3s ease;
 }
 .ownedTitle {
-  font-size: clamp(2.125rem, 3.8vw, 3.5rem);
+  font-size: clamp(2.125rem, 3.8vw, 3.42rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.02;
@@ -200,7 +200,7 @@
 }
 .heroSub {
   margin-top: clamp(1rem, 1.6vw, 1.25rem);
-  font-size: clamp(1rem, 1.3vw, 1.1875rem);
+  font-size: clamp(1rem, 1.3vw, 1.17rem);
   line-height: 1.5;
   color: var(--p-sub);
   max-width: 34ch;
@@ -217,7 +217,7 @@
 }
 .heroValue {
   margin-top: 0.625rem;
-  font-size: clamp(0.875rem, 1.1vw, 1rem);
+  font-size: clamp(0.875rem, 1.1vw, 0.99rem);
   line-height: 1.5;
   color: var(--p-faint);
   max-width: 34ch;
@@ -225,7 +225,7 @@
 }
 .heroAction {
   margin-top: auto;
-  padding-top: clamp(1.75rem, 3vw, 2.75rem);
+  padding-top: clamp(1.75rem, 3vw, 2.7rem);
   display: flex;
   align-items: center;
   gap: clamp(1rem, 1.6vw, 1.375rem);
@@ -289,7 +289,7 @@
   position: absolute;
   z-index: 6;
   pointer-events: none;
-  bottom: clamp(2.6875rem, 4.9vw, 4.4375rem);
+  bottom: clamp(2.6875rem, 4.9vw, 4.41rem);
   left: 9%;
   margin-left: -0.5625rem;
   width: 1.125rem;
@@ -363,7 +363,7 @@
 }
 .altValue {
   margin-top: 0.625rem;
-  font-size: clamp(0.875rem, 1.1vw, 1rem);
+  font-size: clamp(0.875rem, 1.1vw, 0.99rem);
   line-height: 1.5;
   color: var(--p-faint);
   max-width: 34ch;

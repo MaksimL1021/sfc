@@ -175,3 +175,11 @@
 .linkBtn:hover {
   text-decoration: underline;
 }
+
+@media (pointer: coarse) {
+  .eyeBtn {
+    right: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

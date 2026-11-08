@@ -6,7 +6,7 @@
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: var(--radius-course);
-  padding: clamp(1.5rem, 2vw, 1.875rem);
+  padding: clamp(1.5rem, 2vw, 1.8rem);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease,
@@ -23,8 +23,8 @@
   display: block;
   height: 0.5rem;
   background: var(--green);
-  margin-inline: calc(-1 * clamp(1.5rem, 2vw, 1.875rem));
-  margin-top: calc(-1 * clamp(1.5rem, 2vw, 1.875rem));
+  margin-inline: calc(-1 * clamp(1.5rem, 2vw, 1.8rem));
+  margin-top: calc(-1 * clamp(1.5rem, 2vw, 1.8rem));
   margin-bottom: clamp(1.25rem, 2vw, 1.75rem);
 }
 .title {

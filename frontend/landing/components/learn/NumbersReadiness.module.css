@@ -7,7 +7,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(1.25rem, 2.5vw, 3.5rem);
+  gap: clamp(1.25rem, 2.5vw, 2.25rem);
 }
 .item {
   display: flex;
@@ -21,7 +21,7 @@
    разрослась бы во весь экран. */
 .glyph {
   position: relative;
-  width: min(100%, clamp(11.25rem, 19vw, 20rem));
+  width: min(100%, clamp(11.25rem, 19vw, 17.1rem));
   aspect-ratio: 7 / 6;
 }
 .glyph svg {

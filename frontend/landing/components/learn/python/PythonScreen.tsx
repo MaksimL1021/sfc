@@ -49,6 +49,11 @@ const TASKS_ANCHOR = 'py-tasks';
  * хвоста главы 9 в рукописи нет, поэтому для части id из
  * python-course.ts контента нет — на этот случай есть запасной текст.
  */
+/** Телефон: тот же порог, что у раскладки в PythonScreen.module.css. */
+function isNarrowScreen(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 56.25rem)').matches;
+}
+
 export function PythonScreen({ courseId }: { courseId: string }) {
   const { ready, done, toggle } = usePythonProgress(courseId);
 
@@ -70,7 +75,7 @@ export function PythonScreen({ courseId }: { courseId: string }) {
     () => new Set([PYTHON_COURSE[0].id, blockOf(active)]),
   );
   // Развёрнут ли сайдбар «Содержание» (можно свернуть, как у Яндекса).
-  const [navOpen, setNavOpen] = useState(true);
+  const [navOpen, setNavOpen] = useState(() => !isNarrowScreen());
 
   const toggleOpen = (id: string) =>
     setOpen((prev) => {
@@ -84,6 +89,11 @@ export function PythonScreen({ courseId }: { courseId: string }) {
   const openSub = (blockId: string, subId: string) => {
     setActive(subId);
     setOpen((prev) => (prev.has(blockId) ? prev : new Set(prev).add(blockId)));
+    // На телефоне содержание закрывает весь экран: тема выбрана, пора читать.
+    if (isNarrowScreen()) {
+      setNavOpen(false);
+      window.scrollTo(0, 0);
+    }
   };
 
   // Ссылка на другую тему, пока экран уже открыт (тот же маршрут, другой `?p=`):

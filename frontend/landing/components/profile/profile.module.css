@@ -12,7 +12,7 @@
 .shell {
   display: grid;
   grid-template-columns: 18.75rem minmax(0, 1fr);
-  gap: clamp(1.5rem, 3vw, 3rem);
+  gap: clamp(1.5rem, 3vw, 2.7rem);
   align-items: start;
 }
 
@@ -487,5 +487,12 @@
   .row {
     grid-template-columns: 1fr;
     gap: 0.25rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .editBtn {
+    padding-block: 0.75rem;
+    margin-block: -0.75rem;
   }
 }

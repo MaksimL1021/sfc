@@ -286,3 +286,11 @@
   font-size: var(--fs-body);
   color: var(--muted);
 }
+
+@media (pointer: coarse) {
+  .check::after {
+    content: '';
+    position: absolute;
+    inset: -0.625rem;
+  }
+}
