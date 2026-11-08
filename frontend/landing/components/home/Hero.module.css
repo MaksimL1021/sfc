@@ -1,7 +1,5 @@
 .hero {
   position: relative;
-  /* Орбиты акцента на телефоне шире экрана: без этого появлялась горизонтальная прокрутка. */
-  overflow-x: clip;
   /* center the content against the FULL viewport, not just the area below the
      header: the hero starts 74px down (sticky header), so subtracting 2×74px
      puts the hero's mid-line exactly at 50svh */

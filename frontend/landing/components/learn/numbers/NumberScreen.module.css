@@ -1783,3 +1783,59 @@ table.roads td {
      переносы вместо того, чтобы схлопывать их в один пробел. */
   white-space: pre-line;
 }
+
+/* Телефон: четыре колонки не помещаются, грани идут друг под другом, у каждой своя
+   зелёная шапка. Шапки и колонки лежат в разных рядах разметки, поэтому ряды
+   растворяются (display: contents), а порядок задаёт order. */
+@container page (max-width: 45rem) {
+  .board {
+    min-height: 0;
+  }
+  .head,
+  .grid {
+    display: contents;
+  }
+  .colHead {
+    background: var(--green);
+  }
+  .colHead:nth-child(2) {
+    order: 3;
+  }
+  .colHead:nth-child(3) {
+    order: 5;
+  }
+  .colHead:nth-child(4) {
+    order: 7;
+  }
+  .col:nth-child(1) {
+    order: 2;
+  }
+  .col:nth-child(2) {
+    order: 4;
+  }
+  .col:nth-child(3) {
+    order: 6;
+  }
+  .col:nth-child(4) {
+    order: 8;
+  }
+  .col + .col > .cards {
+    border-left: none;
+  }
+  .cards {
+    flex: none;
+    gap: 0.75rem;
+    padding: 0.875rem;
+  }
+}
+@media (pointer: coarse) {
+  .check::after {
+    content: '';
+    position: absolute;
+    inset: -0.625rem;
+  }
+  .back {
+    padding-block: 0.625rem;
+    margin-block: -0.625rem;
+  }
+}

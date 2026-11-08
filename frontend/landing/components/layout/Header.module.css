@@ -128,8 +128,66 @@
   background: var(--green-tint);
 }
 
+.burger,
+.menu {
+  display: none;
+}
+
 @container page (max-width: 57.5rem) {
   .nav {
     display: none;
+  }
+  .burger {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-left: -0.625rem;
+    padding: 0;
+    border: none;
+    border-radius: 0.625rem;
+    background: none;
+    color: var(--graphite);
+    cursor: pointer;
+  }
+  .burger svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .inner {
+    gap: 0.75rem;
+  }
+  .menu {
+    display: block;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 0.25rem var(--gutter) 0.75rem;
+    background: var(--white);
+    border-block: 1px solid var(--border);
+    box-shadow: var(--shadow-soft);
+  }
+  .menu a {
+    display: flex;
+    align-items: center;
+    min-height: 3.25rem;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .menu a + a {
+    border-top: 1px solid var(--border);
+  }
+  .menu .menuActive {
+    color: var(--green);
+    font-weight: 600;
+  }
+}
+
+@media (pointer: coarse) {
+  .login {
+    padding-block: 0.75rem;
+    margin-block: -0.75rem;
   }
 }

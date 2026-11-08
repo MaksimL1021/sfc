@@ -489,3 +489,10 @@
     gap: 0.25rem;
   }
 }
+
+@media (pointer: coarse) {
+  .editBtn {
+    padding-block: 0.75rem;
+    margin-block: -0.75rem;
+  }
+}

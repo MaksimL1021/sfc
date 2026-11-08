@@ -223,3 +223,20 @@
     --cols: 1;
   }
 }
+
+/* Самые узкие телефоны: две колонки остаются, полоски прогресса уступают место цифрам. */
+@container page (max-width: 23.75rem) {
+  .cell {
+    padding: 0.875rem;
+  }
+  .topic {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  .stat {
+    grid-template-columns: 1fr auto;
+  }
+  .track {
+    display: none;
+  }
+}

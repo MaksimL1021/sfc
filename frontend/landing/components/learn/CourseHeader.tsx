@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 
 import { useAuth } from '@/lib/auth';
 import { courseProfile } from '@/lib/course-profile';
@@ -44,11 +45,23 @@ export function CourseHeader({ courseId }: { courseId: string }) {
     { href: announcementsHref, label: 'Объявления' },
   ];
 
+  const navRef = useRef<HTMLElement>(null);
+
   // Инфо-блоки маршрута (/info/<slug>) открываются из «Плана», им он и подсвечен.
   const isActive = (href: string) =>
     href === base
       ? pathname === base || pathname.startsWith(`${base}/info/`)
       : pathname === href || pathname.startsWith(`${href}/`);
+
+  // На телефоне разделы листаются вбок: открытый раздел всегда должен быть виден.
+  useEffect(() => {
+    const nav = navRef.current;
+    const link = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !link || nav.scrollWidth <= nav.clientWidth) return;
+    const navBox = nav.getBoundingClientRect();
+    const linkBox = link.getBoundingClientRect();
+    nav.scrollLeft += linkBox.left - navBox.left - (navBox.width - linkBox.width) / 2;
+  }, [pathname]);
 
   return (
     <header className={styles.header}>
@@ -57,7 +70,7 @@ export function CourseHeader({ courseId }: { courseId: string }) {
           К курсам
         </Link>
 
-        <nav className={styles.sections} aria-label="Разделы курса">
+        <nav ref={navRef} className={styles.sections} aria-label="Разделы курса">
           {sections.map((s) => (
             <Link
               key={s.href}
