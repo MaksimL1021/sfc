@@ -75,13 +75,10 @@ export function PlanScreen({ courseId }: { courseId: string }) {
     }
   };
 
-  // rec — рекомендованный объём на целевой балл (номера до рубежа), you — всё
-  // выполненное по маршруту курса. Оба по реальным блокам (см. useRealPlan). Номера,
-  // на которые режется балл, — авторские (plan-data), а их наполнение — реальное.
-  const allNumbers = profile.blocks.map((b) => b.id);
-  const recNumbers = blocksUpTo(profile, score).map((b) => b.id);
-  const rec = real.totals(recNumbers, false, profile.python);
-  const you = real.totals(allNumbers, true, profile.python);
+  const route = { ...profile, blocks: blocksUpTo(profile, score) };
+  const numbers = route.blocks.map((block) => block.id);
+  const rec = real.totals(numbers, false, profile.python);
+  const you = real.totals(numbers, true, profile.python);
 
   // Готовность: четыре категории (Номера, КР, ДЗ, Python) весят поровну, доля каждой
   // обрезана сотней и усреднена (см. readinessPct). Общий процент не превышает 100.
@@ -111,16 +108,7 @@ export function PlanScreen({ courseId }: { courseId: string }) {
     ...(profile.python ? [{ label: 'Python', you: you.py, rec: rec.py }] : []),
   ];
 
-  // Ширина засечки одна на все строки: база — самый длинный ряд полного маршрута
-  // курса (реальные блоки), плюс запас, если сделано больше рекомендованного.
-  const full = real.totals(allNumbers, false, profile.python);
-  const rulerMax = Math.max(
-    full.num,
-    full.kr,
-    full.dz,
-    full.py,
-    ...figures.map((f) => Math.max(f.you, f.rec)),
-  );
+  const rulerMax = Math.max(1, ...figures.map((f) => Math.max(f.you, f.rec)));
 
   return (
     <div className={styles.page}>
@@ -200,7 +188,9 @@ export function PlanScreen({ courseId }: { courseId: string }) {
         <section id="roadmap" className={styles.block} aria-label="Маршрут">
           <h2 className={styles.h2}>Маршрут</h2>
           <div className={styles.roadmap} aria-busy={!ready}>
-            <RouteVariants courseId={courseId} done={done} onToggle={toggle} />
+            {(scoreReady || !profile.targetScore) && (
+              <RouteVariants profile={route} courseId={courseId} done={done} onToggle={toggle} />
+            )}
           </div>
         </section>
       </div>

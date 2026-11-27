@@ -8,7 +8,7 @@ import {
   scoreCaption,
   tierCount,
   allBlocks,
-  planProfile,
+  type PlanProfile,
   pySubblocks,
   pyCourseId,
   type RouteBlock,
@@ -66,6 +66,7 @@ function firstOpenWork(
 }
 
 type BlockProps = {
+  profile: PlanProfile;
   courseId: string;
   done: Set<string>;
   onToggle: (id: string) => void;
@@ -90,9 +91,8 @@ const PENDING_NOTE: Record<string, string> = {
   '27': 'Номер слегка изменили, и пока непонятно, к чему именно готовиться. Классные и домашние работы появятся, как только это прояснится.',
 };
 
-export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
+export function RouteVariants({ profile, courseId, done, onToggle }: BlockProps) {
   // Маршрут своего курса: состав номеров, Python и шкала баллов у курсов разные.
-  const profile = planProfile(courseId);
   const tiers = routeTiers(profile);
   // КР/ДЗ и «номер пройден» — по реальным блокам номера (works), а не по мок-счётчикам.
   const real = useRealPlan(courseId);
