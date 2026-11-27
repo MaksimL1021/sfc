@@ -78,7 +78,7 @@ type BlockProps = {
 const TIER_COLOR: Record<string, string> = {
   '40': '#666666', // = --muted
   '64': '#2a5a8a',
-  '80': '#8a6a00',
+  '72': '#8a6a00',
   '85': '#276a45',
   '93': '#9c561f',
   '100': '#7a2230',

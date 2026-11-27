@@ -196,7 +196,7 @@ export function primaryPoints(id: string): number {
 
 // Рубеж ставится после целой карточки. Если она перешагнула порог,
 // показываем фактический балл после всех заданий этой карточки.
-const thresholds = [6, 15, 20, 23, 26, 29];
+const thresholds = [6, 15, 18, 23, 26, 29];
 let cumulative = 0;
 const MARKS = ORDER.flatMap(({ id }) => {
   const before = cumulative;
