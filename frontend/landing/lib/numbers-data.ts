@@ -56,7 +56,7 @@ const TOPICS: Record<string, string> = {
  * не подходят, поэтому ученику номер показывается пустым, как №23 (таблица-заглушка
  * на странице номера, карточка без работ в «Плане»). В базе ничего не стирается.
  * Залили новые работы — убрать номер отсюда. */
-export const REWORK_NUMBERS: ReadonlySet<string> = new Set(['27']);
+export const REWORK_NUMBERS: ReadonlySet<string> = new Set();
 
 /** 27 номеров ЕГЭ, 19–21 схлопнуты в одну карточку → 25 карточек, 5×5. */
 export const CARDS: NumberCard[] = buildCards();
