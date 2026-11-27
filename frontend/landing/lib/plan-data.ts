@@ -33,7 +33,7 @@ export const SCORES: { value: Score; label: string }[] = [
 export const DEFAULT_SCORE: Score = '95';
 
 /** Балл рубежа внутри маршрута (подпись «Набрано N баллов»). */
-export type MarkScore = '40' | '64' | '78' | '85' | '93' | '100';
+export type MarkScore = string;
 
 /** Подпись рубежа в маршруте: «Набрано 64 балла». Склонение по последним цифрам
  * (11-14 — исключение, но в нашей шкале их нет; правило общее на будущее). */
@@ -183,17 +183,28 @@ const ORDER: RouteBlock[] = [
   b('26', 4),
 ];
 
-/** Рубежи набранных баллов: разделитель ставится ПОСЛЕ блока `after`. Границы
- * заданы автором по конкретным номерам. */
-// В комментарии — сколько номеров экзамена пройдено к рубежу (19–21 это три).
-const MARKS: { score: MarkScore; after: string }[] = [
-  { score: '40', after: '7' }, // 7 номеров
-  { score: '64', after: '13' }, // 16
-  { score: '78', after: '19-21' }, // 21
-  { score: '85', after: '17' }, // 23
-  { score: '93', after: '27' }, // 25
-  { score: '100', after: '26' }, // 27
-];
+/** Шкала информатики: https://4ege.ru/novosti-ege/4023-shkala-perevoda-ballov-ege.html */
+const TEST_POINTS = [
+  0, 7, 14, 20, 27, 34, 40, 43, 46, 48, 51, 54, 56, 59, 62,
+  64, 67, 70, 72, 75, 78, 80, 83, 85, 88, 90, 93, 95, 98, 100,
+] as const;
+
+export function primaryPoints(id: string): number {
+  if (id === '19-21') return 3;
+  return id === '26' || id === '27' ? 2 : 1;
+}
+
+// Рубеж ставится после целой карточки. Если она перешагнула порог,
+// показываем фактический балл после всех заданий этой карточки.
+const thresholds = [6, 15, 20, 23, 26, 29];
+let cumulative = 0;
+const MARKS = ORDER.flatMap(({ id }) => {
+  const before = cumulative;
+  cumulative += primaryPoints(id);
+  return thresholds.some((target) => before < target && target <= cumulative)
+    ? [{ score: String(TEST_POINTS[cumulative]), after: id }]
+    : [];
+});
 
 /** Последний блок маршрута на целевой балл (шкала оси в хиро). Рубежи маршрута
  * тут ни при чём: цель 75+ закрывается на №9, внутри отрезка рубежа 85. */
@@ -272,12 +283,6 @@ export function blocksUpTo(profile: PlanProfile, score: Score): RouteBlock[] {
   if (!profile.targetScore) return profile.blocks;
   const through = blockIndex(profile.blocks, SCORE_THROUGH[score]);
   return through < 0 ? profile.blocks : profile.blocks.slice(0, through + 1);
-}
-
-/** Накопительное число блоков до рубежа включительно (для подсветки «достигнуто»). */
-export function tierCount(profile: PlanProfile, score: MarkScore): number {
-  const mark = MARKS.find((m) => m.score === score);
-  return mark ? blockIndex(profile.blocks, mark.after) + 1 : 0;
 }
 
 /** Название → id подблока курса «Python с нуля» (namespace `python`). PY_SUBBLOCKS

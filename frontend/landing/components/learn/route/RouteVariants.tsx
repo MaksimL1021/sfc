@@ -6,7 +6,7 @@ import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react
 import {
   routeTiers,
   scoreCaption,
-  tierCount,
+  primaryPoints,
   allBlocks,
   type PlanProfile,
   pySubblocks,
@@ -78,7 +78,7 @@ type BlockProps = {
 const TIER_COLOR: Record<string, string> = {
   '40': '#666666', // = --muted
   '64': '#2a5a8a',
-  '78': '#8a6a00',
+  '80': '#8a6a00',
   '85': '#276a45',
   '93': '#9c561f',
   '100': '#7a2230',
@@ -96,7 +96,10 @@ export function RouteVariants({ profile, courseId, done, onToggle }: BlockProps)
   const tiers = routeTiers(profile);
   // КР/ДЗ и «номер пройден» — по реальным блокам номера (works), а не по мок-счётчикам.
   const real = useRealPlan(courseId);
-  const doneCount = allBlocks(profile).reduce((a, x) => a + (real.numberDone(x.id) ? 1 : 0), 0);
+  const earned = allBlocks(profile).reduce(
+    (sum, block) => sum + (real.numberDone(block.id) ? primaryPoints(block.id) : 0),
+    0,
+  );
   // Python-шаги маршрута читают/пишут namespace `python` напрямую (тот же контекст,
   // без лишнего запроса) — общая галочка со страницей «Python», а не свой неймспейс.
   const { done: pyDone, toggle: pyToggle } = usePythonProgress(courseId);
@@ -134,6 +137,7 @@ export function RouteVariants({ profile, courseId, done, onToggle }: BlockProps)
   }, []);
 
   let seq = 0;
+  let tierPoints = 0;
   // Python замыкающего номера тира, перенесённый в начало следующего тира (см. ниже).
   type PyStep = { seq: number; name: string; id: string };
   let carry: PyStep[] = [];
@@ -174,7 +178,8 @@ export function RouteVariants({ profile, courseId, done, onToggle }: BlockProps)
         />
       ))}
       {tiers.map((t) => {
-        const reached = t.score !== null && doneCount >= tierCount(profile, t.score);
+        tierPoints += t.blocks.reduce((sum, block) => sum + primaryPoints(block.id), 0);
+        const reached = t.score !== null && earned >= tierPoints;
         // Python замыкающего номера переносится ЗА рубеж, в начало следующего тира:
         // баллы дают сами номера, и, пройдя их, ученик уже набрал этот балл, без
         // Python. Иначе рубеж стоял бы после цепочки Python-шагов, будто без них
