@@ -45,3 +45,9 @@ server {
 
     include /etc/nginx/mode/*.inc;
 }
+
+server {
+    listen 80;
+    server_name 77.239.109.201;
+    return 301 https://${SITE_DOMAIN}$request_uri;
+}

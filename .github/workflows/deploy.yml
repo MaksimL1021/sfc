@@ -1,18 +1,5 @@
 name: Deploy
 
-# Автодеплой на прод при каждом пуше в main (то есть сразу после слияния PR).
-# /root/sfc на сервере - обычный git clone (see CLAUDE.md/Грабли): сервер сам
-# тянет `git pull` по отдельному read-only deploy key (не имеет доступа никуда,
-# кроме этого репозитория), затем поднимает docker compose с --build. Docker
-# кэширует неизменившиеся слои, так что пересборка сервисов, которые не
-# трогали, почти мгновенная.
-#
-# Секреты (Settings → Secrets → Actions):
-#   DEPLOY_HOST     - IP сервера
-#   DEPLOY_USER     - root
-#   DEPLOY_SSH_KEY  - приватный ключ для входа НА сервер (отдельный от того,
-#                     которым сервер сам тянет репозиторий с GitHub)
-
 on:
   push:
     branches: [main]
@@ -25,8 +12,14 @@ concurrency:
 jobs:
   deploy:
     name: pull + rebuild on prod
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Configure SSH
         run: |
           mkdir -p ~/.ssh
@@ -34,15 +27,22 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
 
-      - name: git pull + docker compose up --build
+      - name: Transfer main to the server
+        run: |
+          git bundle create "$RUNNER_TEMP/main.bundle" refs/heads/main
+          scp -i ~/.ssh/deploy_key "$RUNNER_TEMP/main.bundle" "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/root/sfc-main.deploy.bundle"
+
+      - name: Deploy main
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" bash -s <<'EOF'
           set -euo pipefail
           cd /root/sfc
-          git fetch origin main
+          git fetch /root/sfc-main.deploy.bundle refs/heads/main:refs/remotes/origin/main
           git reset --hard origin/main
-          docker compose -f docker-compose.prod.yml up -d --build
+          docker compose -f docker-compose.prod.yml build backup
+          docker compose -f docker-compose.prod.yml build $(docker compose -f docker-compose.prod.yml config --services | grep -Ev '^(backup|media-backup)$')
+          docker compose -f docker-compose.prod.yml up -d --no-build
           # Gateway (nginx) резолвит IP бэкендов при СВОЁМ старте и кэширует их. Если
           # его образ/конфиг не менялся, `up --build` его не трогает - а IP пересобранных
           # сервисов уже другие -> 502. Пересоздаём его принудительно каждый раз (см.

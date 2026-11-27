@@ -331,6 +331,7 @@ services:
     command: python -m app.sync_variants --every 86400
 
   payment:
+    profiles: ["payments"]
     build:
       context: .
       dockerfile: services/payment/Dockerfile
@@ -398,7 +399,6 @@ services:
       - user
       - course
       - access
-      - payment
       - progress
       - content
     ports:
