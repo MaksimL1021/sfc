@@ -75,7 +75,7 @@ export function BankCard({
       favored={starred}
       toggleFavorite={toggle}
       task={{
-        answer: task.answer || null,
+        answer: task.answer?.replace(/(?:\\r)?\\n(?![a-zA-Z])/g, '\n') || null,
         file_url: null,
         file_url_b: null,
       }}
