@@ -102,16 +102,6 @@
   font-weight: 600;
 }
 
-.attachments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-  margin-top: .75rem;
-}
-.attachments button {
-  width: auto;
-  padding-inline: .75rem;
-}
 .body {
   min-width: 0;
   overflow-x: auto;

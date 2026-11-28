@@ -8,6 +8,7 @@ import styles from './NumberScreen.module.css';
 export function WorkTaskCard({
   task,
   children,
+  fileActions,
   heading,
   index,
   favored,
@@ -17,6 +18,7 @@ export function WorkTaskCard({
 }: {
   task: Pick<ContentTask, 'file_url' | 'file_url_b' | 'answer'> | undefined;
   children: ReactNode;
+  fileActions?: ReactNode;
   heading: ReactNode;
   index: number;
   favored: boolean;
@@ -42,7 +44,7 @@ export function WorkTaskCard({
       <div className={styles.qRule} />
       <div className={styles.qCond}>{children}</div>
       <div className={styles.qRule} />
-      <TaskActions task={task} index={index} open={open} onToggle={onToggle} />
+      <TaskActions fileActions={fileActions} task={task} index={index} open={open} onToggle={onToggle} />
     </article>
   );
 }
