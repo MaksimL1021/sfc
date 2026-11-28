@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import { bankAvailability } from '@/lib/task-bank';
 import { useAuth } from '@/lib/auth';
-import { courseProfile } from '@/lib/course-profile';
+import { BANK_COURSE, courseProfile } from '@/lib/course-profile';
 import { useEditMode } from '@/lib/edit-mode';
 import { useAnnouncementsRead } from '@/lib/use-announcements';
 
@@ -22,6 +23,17 @@ import styles from './CourseHeader.module.css';
 export function CourseHeader({ courseId }: { courseId: string }) {
   const pathname = usePathname();
   const { user, loading } = useAuth();
+  const [bankReady, setBankReady] = useState(false);
+  useEffect(() => {
+    let current = true;
+    setBankReady(false);
+    if (user && courseId === BANK_COURSE) {
+      bankAvailability(courseId).then(({ available }) => {
+        if (current) setBankReady(available);
+      }).catch(() => {});
+    }
+    return () => { current = false; };
+  }, [courseId, user]);
   const base = `/learn/${courseId}`;
   const profileHref = `${base}/profile`;
   const onProfile = pathname === profileHref || pathname.startsWith(`${profileHref}/`);
@@ -41,6 +53,7 @@ export function CourseHeader({ courseId }: { courseId: string }) {
     { href: `${base}/numbers`, label: 'Номера' },
     ...(python ? [{ href: `${base}/python`, label: 'Python' }] : []),
     { href: `${base}/variants`, label: 'Варианты' },
+    ...(courseId === BANK_COURSE && bankReady ? [{ href: `${base}/task-bank`, label: 'Банк задач' }] : []),
     { href: favoritesHref, label: 'Избранное' },
     { href: announcementsHref, label: 'Объявления' },
   ];

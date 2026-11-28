@@ -330,6 +330,27 @@ services:
         condition: service_started
     command: python -m app.sync_variants --every 86400
 
+  task-bank-sync:
+    build:
+      context: .
+      dockerfile: services/content/BankSync.Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL required}
+      S3_INTERNAL_ENDPOINT: http://minio:9000
+    depends_on:
+      - content
+      - minio
+    volumes:
+      - bank_cache:/var/cache/task-bank
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.sync_bank", "--check"]
+      interval: 30m
+      timeout: 30s
+      start_period: 1h
+      retries: 2
+
   payment:
     profiles: ["payments"]
     build:
@@ -449,6 +470,7 @@ services:
     command: -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done'
 
 volumes:
+  bank_cache:
   pgdata:
   backups:
   redisdata:

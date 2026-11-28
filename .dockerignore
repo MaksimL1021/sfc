@@ -12,3 +12,4 @@ node_modules/
 **/.env
 .claude/
 frontend/
+/tools/task_bank/out/

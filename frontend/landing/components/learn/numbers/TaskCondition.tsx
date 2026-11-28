@@ -177,7 +177,7 @@ export function TaskActions({
   open,
   onToggle,
 }: {
-  task: ContentTask | undefined;
+  task: Pick<ContentTask, 'file_url' | 'file_url_b' | 'answer'> | undefined;
   index: number;
   open: boolean;
   onToggle: () => void;

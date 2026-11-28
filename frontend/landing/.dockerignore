@@ -3,3 +3,6 @@ node_modules
 .git
 npm-debug.log*
 README.md
+
+# Local design-review pages use a simulated login.
+public/bank-approved-*.html

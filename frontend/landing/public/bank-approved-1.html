@@ -1,0 +1,409 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Шапка банка · Согласованный 1</title><style>*{box-sizing:border-box}body{margin:0;display:flex;flex-direction:column;height:100dvh;font:13px system-ui;color:#24392b}.review{display:flex;align-items:center;gap:5px;padding:6px max(12px,5.5vw);background:#eef2ef;overflow:auto;flex:none}.review span{color:#58665d;margin-right:7px}.review button{white-space:nowrap;border:0;background:transparent;border-radius:16px;padding:7px 12px;color:inherit;cursor:pointer}.review [aria-pressed=true]{background:white;box-shadow:0 1px 4px #0002;font-weight:650}iframe{flex:1;width:100%;border:0}@media(max-width:540px){.review{flex-wrap:wrap;gap:2px}.review button{padding:5px 9px}.review span{width:100%}}.review select{font:inherit;max-width:100%;padding:5px 8px;border:1px solid #cbd5ce;border-radius:8px;background:white;color:inherit}.review label{white-space:nowrap;margin-left:auto}.review label[hidden]{display:none}@media(max-width:650px){.review label{margin-left:0}}.review[hidden]{display:none}.ideas-nav{display:flex;align-items:center;gap:.5rem;padding:.5rem max(12px,5vw);background:#eef2ef;flex-wrap:wrap}.ideas-nav select,.ideas-nav button{font:inherit;color:#253a2a;background:white;border:1px solid #ccd7ce;border-radius:.5rem;padding:.35rem}.ideas-nav a,.review a{margin-left:auto;color:#275b38}</style><div class="review"><span>Макеты шапки</span><button>Линейка</button><button>Тема</button><button>Две колонки</button><button>Указатель</button><label>Под линейкой <select id="layout"><option value="0">Компактная строка</option><option value="1">Поиск первым</option><option value="2">Четыре вкладки</option><option value="3">Подчёркивание</option><option value="4" selected>Общая панель</option><option value="5">Скрытый поиск</option><option value="6">Две секции</option><option value="7">Порядок в меню</option></select></label><label>Фрейм <select id="frameStyle"><option value="0">Мягкая карточка</option><option value="1">Тонкий контур</option><option value="2">Два тона</option><option value="3">Поиск во всю ширину</option><option value="4">Разделённый подвал</option><option value="5">Зелёная полоса</option><option value="6">Строка с вкладками</option><option value="7">Компактный угол</option></select></label></div><iframe title="Банк задач" data-src="/api/bank-preview"></iframe><script>
+const frame=document.querySelector('iframe'),buttons=[...document.querySelectorAll('.review button')];
+const TOPICS={"1": "Анализ информационных моделей", "2": "Таблицы истинности логических выражений", "3": "Поиск и сортировка в базах данных", "4": "Кодирование и декодирование данных. Условие Фано", "5": "Анализ алгоритмов для исполнителей", "6": "Циклические алгоритмы для Исполнителя", "7": "Кодирование графической и звуковой информации", "8": "Комбинаторика", "9": "Обработка числовой информации", "10": "Поиск в тексте", "11": "Вычисление количества информации", "12": "Машина Тьюринга", "13": "IP-адреса и маски", "14": "Позиционные системы счисления", "15": "Истинность логического выражения", "16": "Вычисление значения рекурсивной функции", "17": "Обработка целочисленных данных. Проверка делимости", "18": "Динамика в электронной таблице", "19-21": "Теория игр", "22": "Многопоточные вычисления", "23": "Рекурсивный подсчет путей", "24": "Обработка символьных строк", "25": "Обработка целочисленных данных. Поиск делителей", "26": "Обработка данных с помощью сортировки", "27": "Анализ данных"}, ART={"1": "<circle cx=\"16\" cy=\"18\" r=\"3.5\" /><circle cx=\"41\" cy=\"13\" r=\"3.5\" /><circle cx=\"49\" cy=\"35\" r=\"3.5\" /><circle cx=\"31\" cy=\"49\" r=\"3.5\" /><circle cx=\"13\" cy=\"39\" r=\"3.5\" /><path d=\"M20.3 17.1L36.7 13.9\" /><path d=\"M42.5 17.1L47.5 30.9\" /><path d=\"M45.5 37.7L34.5 46.3\" /><path d=\"M27.2 46.9L16.8 41.1\" /><path d=\"M13.6 34.6L15.4 22.4\" /><path d=\"M19.9 20.0L45.1 33.0\" /><path d=\"M39.8 17.2L32.2 44.8\" />", "2": "<path d=\"M14 16Q21.5 30 14 44Q33 43.5 46 30Q33 16.5 14 16Z\" /><path d=\"M8 23h9M8 37h9M46 30h6\" />", "3": "<ellipse cx=\"30\" cy=\"15\" rx=\"16\" ry=\"6\" /><path d=\"M14 15v30c0 3.3 7.2 6 16 6s16-2.7 16-6V15\" /><path d=\"M14 30c0 3.3 7.2 6 16 6s16-2.7 16-6\" />", "4": "<circle cx=\"30\" cy=\"12\" r=\"3\" /><circle cx=\"18\" cy=\"33\" r=\"3\" /><circle cx=\"42\" cy=\"33\" r=\"3\" /><circle cx=\"11\" cy=\"50\" r=\"2.5\" /><circle cx=\"25\" cy=\"50\" r=\"2.5\" /><path d=\"M28.1 15.4L19.9 29.6\" /><path d=\"M31.9 15.4L40.1 29.6\" /><path d=\"M16.5 36.6L12.3 46.9\" /><path d=\"M19.5 36.6L23.7 46.9\" />", "5": "<rect x=\"19\" y=\"7\" width=\"22\" height=\"9\" rx=\"4\" /><path d=\"M30 16V22\" /><path d=\"M30 22l8 8-8 8-8-8z\" /><path d=\"M30 38V44\" /><rect x=\"19\" y=\"44\" width=\"22\" height=\"9\" rx=\"4\" />", "6": "<g transform=\"rotate(45 30 30)\"><circle cx=\"30\" cy=\"30\" r=\"13\" /><path d=\"M33.4 30L31.7 32.94L28.3 32.94L26.6 30L28.3 27.06L31.7 27.06ZM33.4 24.11L31.7 27.05L28.3 27.05L26.6 24.11L28.3 21.17L31.7 21.17ZM33.4 35.89L31.7 38.83L28.3 38.83L26.6 35.89L28.3 32.95L31.7 32.95ZM38.5 27.06L36.8 30L33.4 30L31.7 27.06L33.4 24.12L36.8 24.12ZM38.5 32.94L36.8 35.88L33.4 35.88L31.7 32.94L33.4 30L36.8 30ZM28.3 27.06L26.6 30L23.2 30L21.5 27.06L23.2 24.12L26.6 24.12ZM28.3 32.94L26.6 35.88L23.2 35.88L21.5 32.94L23.2 30L26.6 30Z\" /><circle cx=\"30\" cy=\"11\" r=\"4\" /><ellipse cx=\"17\" cy=\"19\" rx=\"3.4\" ry=\"2.3\" transform=\"rotate(-45 17 19)\" /><ellipse cx=\"43\" cy=\"19\" rx=\"3.4\" ry=\"2.3\" transform=\"rotate(45 43 19)\" /><ellipse cx=\"17\" cy=\"41\" rx=\"3.4\" ry=\"2.3\" transform=\"rotate(45 17 41)\" /><ellipse cx=\"43\" cy=\"41\" rx=\"3.4\" ry=\"2.3\" transform=\"rotate(-45 43 41)\" /></g> )", "7": "<rect x=\"7\" y=\"15\" width=\"21\" height=\"17\" rx=\"2.5\" /><circle cx=\"13.5\" cy=\"20.5\" r=\"1.8\" fill=\"currentColor\" stroke=\"none\" /><path d=\"M10 29.6l4.6-4.6 3.4 3.4 3.6-3.6 3.6 3.6\" /><path d=\"M38.8 39.6V21.4L50.2 18.6V36.6\" /><circle cx=\"35.4\" cy=\"39.6\" r=\"3.4\" /><circle cx=\"46.8\" cy=\"36.6\" r=\"3.4\" />", "8": "<circle cx=\"30\" cy=\"14\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"24\" cy=\"26\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"36\" cy=\"26\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"18\" cy=\"38\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"30\" cy=\"38\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"42\" cy=\"38\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"12\" cy=\"50\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"24\" cy=\"50\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"36\" cy=\"50\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"48\" cy=\"50\" r=\"2\" fill=\"currentColor\" stroke=\"none\" />", "9": "<rect x=\"10\" y=\"12\" width=\"40\" height=\"36\" /><path d=\"M10 24h40M10 36h40M23 12v36M37 12v36\" /><rect x=\"10\" y=\"24\" width=\"40\" height=\"12\" fill=\"currentColor\" stroke=\"none\" opacity=\"0.15\" />", "10": "<path d=\"M12 16h30M12 24h30M12 32h18\" /><circle cx=\"35\" cy=\"38\" r=\"8\" /><path d=\"M41 44l7 7\" />", "11": "<g stroke-width=\"1.2\"><rect x=\"12\" y=\"12\" width=\"16\" height=\"16\" rx=\"3.5\" /><rect x=\"32\" y=\"12\" width=\"16\" height=\"16\" rx=\"3.5\" /><rect x=\"12\" y=\"32\" width=\"16\" height=\"16\" rx=\"3.5\" /><rect x=\"32\" y=\"32\" width=\"16\" height=\"16\" rx=\"3.5\" /><circle cx=\"20\" cy=\"20\" r=\"4.5\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"40\" cy=\"20\" r=\"4.5\" /><circle cx=\"20\" cy=\"40\" r=\"4.5\" /><circle cx=\"40\" cy=\"40\" r=\"4.5\" fill=\"currentColor\" stroke=\"none\" /></g>", "12": "<rect x=\"8\" y=\"26\" width=\"44\" height=\"14\" /><path d=\"M20 26v14M32 26v14M44 26v14\" /><path d=\"M26 12v8M22 16l4 4 4-4\" />", "13": "<circle cx=\"30\" cy=\"30\" r=\"18\" /><path d=\"M12 30h36M30 12v36\" /><path d=\"M30 12c-10 5-10 31 0 36M30 12c10 5 10 31 0 36\" />", "14": "<rect x=\"9\" y=\"15\" width=\"17\" height=\"12\" rx=\"2\" /><rect x=\"34\" y=\"33\" width=\"17\" height=\"12\" rx=\"2\" /><path d=\"M26 21h6a8 8 0 0 1 8 8v3.2\" /><path d=\"M37 29.2l3 3 3-3\" /><path d=\"M34 39h-6a8 8 0 0 1-8-8v-3.2\" /><path d=\"M23 30.8l-3-3-3 3\" />", "15": "<path d=\"M6 24H54\" /><path d=\"M6 42H54\" /><path d=\"M12 24h26\" stroke-width=\"4\" stroke-linecap=\"butt\" /><path d=\"M22 42h26\" stroke-width=\"4\" stroke-linecap=\"butt\" /><path d=\"M22 24v24M38 24v24\" stroke-dasharray=\"2 3\" opacity=\"0.55\" />", "16": "<rect x=\"9\" y=\"9\" width=\"42\" height=\"42\" /><rect x=\"19\" y=\"19\" width=\"22\" height=\"22\" /><rect x=\"27\" y=\"27\" width=\"6\" height=\"6\" />", "17": "<rect x=\"20\" y=\"10\" width=\"20\" height=\"40\" /><path d=\"M20 20h20M20 30h20M20 40h20\" /><circle cx=\"30\" cy=\"15\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"30\" cy=\"25\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"30\" cy=\"35\" r=\"2\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"30\" cy=\"45\" r=\"2\" fill=\"currentColor\" stroke=\"none\" />", "18": "<rect x=\"12\" y=\"12\" width=\"36\" height=\"36\" /><path d=\"M12 24h36M12 36h36M24 12v36M36 12v36\" /><path d=\"M14 46h10V34h12V22h10\" stroke-width=\"2.2\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" />", "19-21": "<circle cx=\"30\" cy=\"11\" r=\"3\" /><circle cx=\"18\" cy=\"31\" r=\"3\" /><circle cx=\"42\" cy=\"31\" r=\"3\" /><circle cx=\"12\" cy=\"50\" r=\"2.4\" /><circle cx=\"24\" cy=\"50\" r=\"2.4\" /><circle cx=\"36\" cy=\"50\" r=\"2.4\" /><circle cx=\"48\" cy=\"50\" r=\"2.4\" /><path d=\"M28.0 14.3L20.0 27.7\" /><path d=\"M32.0 14.3L40.0 27.7\" /><path d=\"M16.8 34.7L13.0 46.9\" /><path d=\"M19.2 34.7L23.0 46.9\" /><path d=\"M40.8 34.7L37.0 46.9\" /><path d=\"M43.2 34.7L47.0 46.9\" />", "22": "<path d=\"M10 18h35M10 30h35M10 42h35\" /><path d=\"M40 14l5 4-5 4M40 26l5 4-5 4M40 38l5 4-5 4\" />", "23": "<circle cx=\"14\" cy=\"46\" r=\"2\" /><circle cx=\"30\" cy=\"46\" r=\"2\" /><circle cx=\"46\" cy=\"46\" r=\"2\" /><circle cx=\"14\" cy=\"30\" r=\"2\" /><circle cx=\"30\" cy=\"30\" r=\"2\" /><circle cx=\"46\" cy=\"30\" r=\"2\" /><circle cx=\"14\" cy=\"14\" r=\"2\" /><circle cx=\"30\" cy=\"14\" r=\"2\" /><circle cx=\"46\" cy=\"14\" r=\"2\" /><path d=\"M16 46h12.5M30 44v-12.5M31.5 30h12.5M46 28V16.5\" stroke-width=\"2.2\" stroke-linecap=\"butt\" />", "24": "<rect x=\"8\" y=\"26\" width=\"44\" height=\"10\" rx=\"2\" /><path d=\"M15 26v10M22 26v10M29 26v10M36 26v10M43 26v10\" opacity=\"0.35\" /><path d=\"M25 21h-3v20h3\" stroke-width=\"2\" /><path d=\"M39 21h3v20h-3\" stroke-width=\"2\" />", "25": "<circle cx=\"16\" cy=\"20\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"28\" cy=\"20\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"40\" cy=\"20\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"16\" cy=\"30\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"28\" cy=\"30\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"40\" cy=\"30\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"16\" cy=\"40\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"28\" cy=\"40\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"40\" cy=\"40\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\" /><path d=\"M48 16v28\" opacity=\"0.5\" /><path d=\"M8 16v28\" opacity=\"0.5\" />", "26": "<path d=\"M24 8 36 8 47 23 36 52 24 52 13 23Z\" /><path d=\"M30 19V39M22 27H38\" />", "27": "<circle cx=\"14\" cy=\"16\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"24\" cy=\"13\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"34\" cy=\"17\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"45\" cy=\"14\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"18\" cy=\"25\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"29\" cy=\"23\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"40\" cy=\"26\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"48\" cy=\"22\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"13\" cy=\"34\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"23\" cy=\"33\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"35\" cy=\"35\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"46\" cy=\"34\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"19\" cy=\"44\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"30\" cy=\"43\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"41\" cy=\"45\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" /><circle cx=\"49\" cy=\"42\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\" />"}, nums=Object.keys(TOPICS).sort((a,b)=>parseInt(a)-parseInt(b));
+let variant=0, chosen='1',mode='number', sort='easy';
+const css=`
+#bankhead {margin:0 0 clamp(20px,3vw,36px);margin-inline-end:clamp(-24px,-2%,-4px);color:var(--graphite)}
+#bankhead *{box-sizing:border-box}#bankhead form,.bh-controls,.bh-row,.bh-id,.bh-rail,.bh-lead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#bankhead button:not([data-rail-number]),#bankhead input,#bankhead select{font:inherit;font-size:15px}
+#bankhead input,#bankhead select{background:white;color:var(--graphite);border:1px solid #d8ded9;border-radius:12px;height:42px;padding:0 12px;max-width:100%}
+#bankhead input{width:145px}.bh-row{justify-content:space-between}.bh-rail{gap:2px;border-bottom:1px solid var(--border);padding:0 0 10px;margin-bottom:15px}
+#bankhead .bh-num{background:transparent;border:0;border-radius:9px;padding:7px 9px;min-width:32px;color:#526157;font-variant-numeric:tabular-nums;cursor:pointer}
+#bankhead .bh-num[aria-pressed=true]{background:var(--green);color:white}.bh-title{font-size:clamp(22px,2.6vw,36px);font-weight:630;letter-spacing:-.045em;line-height:1.13;margin:0}
+.bh-topic{background:#f1f5f1;border-radius:var(--radius-course);padding:clamp(18px,2.4vw,32px);display:grid;gap:20px}.bh-lead{flex-wrap:nowrap;gap:20px}.bh-lead svg{width:64px;height:64px;color:var(--green);flex:none}.bh-lead small,.bh-lab{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+.bh-columns{display:grid;grid-template-columns:3fr 2fr;gap:clamp(24px,4vw,58px);border-block:1px solid var(--border);padding:20px 0}.bh-columns>div+div{border-left:1px solid var(--border);padding-left:clamp(20px,3vw,40px)}.bh-columns h2{font-size:20px;letter-spacing:-.04em;margin:0 0 14px}
+.bh-index{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px}.bh-index .bh-tiles{display:flex;gap:8px;overflow:auto;padding-bottom:6px}.bh-tile{position:relative;flex:0 0 135px;min-height:83px;border:1px solid var(--border);border-radius:15px;background:white;text-align:left;padding:10px 13px;cursor:pointer}.bh-tile svg{position:absolute;right:10px;top:10px;width:25px;color:var(--green)}.bh-tile strong{font-size:24px;display:block}.bh-tile[aria-pressed=true]{border-color:var(--green);background:#eef4ef}.bh-tile small{font-size:11px;line-height:1.15;display:block;margin-top:6px}.bh-index .bh-id{align-content:center;max-width:160px}.bh-index .bh-controls{grid-column:1/-1}
+@media(max-width:850px){.bh-columns{grid-template-columns:1fr}.bh-columns>div+div{border:0;padding:0}.bh-index{grid-template-columns:minmax(0,1fr)}.bh-index .bh-id{max-width:none}.bh-row{gap:14px}.bh-lead svg{width:44px;height:44px}}
+@media(max-width:520px){#bankhead .btn{padding-inline:14px}#bankhead input,#bankhead select{font-size:16px}.bh-rail{flex-wrap:nowrap;overflow:auto}.bh-topic{padding:16px}.bh-index{gap:10px}}
+#bankhead .rail-tools{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+#bankhead .rail-tools form{flex-wrap:nowrap;gap:.875rem}
+#bankhead .rail-sort{position:relative;display:inline-flex;align-items:center}
+#bankhead .rail-sort select{appearance:none;height:2.5rem;border:none;background:var(--highlight);border-radius:var(--radius-pill);padding:0 2.15rem 0 1rem;font-family:inherit;font-weight:600;font-size:.875rem;cursor:pointer}
+#bankhead .rail-sort svg{position:absolute;right:.85rem;pointer-events:none}
+#bankhead .rail-tools button{background:none;border:0;color:var(--green);font-family:inherit;font-size:.875rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;height:2.5rem;padding:0 .25rem}
+#bankhead .rail-tools button:hover{color:var(--graphite)}
+#bankhead form.rail-id{gap:0;border:1px solid var(--border-input);background:var(--white);border-radius:var(--radius-pill);padding:0 .375rem 0 1rem}
+#bankhead .rail-id input{border:0;background:none;padding:0;width:10.5rem;height:2.5rem;font-size:.9375rem;border-radius:0;outline:0}
+#bankhead .rail-id button{width:2.5rem;border-radius:var(--radius-pill)}
+#bankhead .rail-id:focus-within{border-color:var(--green);box-shadow:0 0 0 .1875rem var(--green-tint)}
+#bankhead .rail-tools :is(button,select):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+@media(max-width:520px){#bankhead .rail-tools{gap:.625rem}#bankhead .rail-id{width:100%}#bankhead .rail-id input{flex:1;min-width:0;font-size:1rem}}
+
+#bankhead .layout-1 .rail-id{flex:1;max-width:36rem;background:var(--highlight);border-color:transparent}
+#bankhead .layout-1 input{flex:1;min-width:0}
+#bankhead .sort-tabs{display:flex;gap:.25rem;flex-wrap:wrap}
+#bankhead .sort-tabs button{height:2rem;padding:0 .65rem;border-radius:var(--radius-pill);color:var(--muted-3)}
+#bankhead .sort-tabs button[aria-pressed=true]{background:var(--green-tint);color:var(--green)}
+#bankhead .layout-2 .by-number{flex-wrap:wrap}
+#bankhead .layout-3{border-block:1px solid var(--border);padding:.4rem 0}
+#bankhead .layout-3 :is(.rail-id,.rail-sort select){background:transparent;border:0;border-radius:0}
+#bankhead .layout-3 .rail-id{border-bottom:1px solid var(--border-input)}
+#bankhead .layout-4{background:var(--highlight);padding:.5rem .75rem;border-radius:1rem}
+#bankhead .layout-4 select{background:var(--white)}
+#bankhead .layout-4 .run-search{background:var(--green);color:var(--white);padding-inline:1rem;border-radius:var(--radius-pill)}
+#bankhead summary{cursor:pointer;display:flex;align-items:center;gap:.5rem;list-style:none;color:var(--green);font-size:.9rem;font-weight:600;min-height:2.5rem}
+#bankhead summary::-webkit-details-marker{display:none}
+#bankhead .id-reveal[open]{display:flex}
+#bankhead .id-reveal[open] summary{margin-bottom:.25rem}
+#bankhead .layout-6{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:1.5rem}
+#bankhead .layout-6>div{border-top:1px solid var(--border);padding-top:.75rem}
+#bankhead .layout-6 h3{font-size:.875rem;color:var(--muted);font-weight:500;margin:0 0 .5rem}
+#bankhead .layout-6 .rail-id input{width:0;flex:1}
+#bankhead .sort-menu{position:relative}
+#bankhead .sort-menu summary{color:var(--graphite)}
+#bankhead .sort-options{position:absolute;top:100%;z-index:3;background:var(--white);padding:.375rem;border:1px solid var(--border);border-radius:.75rem;box-shadow:0 .5rem 1.25rem #19342215;min-width:11rem}
+#bankhead .sort-options button{width:100%;justify-content:start;padding:0 .6rem;height:2.2rem;border-radius:.5rem;color:var(--graphite)}
+#bankhead .sort-options button[aria-pressed=true],#bankhead .sort-options button:hover{background:var(--highlight);color:var(--green)}
+@media(max-width:650px){#bankhead .layout-6{grid-template-columns:1fr;gap:.75rem}#bankhead .layout-1 .rail-id{flex-basis:100%}#bankhead .layout-5 .id-reveal[open]{width:100%}}
+
+#bankhead .unified{--pad:clamp(.75rem,1.6vw,1.5rem);border:1px solid var(--border);border-radius:var(--radius-course,1.5rem);background:var(--white);overflow:hidden}
+#bankhead .frame-rail{padding:var(--pad);min-width:0}
+#bankhead .unified .rail-tools{padding:.75rem var(--pad);border-radius:0;background:transparent}
+#bankhead .frame-0{background:var(--highlight);border-color:transparent}
+#bankhead .frame-0 .frame-rail{padding-bottom:0}
+#bankhead .frame-0 .frame-rail>div{box-shadow:inset 0 0 0 1px var(--border)}
+#bankhead .frame-1 .rail-tools{border-top:1px solid var(--border);margin:0 var(--pad);padding-inline:0}
+#bankhead .frame-1 .run-search,#bankhead .frame-7 .run-search{background:transparent;color:var(--green);padding-inline:.25rem}
+#bankhead .frame-2 .frame-rail{background:var(--highlight)}
+#bankhead .frame-2 .rail-tools{border-top:1px solid var(--border)}
+#bankhead .frame-3 .rail-tools{border-top:1px solid var(--border);background:var(--highlight)}
+#bankhead .frame-3 .rail-id{flex:1}
+#bankhead .frame-3 input,#bankhead .frame-4 input{flex:1;min-width:0}
+#bankhead .frame-4 .rail-tools{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;border-top:1px solid var(--border)}
+#bankhead .frame-4 .rail-tools>div{padding:.75rem var(--pad) 1rem;min-width:0}
+#bankhead .frame-4 .rail-tools>div+div{border-left:1px solid var(--border)}
+#bankhead .frame-4 h3{font-size:.8125rem;font-weight:550;color:var(--muted);margin:0 0 .45rem}
+#bankhead .frame-5{border-color:var(--green)}
+#bankhead .frame-5 .rail-tools{background:var(--green)}
+#bankhead .frame-5 .run-search{color:var(--white);box-shadow:inset 0 0 0 1px currentColor}
+#bankhead .frame-6 .rail-tools{border-top:1px solid var(--border);background:var(--highlight)}
+#bankhead .frame-6 .by-number{flex-wrap:wrap}
+#bankhead .frame-6 .sort-tabs button[aria-pressed=true]{background:var(--white);box-shadow:0 1px 3px #0001}
+#bankhead .frame-7{background:var(--highlight);border-color:transparent}
+#bankhead .frame-7 .frame-rail{padding:.5rem .625rem}
+#bankhead .frame-7 .rail-tools{justify-content:flex-end;background:var(--white);border-top:1px solid var(--border);padding:.375rem .875rem}
+@media(max-width:620px){
+  #bankhead .frame-4 .rail-tools{grid-template-columns:1fr}
+  #bankhead .frame-4 .rail-tools>div+div{border-left:0;border-top:1px solid var(--border)}
+  #bankhead .frame-3 .rail-id{flex-basis:100%}
+  #bankhead .frame-7 .rail-tools{justify-content:flex-start}
+}
+#bankhead .ig{border:1px solid var(--border);border-radius:1.25rem;background:var(--white);--g:clamp(.75rem,1.5vw,1.25rem)}
+#bankhead .ig-rail{padding:var(--g);background:var(--highlight);border-radius:1.25rem 1.25rem 0 0}
+#bankhead .ig-body{padding:var(--g);display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#bankhead .ig form{gap:.75rem;align-items:flex-end}
+#bankhead .ig label,#bankhead .ig legend{font-size:.75rem;color:var(--muted);font-weight:550}
+#bankhead .ig label{display:grid;gap:.25rem}
+#bankhead .ig select,#bankhead .ig input{font:inherit;font-size:.9rem;color:var(--graphite);height:2.5rem;background:var(--white);border:1px solid var(--border-input)}
+#bankhead .ig button:not([data-rail-number]),#bankhead .ig summary{font:inherit;font-size:.875rem;color:var(--green);cursor:pointer;border:0;border-radius:.65rem;background:var(--highlight);padding:.6rem .85rem}
+#bankhead .ig .ig-go{display:inline-flex;align-items:center;gap:.5rem;background:var(--green);color:var(--white);height:2.5rem}
+#bankhead .ig .rail-id{display:flex;flex-wrap:nowrap;border:1px solid var(--border-input);border-radius:2rem;align-items:center;gap:0;padding:0 .25rem 0 .75rem;min-width:0}
+#bankhead .ig .rail-id input{width:10rem;min-width:0;flex:1;border:none;background:transparent}
+#bankhead .ig .rail-id button{display:grid;place-items:center;border-radius:50%;background:none}
+#bankhead .ig fieldset{border:0;padding:0;margin:0;min-width:0}
+#bankhead .ig legend{margin-bottom:.25rem}
+#bankhead .ig [data-order]{padding:.5rem .55rem;background:transparent}
+#bankhead .ig button[aria-pressed=true]:not([data-rail-number]){color:var(--green);background:var(--green-tint);box-shadow:inset 0 0 0 1px var(--green)}
+#bankhead .ig-pop{position:relative}
+#bankhead .ig-pop>div{position:absolute;top:100%;left:0;z-index:4;display:grid;gap:.7rem;background:var(--white);border:1px solid var(--border);padding:.875rem;border-radius:1rem;box-shadow:0 .5rem 2rem #163a211a}
+#bankhead .ig [hidden]{display:none}
+#bankhead .ig-1 .rail-id{flex:1;min-width:min(100%,13rem);background:var(--highlight);border-color:transparent}
+#bankhead .ig-2 .ig-body{justify-content:flex-start}
+#bankhead .ig-modes{display:flex;gap:.25rem}
+#bankhead .ig-3 dialog{border:1px solid var(--border);border-radius:1.25rem;padding:1.25rem;width:min(24rem,90vw);margin:auto;color:var(--graphite)}
+#bankhead .ig-3 dialog::backdrop{background:#12261755}
+#bankhead .ig-dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+#bankhead .ig-4 .ig-body{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+#bankhead .ig-4 .ig-body section+section{border-left:1px solid var(--border);padding-left:var(--g)}
+#bankhead .ig h3{font-size:.95rem;margin:0 0 .65rem}
+#bankhead .ig-5 .ig-body{display:grid;gap:.35rem;justify-content:stretch}
+#bankhead .ig-5 .ig-body>details>summary{background:none;border-bottom:1px solid var(--border);border-radius:0}
+#bankhead .ig-5 .ig-body>details>form{margin:.75rem 0}
+@media(max-width:650px){#bankhead .ig .ig-body{gap:.75rem}#bankhead .ig .rail-id{width:100%}#bankhead .ig-4 .ig-body{grid-template-columns:1fr}#bankhead .ig-4 .ig-body section+section{border-left:0;padding:0;border-top:1px solid var(--border);padding-top:.75rem}#bankhead .ig-modes{width:100%}#bankhead .ig form{max-width:100%}}
+
+#bankhead .ig-compact-id .rail-id{flex:0 1 14rem;width:14rem;min-width:0;max-width:100%;margin-left:auto}
+@media(max-width:520px){#bankhead .ig-compact-id .rail-id{margin-left:0}}
+
+#bankhead .ig-compact-id .ig-pop summary{display:inline-flex;align-items:center;gap:.45rem;list-style:none}
+#bankhead .ig-compact-id .ig-pop summary::-webkit-details-marker{display:none}
+#bankhead .ig-compact-id .ig-pop summary::after{content:'';width:.42rem;height:.42rem;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-.12rem) rotate(45deg)}
+#bankhead .ig-compact-id .ig-pop[open] summary::after{transform:translateY(.1rem) rotate(225deg)}
+#bankhead .ig-compact-id [data-order]:focus-visible{outline:1px solid var(--green);outline-offset:-1px}
+@media(hover:hover){#bankhead .ig-compact-id [data-order]:hover{outline:1px solid var(--green);outline-offset:-1px}}
+#bankhead .ig-go:disabled{opacity:.45;cursor:default}
+
+#bankhead .ig-compact-id .arrow-choice summary::after{width:.82rem;height:.82rem;border:0;background:currentColor;mask:var(--sort-arrow) center/contain no-repeat;transform:none}
+#bankhead .ig-compact-id .arrow-choice[open] summary::after{transform:rotate(180deg)}
+#bankhead .arrow-1{--sort-arrow:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m4%206%204%204%204-4%22%2F%3E%3C%2Fsvg%3E")}
+#bankhead .arrow-2{--sort-arrow:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m2%206%206%204%206-4%22%2F%3E%3C%2Fsvg%3E")}
+#bankhead .arrow-3{--sort-arrow:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22black%22%20stroke%3D%22none%22%20d%3D%22m3%206%205%205%205-5z%22%2F%3E%3C%2Fsvg%3E")}
+#bankhead .arrow-4{--sort-arrow:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%202.8v9.5m-4-4%204%204%204-4%22%2F%3E%3C%2Fsvg%3E")}
+#bankhead .arrow-5{--sort-arrow:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m5%206%203-3%203%203m-6%204%203%203%203-3%22%2F%3E%3C%2Fsvg%3E")}
+#bankhead .arrow-6{--sort-arrow:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%226.5%22%2F%3E%3Cpath%20d%3D%22m5%207%203%203%203-3%22%2F%3E%3C%2Fsvg%3E")}
+#bankhead [data-action="2"] .rail-id{flex-basis:18rem;width:18rem}
+#bankhead [data-action="2"] .rail-id button{display:inline-flex;align-items:center;gap:.3rem}
+#bankhead [data-action="3"] .number-actions{display:flex;padding:0 var(--g) var(--g);background:var(--highlight)}
+#bankhead [data-action="3"] .ig-body{justify-content:flex-end;border-top:1px solid var(--border)}
+#bankhead .split-actions{display:grid;grid-template-columns:minmax(0,1fr) clamp(13.25rem,21vw,17rem);gap:0}
+#bankhead .split-number{min-width:0;display:grid;grid-template-rows:auto auto;gap:.85rem;padding:var(--g)}
+#bankhead .split-number .ig-rail{min-width:0;background:transparent;border-radius:0;padding:0;align-items:center}
+#bankhead .split-number .ig-num{align-items:center}
+#bankhead .split-actions form.rail-id{display:grid;grid-template-rows:auto auto;align-items:center;justify-items:start;align-content:start;gap:.85rem;width:100%;min-width:0;margin:0;padding:var(--g);border:0;border-left:1px solid var(--border);border-radius:0;background:transparent}
+#bankhead .split-actions .rail-id input{box-sizing:border-box;width:100%;height:2.75rem;border:1px solid var(--border-input);border-radius:.85rem;background:var(--white)}
+#bankhead .split-actions .rail-id button{width:auto;height:2.5rem;border:1px solid var(--border-input);border-radius:var(--radius-pill);padding:0 1rem;background:var(--white);white-space:nowrap}
+#bankhead .split-actions[data-action="5"]{border:0;background:transparent;gap:.75rem}
+#bankhead .split-actions[data-action="5"] :is(.split-number,form.rail-id){border:1px solid var(--border);border-radius:1.1rem}
+#bankhead .split-actions[data-action="5"] .split-number{background:var(--white)}
+#bankhead .split-actions[data-action="5"] form.rail-id{background:var(--highlight)}
+#bankhead .split-actions[data-action="5"] .rail-id input{padding-inline:1rem;font-family:inherit}
+#bankhead .split-actions[data-action="5"] .rail-id input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#bankhead .split-actions[data-action="5"] .rail-id button{box-sizing:border-box;width:100%;max-width:100%;justify-self:stretch;display:inline-flex;align-items:center;justify-content:center}
+#bankhead .split-actions[data-action="6"] .split-number{background:var(--highlight);border-radius:1.25rem 0 0 1.25rem}
+#bankhead .split-actions[data-action="6"] .rail-id button{background:var(--green);color:white;border-color:transparent}
+#bankhead .split-actions[data-action="7"]{border:0;border-radius:0;gap:var(--g)}
+#bankhead .split-actions[data-action="7"] .split-number{padding-inline:0}
+#bankhead .split-actions[data-action="7"] form.rail-id{padding-inline:0;border:0}
+#bankhead .split-actions[data-action="7"] .rail-id input{padding:.625rem .75rem;border-radius:.75rem;font-family:inherit;font-size:1rem;color:var(--graphite)}
+#bankhead .split-actions[data-action="7"] .rail-id input:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 .1875rem var(--green-tint)}
+#bankhead .split-actions[data-action="7"] .rail-id button{padding:0;border:0;background:transparent}
+@media(max-width:680px){
+ #bankhead .split-actions{grid-template-columns:minmax(0,1fr)}
+ #bankhead .split-actions form.rail-id{border-left:0;border-top:1px solid var(--border)}
+ #bankhead .split-actions .rail-id input{max-width:22rem}
+ #bankhead .split-actions[data-action="5"] .rail-id input{max-width:none}
+ #bankhead .split-actions[data-action="6"] .split-number{border-radius:1.25rem 1.25rem 0 0}
+ #bankhead .split-actions[data-action="7"] .rail-id{padding-inline:0}
+}
+`;
+const icon=k=>'<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ART[k]+'</svg>';
+const lab=k=>k.replace('-','–');
+const layoutPicker=document.querySelector("#layout");
+const framePicker=document.querySelector('#frameStyle');
+framePicker.onchange=layoutPicker.onchange=()=>render();
+const catalog=[
+ ['Одна строка','Открытая строка','Фильтр по клику','Порядок в ряд','Параметры в меню'],
+ ['Поиск первым','Широкий ID','Сортировка и поиск по ID','Поиск и порядок','ID и настройки'],
+ ['Два режима','Вкладки поиска','Вкладки с фильтром','Вкладки с кнопками порядка','Вкладки с настройками'],
+ ['По запросу','ID в окне','Фильтр и ID отдельно','Порядок и быстрый ID','Два компактных действия'],
+ ['Две колонки','Два входа','Подбор с раскрытием','Порядок в один клик','Настройки и быстрый переход'],
+ ['По очереди','Подбор в секции','Фильтр внутри секции','Порядок в секции','Параметры в секции']
+];
+const gallery=document.createElement('nav');
+gallery.className='ideas-nav';
+gallery.setAttribute('aria-label','Варианты линейки');
+const ideasLink=document.createElement('a');
+ideasLink.href='?idea=1';
+ideasLink.textContent='24 идеи линейки';
+document.querySelector('.review').append(ideasLink);
+const galleryMode=true;
+let idea=6;
+let searchMode='number';
+const blankBank='/learn/ege-full-2027/task-bank';
+function startSix(){
+ chosen='';
+ localStorage.setItem('sfc_access_token','bank-preview');
+ frame.src=blankBank;
+}
+if(galleryMode && idea===6)startSix();else frame.src=frame.dataset.src;
+const sortLooks=["Исходная", "Тонкая галочка", "Широкая галочка", "Треугольник", "Стрелка со штрихом", "Два шеврона", "В круге"];
+const initialLook=Number(new URLSearchParams(location.search).get('arrow') ?? sortLooks.indexOf('Два шеврона'));
+let look=Number.isInteger(initialLook)&&initialLook>=0&&initialLook<sortLooks.length?initialLook:0;
+const actionNames=['Согласованный','Номер на кнопке','Два глагола','Поиск ID отдельно','Две колонки · тонкая линия','Две колонки · отдельная карточка','Две колонки · светлый фон','Две колонки · без рамки'];
+let action=Number(new URLSearchParams(location.search).get('action') ?? 5);
+if(!actionNames[action])action=0;
+if(galleryMode){
+ document.querySelector('.review').hidden=true;
+ gallery.hidden=true;
+ gallery.innerHTML='<label>Вариант <select></select></label><button aria-label="Предыдущий вариант">←</button><button aria-label="Следующий вариант">→</button><a href="?">Прежние макеты</a>';
+ const select=gallery.querySelector('select');
+ catalog.forEach(([group,...names],g)=>{
+  const opt=document.createElement('optgroup');opt.label=group;select.append(opt);
+  names.forEach((name,i)=>{const n=g*4+i+1;opt.append(new Option(n+' / '+name,n))});
+ });
+ select.value=idea;
+ const chooser=document.createElement('label');
+ chooser.textContent='Стрелка ';
+ const looks=document.createElement('select');
+ looks.setAttribute('aria-label','Вид стрелки');
+ sortLooks.forEach((name,i)=>looks.append(new Option(i+' · '+name,i)));
+ looks.value=look;chooser.append(looks);gallery.append(chooser);chooser.hidden=idea!==6;
+ const actionLabel=document.createElement('label');
+ actionLabel.textContent='Действия ';
+ const actions=document.createElement('select');
+ actionNames.forEach((name,i)=>actions.append(new Option(name,i)));
+ actions.value=action;actionLabel.append(actions);gallery.append(actionLabel);actionLabel.hidden=idea!==6;
+ function updateURL(){history.replaceState(null,'','?idea=6&arrow='+look+'&action='+action)}
+ actions.onchange=()=>{action=Number(actions.value);updateURL();render()};
+ looks.onchange=()=>{
+   look=Number(looks.value);
+   updateURL();
+   const menu=frame.contentDocument?.querySelector('.ig-compact-id .ig-pop');
+   if(menu)menu.className=look?'ig-pop arrow-choice arrow-'+look:'ig-pop';
+ };
+ function pick(n){idea=(n+23)%24+1;select.value=idea;actionLabel.hidden=idea!==6;chooser.hidden=idea!==6;history.replaceState(null,'','?idea='+idea);if(idea===6)startSix();else if(!chosen)chosen='1';render()}
+ select.onchange=()=>pick(Number(select.value));
+ const [prev,next]=gallery.querySelectorAll('button');prev.onclick=()=>pick(idea-1);next.onclick=()=>pick(idea+1);
+}
+function renderIdea(h,wrapper,rail,order,byId,arrow){
+ const group=Math.floor((idea-1)/4), kind=(idea-1)%4;
+ const d=h.ownerDocument;
+ const labels={easy:'Сначала простые',hard:'Сначала сложные',new:'Сначала новые',old:'Сначала старые'};
+ const choices=Object.entries(labels).map(([key,label])=>'<button type="button" data-order="'+key+'" aria-pressed="'+(key===sort)+'">'+label+'</button>').join('');
+ const select='<label>Порядок задач'+order+'</label>';
+ const chips='<fieldset><legend>Порядок задач</legend>'+choices+'</fieldset>';
+ const menu='<details class="ig-pop"><summary>'+labels[sort]+'</summary><div>'+choices+'</div></details>';
+ const settings='<details class="ig-pop"><summary>Настроить порядок</summary><div>'+select+'</div></details>';
+ const fields=[select,menu,chips,settings][kind];
+ const byNum='<form class="ig-num">'+fields+'<button class="ig-go">Найти '+arrow+'</button></form>';
+ const idForm=idea===6?byId.replace('placeholder="Поиск по ID"','placeholder="Поиск задачи по ID"').replace('aria-label="ID задачи"','aria-label="Поиск задачи по ID"'):byId.replace('placeholder="Поиск по ID"','placeholder="Введите ID задачи"');
+ let body=byNum+idForm;
+ if(group===1 && idea!==6)body=idForm+byNum;
+ if(group===2)body='<div class="ig-modes"><button type="button" data-mode="number">По номеру</button><button type="button" data-mode="id">По ID</button></div>'+byNum+idForm;
+ if(group===3)body=byNum+'<button type="button" class="id-open">Открыть по ID ↗</button><dialog><div class="ig-dialog-head"><strong>Найти задачу по ID</strong><button aria-label="Закрыть" type="button">×</button></div>'+idForm+'</dialog>';
+ if(group===4)body='<section><h3>Подобрать задачи</h3>'+byNum+'</section><section><h3>Открыть по ID</h3>'+idForm+'</section>';
+ if(group===5)body='<details name="ig-route" open><summary>Подобрать по номеру</summary>'+byNum+'</details><details name="ig-route"><summary>Перейти к задаче по ID</summary>'+idForm+'</details>';
+ h.replaceChildren();const panel=d.createElement('section');panel.className='ig ig-'+group;
+ if(idea===6)panel.classList.add('ig-compact-id');
+ rail.style.marginBottom='0';wrapper.className='ig-rail';panel.append(wrapper);
+ const controls=d.createElement('div');controls.className='ig-body';controls.innerHTML=body;panel.append(controls);h.append(panel);
+ const num=controls.querySelector('.ig-num'),id=controls.querySelector('.rail-id');
+ if(idea===6){
+   if(look)num.querySelector('.ig-pop').classList.add('arrow-choice','arrow-'+look);
+   const submit=num.querySelector('.ig-go');
+   panel.dataset.action=action;
+   function updateAction(){
+     submit.disabled=!chosen;
+     const text=['Найти',chosen?'Показать задачи №'+lab(chosen):'Показать задачи','Подобрать задачи','Показать задачи'][action] ?? 'Найти';
+     submit.firstChild.textContent=text+' ';
+   }
+   updateAction();rail.addEventListener('click',updateAction);
+   if(action===2){
+     const open=id.querySelector('button');
+     open.append('Открыть');open.setAttribute('aria-label','Открыть задачу по ID');
+   }
+   if(action>=4){
+     panel.classList.add('split-actions');
+     const left=d.createElement('div');
+     left.className='split-number';
+     left.append(wrapper,num);
+     const open=id.querySelector('button');
+     open.textContent='Показать задачу';
+     open.setAttribute('aria-label',open.textContent+' по ID');
+     if(action===7){
+       const input=id.elements.id;
+       input.placeholder='Например, 31498';
+       input.inputMode='numeric';
+     }
+     panel.replaceChildren(left,id);
+   }
+   if(action===3){
+     wrapper.after(num);num.classList.add('number-actions');
+   }
+ }
+ if(num.elements.sort)num.elements.sort.onchange=()=>{sort=num.elements.sort.value};
+ num.querySelectorAll('[data-order]').forEach(button=>button.onclick=()=>{
+   sort=button.dataset.order;
+   num.querySelectorAll('[data-order]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+   const menu=button.closest('.ig-pop');
+   if(menu){menu.querySelector('summary').textContent=labels[sort];menu.open=false;menu.querySelector('summary').focus()}
+ });
+ const modeButtons=controls.querySelectorAll('[data-mode]');
+ function setMode(mode){searchMode=mode;num.hidden=mode!=='number';id.hidden=mode!=='id';modeButtons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode))}
+ if(group===2){setMode(searchMode);modeButtons.forEach(b=>b.onclick=()=>setMode(b.dataset.mode))}
+ if(group===3){const dialog=controls.querySelector('dialog');controls.querySelector('.id-open').onclick=()=>{dialog.showModal();id.elements.id.focus()};dialog.querySelector('button').onclick=()=>dialog.close()}
+ function run(params){frame.contentWindow.location.assign('/learn/ege-full-2027/task-bank?'+params)}
+ num.onsubmit=e=>{e.preventDefault();run(new URLSearchParams({number:chosen,sort}))};
+ id.onsubmit=e=>{e.preventDefault();run(new URLSearchParams({id:id.elements.id.value.trim().replace(/^id_/i,'')}))};
+
+}
+
+function render(){framePicker.parentElement.hidden=variant!==0||layoutPicker.value!=="4";layoutPicker.parentElement.hidden=variant!==0;buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===variant));const d=frame.contentDocument;const filters=d?.querySelector('[class*="BankScreen_filters"]');if(!filters)return;filters.style.display='none';let h=d.querySelector('#bankhead');if(!h){h=d.createElement('div');h.id='bankhead';filters.before(h);const st=d.createElement('style');st.textContent=css;d.head.append(st)}
+const sel='<select name="number" aria-label="Номер ЕГЭ">'+nums.map(k=>'<option value="'+k+'" '+(chosen===k?'selected':'')+'>№ '+lab(k)+'</option>').join('')+'</select>';
+const order='<select name="sort" aria-label="Сортировка">'+['Сначала простые','Сначала сложные','Сначала новые','Сначала старые'].map((v,i)=>{const k=['easy','hard','new','old'][i];return '<option value="'+k+'" '+(k===sort?'selected':'')+'>'+v+'</option>'}).join('')+'</select>';
+const search=(show=true)=>'<form class="bh-controls">'+(show?sel:'')+order+'<button class="btn btn-primary btn-sm">Найти</button></form>';
+const id='<form class="bh-id"><input name="id" aria-label="ID задачи" placeholder="ID задачи" required pattern="([Ii][Dd]_)?[0-9]+"><button class="btn btn-outline btn-sm">Показать задачу</button></form>';
+const picks=tile=>nums.map(k=>'<button type="button" data-n="'+k+'" class="'+(tile?'bh-tile':'bh-num')+'" aria-label="Номер '+lab(k)+'" aria-pressed="'+(k===chosen)+'">'+(tile?icon(k)+'<strong>'+lab(k)+'</strong><small>'+TOPICS[k]+'</small>':lab(k))+'</button>').join('');
+if(variant===0){
+  const original=filters.querySelector('[aria-label="Способ поиска"]');
+  const rail=original.cloneNode(false);
+  rail.setAttribute('role','group');
+  rail.setAttribute('aria-label','Номер ЕГЭ');
+  rail.style.marginBottom='clamp(1rem, 2vw, 1.5rem)';
+  const base=original.querySelector('[aria-pressed="false"]').className;
+  const active=original.querySelector('[aria-pressed="true"]').className;
+  for(const k of nums){
+    const button=d.createElement('button');
+    button.type='button';
+    button.dataset.railNumber=k;
+    button.textContent='№'+lab(k);
+    button.title='№'+lab(k);
+    button.setAttribute('aria-label','Номер '+lab(k));
+    button.setAttribute('aria-pressed',String(k===chosen));
+    button.className=k===chosen?active:base;
+    button.onclick=()=>{
+      chosen=k;
+      for(const other of rail.children){
+        other.className=other===button?active:base;
+        other.setAttribute('aria-pressed',String(other===button));
+      }
+    };
+    rail.append(button);
+  }
+  const wrapper=d.createElement('div');
+  wrapper.style.display='flex';
+  wrapper.append(rail);
+  const glyph=path=>'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+  const arrow=glyph('<path d="M4 12h15m-6-6 6 6-6 6"/>');
+  const glass=glyph('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>');
+  const chevron=glyph('<path d="m7 10 5 5 5-5"/>');
+  const layout=Number(layoutPicker.value);
+  const labels={easy:'Сначала простые',hard:'Сначала сложные',new:'Сначала новые',old:'Сначала старые'};
+  const sortSelect='<label class="rail-sort">'+order+chevron+'</label>';
+  const sortButtons=Object.entries(labels).map(([key,text])=>'<button type="button" data-sort="'+key+'" aria-pressed="'+(key===sort)+'">'+text+'</button>').join('');
+  const framed=layout===4;
+  const style=Number(framePicker.value);
+  const ordering=(layout===2 || (framed && style===6))?'<div class="sort-tabs" role="group" aria-label="Сортировка">'+sortButtons+'</div>':
+    layout===7?'<details class="sort-menu"><summary>'+labels[sort]+' '+chevron+'</summary><div class="sort-options">'+sortButtons+'</div></details>':sortSelect;
+  const byNumber='<form class="by-number">'+ordering+'<button class="run-search">Найти '+arrow+'</button></form>';
+  const byId='<form class="rail-id" role="search"><input name="id" aria-label="ID задачи" placeholder="Поиск по ID" required pattern="([Ii][Dd]_)?[0-9]+"><button aria-label="Найти по ID">'+glass+'</button></form>';
+  if(galleryMode){renderIdea(h,wrapper,rail,order,byId,arrow);return}
+  let controls=byNumber+byId;
+  if(layout===1)controls=byId+byNumber;
+  if(layout===5)controls=byNumber+'<details class="id-reveal"><summary>'+glass+' По ID</summary>'+byId+'</details>';
+  if(layout===6)controls='<div><h3>По номеру ЕГЭ</h3>'+byNumber+'</div><div><h3>По ID задачи</h3>'+byId+'</div>';
+  h.innerHTML='<div class="rail-tools layout-'+layout+'">'+controls+'</div>';
+  h.querySelectorAll('[data-sort]').forEach(button=>button.onclick=()=>{
+    sort=button.dataset.sort;
+    h.querySelectorAll('[data-sort]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    const menu=button.closest('details');
+    if(menu){menu.querySelector('summary').innerHTML=labels[sort]+' '+chevron;menu.open=false;menu.querySelector('summary').focus()}
+  });
+  if(framed){
+    const panel=d.createElement('section');
+    panel.setAttribute('aria-label','Подбор задач');
+    panel.className='unified frame-'+style;
+    wrapper.className='frame-rail';
+    rail.style.marginBottom='0';
+    const tools=h.querySelector('.rail-tools');
+    if(style===3)tools.prepend(tools.querySelector('.rail-id'));
+    if(style===4){
+      for(const [selector, title] of [['.by-number','По номеру ЕГЭ'],['.rail-id','По ID задачи']]){
+        const form=tools.querySelector(selector);
+        const group=d.createElement('div');
+        const label=d.createElement('h3');
+        label.textContent=title;
+        group.append(label,form);
+        tools.append(group);
+      }
+    }
+    panel.append(wrapper,tools);
+    h.append(panel);
+  }else h.prepend(wrapper);
+}
+if(variant===1)h.innerHTML='<div class="bh-topic"><div class="bh-lead">'+icon(chosen)+'<div><small>Номер '+lab(chosen)+'</small><h2 class="bh-title">'+TOPICS[chosen]+'</h2></div></div><div class="bh-row">'+search()+id+'</div></div>';
+if(variant===2)h.innerHTML='<div class="bh-columns"><div><h2>По номеру ЕГЭ</h2>'+search()+'</div><div><h2>По ID задачи</h2>'+id+'</div></div>';
+if(variant===3)h.innerHTML='<div class="bh-index"><div class="bh-tiles">'+picks(true)+'</div>'+id+search(false)+'</div>';
+h.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{chosen=b.dataset.n;h.querySelectorAll('[data-n]').forEach(x=>x.setAttribute('aria-pressed',x===b))});h.querySelectorAll('select').forEach(s=>s.onchange=()=>{if(s.name==='number'){chosen=s.value;if(variant===1)render()}else sort=s.value});h.querySelectorAll('form').forEach(f=>f.onsubmit=e=>{e.preventDefault();const data=new FormData(f);const query=data.has('id')?new URLSearchParams({id:data.get('id').trim().replace(/^id_/i,'')}):new URLSearchParams({number:chosen,sort});frame.contentWindow.location.assign('/learn/ege-full-2027/task-bank?'+query)});
+}
+buttons.forEach((b,i)=>b.onclick=()=>{variant=i;render()});frame.onload=()=>{const d=frame.contentDocument;if(!d)return;const obs=new MutationObserver(()=>{if(!d.querySelector('#bankhead'))render();});obs.observe(d.documentElement,{subtree:true,childList:true});render()};render();
+</script></html>

@@ -66,3 +66,6 @@ const FAREWELL_SLUG = 'farewell';
 export function courseHasInfoBlock(courseId: string, slug: string): boolean {
   return slug === FAREWELL_SLUG || courseProfile(courseId).intro.includes(slug);
 }
+
+/** Курс, в котором открыт банк задач. */
+export const BANK_COURSE = 'ege-full-2027';

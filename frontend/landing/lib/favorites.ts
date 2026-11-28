@@ -145,5 +145,5 @@ export function useFavoriteTasks(courseId: string) {
   }, [refs, byNumber]);
 
   // Готовы, когда пришёл прогресс и разобраны все номера с отметками.
-  return { items, ready: favReady && numbers.every((n) => resolved.has(n)), remove };
+  return { items, ids, ready: favReady && numbers.every((n) => resolved.has(n)), remove };
 }

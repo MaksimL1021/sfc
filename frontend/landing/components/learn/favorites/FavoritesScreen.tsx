@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { useFavoriteTasks } from '@/lib/favorites';
+import { bankKey, getBankFavorites, type BankEntry } from '@/lib/task-bank';
+import { BANK_COURSE } from '@/lib/course-profile';
+import { BankCard } from '../task-bank/BankCard';
 import { getCard } from '@/lib/numbers-data';
 
 import { FavoriteTaskCard } from './FavoriteTaskCard';
@@ -30,7 +33,29 @@ const shortLabel = (cardId: string, full: string) => {
  * же убирает карточку; таймкод уводит в исходный блок.
  */
 export function FavoritesScreen({ courseId }: { courseId: string }) {
-  const { items, ready, remove } = useFavoriteTasks(courseId);
+  const { items: courseItems, ready: courseReady, remove, ids } = useFavoriteTasks(courseId);
+  const keys = courseId === BANK_COURSE ? [...ids].filter((id) => /^kompege\/\d+$/.test(id)).sort().join(',') : '';
+  const [loaded, setLoaded] = useState<{keys: string; tasks: BankEntry[]} | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let current = true;
+    setFailed(false);
+    if (keys) getBankFavorites(courseId, keys.split(',').map((id) => Number(id.split('/')[1])))
+      .then((tasks) => { if (current) setLoaded({keys, tasks}); })
+      .catch(() => { if (current) setFailed(true); });
+    return () => { current = false; };
+  }, [courseId, keys, attempt]);
+  const ready = courseReady && (!keys || loaded?.keys === keys);
+  const items = useMemo(
+    () => [
+      ...courseItems,
+      ...(keys && loaded?.keys === keys ? loaded.tasks : [])
+        .filter((t) => ids.has(bankKey(t)))
+        .map((bank) => ({ id: bankKey(bank), number: bank.number, bank })),
+    ],
+    [courseItems, ids, keys, loaded],
+  );
   const tabKey = `sfc:fav:${courseId}:tab`;
   // Запомненную вкладку читаем сразу при первом рендере, а не эффектом после него:
   // иначе первый кадр всегда «Все», и при заходе на вкладку номера список успевал
@@ -124,7 +149,7 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
         </div>
       )}
 
-      {!ready ? (
+      {failed ? <button onClick={() => setAttempt(attempt + 1)}>Не удалось загрузить избранное. Повторить</button> : !ready ? (
         // Пока не пришёл ни прогресс, ни содержимое отмеченных номеров, НЕ показываем
         // «Нет избранных задач» — иначе список при каждом заходе на секунду мелькает
         // пустым, а потом резко наполняется. Лучше нейтральная загрузка.
@@ -147,11 +172,17 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
         <ul className={styles.list}>
           {shown.map((it) => (
             <li key={it.id}>
-              <FavoriteTaskCard
-                info={it}
-                href={`/learn/${courseId}/numbers/${it.number}?face=${it.face}&block=${it.block.id}&task=${it.index + 1}`}
-                onUnstar={() => remove(it.id)}
-              />
+              {'bank' in it ? (
+                <BankCard courseId={courseId} task={it.bank} starred toggle={() => remove(it.id)} />
+              ) : (
+                <FavoriteTaskCard
+                  info={it}
+                  href={`/learn/${courseId}/numbers/${it.number}?face=${it.face}&block=${
+                    it.block.id
+                  }&task=${it.index + 1}`}
+                  onUnstar={() => remove(it.id)}
+                />
+              )}
             </li>
           ))}
         </ul>
