@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { bankKey, bankNumbers, getBankPage, type BankPage } from '@/lib/task-bank';
 import { useFavorites } from '@/lib/favorites';
@@ -16,56 +16,17 @@ const orders = {
   old: 'Сначала старые',
 } as const;
 
-export function BankScreen({
-  courseId,
-  query,
-}: {
-  courseId: string;
-  query: { id?: string; number?: string; sort?: string };
-}) {
-  const [chosen, setChosen] = useState(query.number ?? '');
-  const [order, setOrder] = useState(
-    Object.keys(orders).find((key) => key === query.sort) ?? 'easy',
-  );
-  const router = useRouter();
-  const { has, toggle } = useFavorites(courseId);
-  const [page, setPage] = useState<BankPage | null>(null);
-  const [offset, setOffset] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [version, setVersion] = useState<number>();
-  const endOfResults = useRef<HTMLDivElement>(null);
-  const { id, number, sort } = query;
+export function BankScreen({ courseId }: { courseId: string }) {
+  const query = useSearchParams();
+  const id = query.get('id');
+  const number = query.get('number');
+  const sort = query.get('sort');
+  const [chosen, setChosen] = useState(number ?? '');
+  const [order, setOrder] = useState(sort && Object.hasOwn(orders, sort) ? sort : 'easy');
   useEffect(() => {
-    if (!id && !number) return;
-    let current = true;
-    const params = id ? new URLSearchParams({ id }) : new URLSearchParams({ number: number!, sort: sort || 'easy' });
-    if (offset && version) {
-      params.set('offset', String(offset));
-      params.set('version', String(version));
-    }
-    setBusy(true);
-    setFailed(false);
-    getBankPage(courseId, params).then((result) => {
-      if (current) setPage((old) => ({ ...result, items: offset ? [...(old?.items ?? []), ...result.items] : result.items }));
-    }).catch(() => { if (current) setFailed(true); })
-      .finally(() => { if (current) setBusy(false); });
-    return () => { current = false; };
-  }, [courseId, id, number, sort, offset, version, attempt]);
-  useEffect(() => {
-    const marker = endOfResults.current;
-    if (!marker || !page?.more || busy || failed) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        observer.disconnect();
-        setVersion(page.version);
-        setOffset(page.items.length);
-      }
-    }, { rootMargin: '0px 0px 1200px' });
-    observer.observe(marker);
-    return () => observer.disconnect();
-  }, [page, busy, failed]);
+    setChosen(number ?? '');
+    setOrder(sort && Object.hasOwn(orders, sort) ? sort : 'easy');
+  }, [id, number, sort]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,7 +37,9 @@ export function BankScreen({
         key === 'id' ? String(value).trim().replace(/^id_/i, '') : String(value).trim(),
       ),
     );
-    router.push(`/learn/${courseId}/task-bank?${params}`, { scroll: false });
+    if (params.toString() !== query.toString()) {
+      window.history.pushState(null, '', `?${params}`);
+    }
   }
   return (
     <main className={`container ${layout.page}`}>
@@ -129,25 +92,74 @@ export function BankScreen({
         </div>
         <form className={styles.idCard} role="search" onSubmit={submit}>
           <input name="id" aria-label="Поиск задачи по ID" placeholder="Поиск задачи по ID"
-            required pattern="([Ii][Dd]_)?[0-9]+" inputMode="numeric" defaultValue={query.id} />
+            required pattern="([Ii][Dd]_)?[0-9]+" inputMode="numeric" key={query.toString()} defaultValue={id ?? ''} />
           <button aria-label="Показать задачу по ID">Показать задачу</button>
         </form>
       </section>
-      <div className={layout.list} aria-live="polite">
-        {page?.items.map((task) => (
-          <BankCard
-            key={task.sourceId}
-            courseId={courseId}
-            task={task}
-            starred={has(bankKey(task))}
-            toggle={() => toggle(bankKey(task))}
-          />
-        ))}
-        {page?.more && <div ref={endOfResults} aria-hidden="true" />}
-        {busy && <p>Загрузка…</p>}
-        {failed && <button onClick={() => setAttempt(attempt + 1)}>Не удалось загрузить задачи. Повторить</button>}
-        {page && !page.items.length && <p>Задача не найдена.</p>}
-      </div>
+      <BankResults key={query.toString()} courseId={courseId} id={id} number={number} sort={sort} />
     </main>
+  );
+}
+
+function BankResults({ courseId, id, number, sort }: {
+  courseId: string;
+  id: string | null;
+  number: string | null;
+  sort: string | null;
+}) {
+  const { has, toggle } = useFavorites(courseId);
+  const [page, setPage] = useState<BankPage | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [version, setVersion] = useState<number>();
+  const endOfResults = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!id && !number) return;
+    let current = true;
+    const params = id ? new URLSearchParams({ id }) : new URLSearchParams({ number: number!, sort: sort || 'easy' });
+    if (offset && version) {
+      params.set('offset', String(offset));
+      params.set('version', String(version));
+    }
+    setBusy(true);
+    setFailed(false);
+    getBankPage(courseId, params).then((result) => {
+      if (current) setPage((old) => ({ ...result, items: offset ? [...(old?.items ?? []), ...result.items] : result.items }));
+    }).catch(() => { if (current) setFailed(true); })
+      .finally(() => { if (current) setBusy(false); });
+    return () => { current = false; };
+  }, [courseId, id, number, sort, offset, version, attempt]);
+  useEffect(() => {
+    const marker = endOfResults.current;
+    if (!marker || !page?.more || busy || failed) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setVersion(page.version);
+        setOffset(page.items.length);
+      }
+    }, { rootMargin: '0px 0px 1200px' });
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, [page, busy, failed]);
+
+  return (
+    <div className={layout.list} aria-live="polite">
+      {page?.items.map((task) => (
+        <BankCard
+          key={task.sourceId}
+          courseId={courseId}
+          task={task}
+          starred={has(bankKey(task))}
+          toggle={() => toggle(bankKey(task))}
+        />
+      ))}
+      {page?.more && <div ref={endOfResults} aria-hidden="true" />}
+      {busy && <p>Загрузка…</p>}
+      {failed && <button onClick={() => setAttempt(attempt + 1)}>Не удалось загрузить задачи. Повторить</button>}
+      {page && !page.items.length && <p>Задача не найдена.</p>}
+    </div>
   );
 }
