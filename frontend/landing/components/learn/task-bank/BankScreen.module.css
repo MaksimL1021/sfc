@@ -79,8 +79,10 @@
   color: var(--graphite);
   border-radius: .85rem;
 }
-.idCard:focus-within { box-shadow: 0 0 0 .1875rem var(--green-tint); }
-.idCard input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.idCard input:focus {
+  outline: none;
+  border-color: var(--muted-3);
+}
 .idCard button { height: 2.5rem; border-radius: var(--radius-pill); }
 @media (max-width: 680px) {
   .filters { grid-template-columns: minmax(0, 1fr); }
