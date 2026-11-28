@@ -6,9 +6,15 @@ import { bankKey, bankNumbers, getBankPage, type BankPage } from '@/lib/task-ban
 import { useFavorites } from '@/lib/favorites';
 import { BankCard } from './BankCard';
 import layout from '../favorites/FavoritesScreen.module.css';
-import form from '../VariantForm.module.css';
 import styles from './BankScreen.module.css';
 
+
+const orders = {
+  easy: 'Сначала простые',
+  hard: 'Сначала сложные',
+  new: 'Сначала новые',
+  old: 'Сначала старые',
+} as const;
 
 export function BankScreen({
   courseId,
@@ -17,7 +23,10 @@ export function BankScreen({
   courseId: string;
   query: { id?: string; number?: string; sort?: string };
 }) {
-  const [mode, setMode] = useState(query.id ? 'id' : 'number');
+  const [chosen, setChosen] = useState(query.number ?? '');
+  const [order, setOrder] = useState(
+    Object.keys(orders).find((key) => key === query.sort) ?? 'easy',
+  );
   const router = useRouter();
   const { has, toggle } = useFavorites(courseId);
   const [page, setPage] = useState<BankPage | null>(null);
@@ -57,68 +66,58 @@ export function BankScreen({
   return (
     <main className={`container ${layout.page}`}>
       <h1 className={layout.srOnly}>Банк задач</h1>
-      <div className={styles.filters}>
-        <div className={layout.tabs} aria-label="Способ поиска">
-          {(['number', 'id'] as const).map((key) => (
-            <button
-              key={key}
-              aria-pressed={mode === key}
-              onClick={() => setMode(key)}
-              className={`${layout.tab} ${mode === key ? layout.tabOn : ''}`}
-            >
-              {key === 'number' ? 'По номеру' : 'По ID'}
-            </button>
-          ))}
-        </div>
-        <form hidden={mode !== 'id'} onSubmit={submit}>
-          <label>
-            ID задачи
-            <input
-              key={query.id}
-              className={form.input}
-              name="id"
-              required
-              pattern="([Ii][Dd]_)?[0-9]+"
-              inputMode="numeric"
-              placeholder="ID_31498"
-              defaultValue={query.id}
-            />
-          </label>
-          <button className="btn btn-outline btn-sm">Показать задачу</button>
-        </form>
-        <form hidden={mode !== 'number'} onSubmit={submit}>
-          <label>
-            Номер ЕГЭ
-            <select
-              key={query.number}
-              className={form.input}
-              name="number"
-              defaultValue={query.number ?? '1'}
-            >
+      <section className={styles.filters} aria-label="Поиск задач">
+        <div className={styles.numberCard}>
+          <div className={styles.rail}>
+            <div className={layout.tabs} role="group" aria-label="Номер ЕГЭ">
               {bankNumbers.map((n) => (
-                <option key={n} value={n}>
-                  № {n.replace('-', '–')}
-                </option>
+                <button key={n} type="button" aria-label={`Номер ${n.replace('-', '–')}`}
+                  aria-pressed={chosen === n} onClick={() => setChosen(n)}
+                  className={`${layout.tab} ${chosen === n ? layout.tabOn : ''}`}>
+                  №{n.replace('-', '–')}
+                </button>
               ))}
-            </select>
-          </label>
-          <label>
-            Сортировка
-            <select
-              key={query.sort}
-              className={form.input}
-              name="sort"
-              defaultValue={query.sort ?? 'easy'}
-            >
-              <option value="easy">Сначала простые</option>
-              <option value="hard">Сначала сложные</option>
-              <option value="new">Сначала новые</option>
-              <option value="old">Сначала старые</option>
-            </select>
-          </label>
-          <button className="btn btn-primary btn-sm">Найти</button>
+            </div>
+          </div>
+          <form className={styles.actions} onSubmit={submit}>
+            <input type="hidden" name="number" value={chosen} />
+            <input type="hidden" name="sort" value={order} />
+            <details className={styles.sortMenu}>
+              <summary>
+                {orders[order as keyof typeof orders]}
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                  strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m5 6 3-3 3 3m-6 4 3 3 3-3" />
+                </svg>
+              </summary>
+              <div className={styles.options}>
+                {Object.entries(orders).map(([key, label]) => (
+                  <button key={key} type="button" aria-pressed={order === key} onClick={(event) => {
+                    setOrder(key);
+                    const menu = event.currentTarget.closest('details');
+                    if (menu) {
+                      menu.open = false;
+                      menu.querySelector('summary')?.focus();
+                    }
+                  }}>{label}</button>
+                ))}
+              </div>
+            </details>
+            <button className={styles.find} disabled={!chosen}>
+              Найти
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 12h15m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+          </form>
+        </div>
+        <form className={styles.idCard} role="search" onSubmit={submit}>
+          <input name="id" aria-label="Поиск задачи по ID" placeholder="Поиск задачи по ID"
+            required pattern="([Ii][Dd]_)?[0-9]+" inputMode="numeric" defaultValue={query.id} />
+          <button aria-label="Показать задачу по ID">Показать задачу</button>
         </form>
-      </div>
+      </section>
       <div className={layout.list} aria-live="polite">
         {page?.items.map((task) => (
           <BankCard
