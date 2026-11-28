@@ -44,3 +44,7 @@ redisdata/
 
 # Next.js generated
 next-env.d.ts
+
+# Local task-bank import experiments and source-page samples
+/tools/task_bank/sync.py
+/tools/task_bank/[0-9]*.html
