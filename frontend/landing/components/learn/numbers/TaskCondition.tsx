@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -173,11 +174,13 @@ export function TaskCondition({ task, index }: { task: ContentTask | undefined; 
 /** Кнопки скачивания входных данных + «Показать ответ» и сам ответ. */
 export function TaskActions({
   task,
+  fileActions,
   index,
   open,
   onToggle,
 }: {
   task: Pick<ContentTask, 'file_url' | 'file_url_b' | 'answer'> | undefined;
+  fileActions?: ReactNode;
   index: number;
   open: boolean;
   onToggle: () => void;
@@ -185,6 +188,7 @@ export function TaskActions({
   return (
     <>
       <div className={styles.qActions}>
+        {fileActions}
         {task?.file_url &&
           (task.file_url_b ? (
             // Два варианта входных данных (например №27) — подписанные кнопки «А»/«Б».
