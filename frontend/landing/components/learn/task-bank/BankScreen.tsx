@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { bankKey, bankNumbers, getBankPage, type BankPage } from '@/lib/task-bank';
 import { useFavorites } from '@/lib/favorites';
 import { BankCard } from './BankCard';
@@ -35,6 +35,7 @@ export function BankScreen({
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [version, setVersion] = useState<number>();
+  const endOfResults = useRef<HTMLDivElement>(null);
   const { id, number, sort } = query;
   useEffect(() => {
     if (!id && !number) return;
@@ -52,6 +53,20 @@ export function BankScreen({
       .finally(() => { if (current) setBusy(false); });
     return () => { current = false; };
   }, [courseId, id, number, sort, offset, version, attempt]);
+  useEffect(() => {
+    const marker = endOfResults.current;
+    if (!marker || !page?.more || busy || failed) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setVersion(page.version);
+        setOffset(page.items.length);
+      }
+    }, { rootMargin: '0px 0px 1200px' });
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, [page, busy, failed]);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const params = new URLSearchParams();
@@ -128,12 +143,7 @@ export function BankScreen({
             toggle={() => toggle(bankKey(task))}
           />
         ))}
-        {page?.more && !failed && (
-          <button className="btn btn-outline btn-sm" disabled={busy} onClick={() => {
-            setVersion(page.version);
-            setOffset(page.items.length);
-          }}>Показать ещё</button>
-        )}
+        {page?.more && <div ref={endOfResults} aria-hidden="true" />}
         {busy && <p>Загрузка…</p>}
         {failed && <button onClick={() => setAttempt(attempt + 1)}>Не удалось загрузить задачи. Повторить</button>}
         {page && !page.items.length && <p>Задача не найдена.</p>}
