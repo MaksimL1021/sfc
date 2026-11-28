@@ -133,6 +133,12 @@ def clean(source):
             el.set("src", resource(attrs["src"]))
             el.set("alt", attrs.get("alt") or "Иллюстрация к условию")
             el.set("loading", "lazy")
+            for dimension in ("width", "height"):
+                pixels = re.fullmatch(r"([1-9][0-9]{0,3})(?:px)?", attrs.get(dimension, "").strip())
+                if pixels:
+                    el.set(dimension, pixels[1])
+            if attrs.get("align", "").lower() == "middle":
+                el.set("align", "middle")
         elif tag not in TAGS:
             el.drop_tag()
         elif tag in {"td", "th"}:

@@ -92,6 +92,11 @@
   height: auto;
   margin-block: 0.75rem;
 }
+.body img[align="middle"] {
+  display: inline-block;
+  margin: 0;
+  vertical-align: middle;
+}
 .body h3 {
   margin: 1.125rem 0 0.5rem;
   font-size: 1rem;

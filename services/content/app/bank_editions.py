@@ -102,13 +102,17 @@ async def save_edition(session, task_id, draft):
                     )
                 ):
                     return None
+                if tag == "img" and name in {"width", "height"}:
+                    return value if re.fullmatch(r"[1-9][0-9]{0,3}", value) else None
+                if tag == "img" and name == "align":
+                    return value if value == "middle" else None
                 return value
 
             body["html"] = nh3.clean(
                 draft.html,
                 tags=ALLOWED_TAGS,
                 attributes={
-                    "img": {"src", "alt"},
+                    "img": {"src", "alt", "width", "height", "align"},
                     "td": {"rowspan", "colspan"},
                     "th": {"rowspan", "colspan"},
                 },
