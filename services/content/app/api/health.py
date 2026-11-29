@@ -13,3 +13,18 @@ async def health(session: SessionDep) -> dict[str, str]:
     """Return ok when the service is up and the database is reachable."""
     await session.execute(text("SELECT 1"))
     return {"status": "ok"}
+
+
+@router.get("/content/variants/import-health")
+async def import_health(session: SessionDep):
+    """Public operational totals only. Course material and keys stay behind the course gate."""
+    row = (
+        (
+            await session.execute(
+                text("SELECT finished_at,counts FROM content_variant_sync_summary WHERE singleton")
+            )
+        )
+        .mappings()
+        .first()
+    )
+    return {"completed": row is not None, "last_run": row}

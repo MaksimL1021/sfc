@@ -42,9 +42,12 @@ MIN_EXPECTED = 50
 RETRY_AFTER = 600
 
 
-async def sync(*, dry_run: bool) -> list[ArchiveVariant]:
+async def sync(
+    *, dry_run: bool, archive: list[ArchiveVariant] | None = None
+) -> list[ArchiveVariant]:
     """Один прогон. Возвращает варианты, которые добавлены (или добавились бы)."""
-    archive = fetch_archive()
+    if archive is None:
+        archive = fetch_archive()
     if len(archive) < MIN_EXPECTED:
         raise ArchiveError(f"в архиве разобралось всего {len(archive)} вариантов, ждали больше")
 
