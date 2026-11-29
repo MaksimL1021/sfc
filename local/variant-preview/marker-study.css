@@ -1,0 +1,39 @@
+.markerStudy { --green:#303030; --green-deep:#252525; --green-tint:#eee; color:#252525; padding-block:2rem 4rem; }
+.markerStudy h1 { font-size:clamp(1.65rem,3.5vw,2.65rem); letter-spacing:-.045em; line-height:1.15; }
+.markerStudy header p,.markerCard p { color:#626262; margin:.4rem 0 1rem; }
+.markerStudy form {display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin:1.2rem 0;}
+.markerStudy form label {font-weight:600;}
+.markerStudy input,.markerStudy form button {font:inherit; border:1px solid #bbb; border-radius:.65rem; padding:.45rem .75rem;}
+.markerStudy input {width:7rem;}
+.markerStudy form button {background:#303030;color:white;}
+.markerStudy form button:disabled {background:#eee;color:#555;}
+.markerStudy output {font-size:.85rem;color:#555;}
+.markerCard {border:1px solid #ddd;border-radius:1.25rem;padding:clamp(.9rem,2.2vw,1.55rem);margin:.8rem 0;}
+.markerCard h2 {font-weight:600; font-size:1.15rem;letter-spacing:-.02em;}
+.markerCard p {font-size:.87rem;}
+.markerKey,.markerKey span {display:flex;align-items:center; flex-wrap:wrap; gap:.4rem;}
+.markerKey {margin-top:.85rem;gap:.4rem 1.15rem;font-size:.77rem;color:#555;}
+.markerKey i {display:inline-block;width:1rem;height:1.4rem;position:relative;}
+.markerCard [data-active-answer] {background:transparent;color:transparent;box-shadow:none;outline:1.5px solid #333; height:2.15rem;top:-.075rem;border-radius:.4rem;}
+.markerCard [data-answer-state] span {opacity:1;color:#282828;font-size:.69rem;align-items:start;}
+.markerCard [data-answer-state]::before,.markerCard .markerKey i::before {
+  content:''; position:absolute;top:auto;bottom:.13rem;left:50%;right:auto;transform:translateX(-50%);width:min(82%,1.25rem);height:.37rem;
+  border:1px solid #777;border-radius:1rem;background:transparent; box-sizing:border-box;
+}
+.markerKey i::before {bottom:40%!important;}
+.markerCard :is([data-answer-state=saved],[data-symbol=saved])::before {background:#444;border-color:#444;}
+.markerCard .markerKey i::after {bottom:73%;}
+.checks [data-answer-state]::before,.checks .markerKey i::before {width:100%;height:.9rem;bottom:-.07rem;line-height:.9rem; font:650 .85rem/.9rem system-ui;border:none;background:transparent;color:#383838;text-align:center;}
+.checks :is([data-answer-state=empty],[data-symbol=empty])::before {content:'–';}
+.checks :is([data-answer-state=saved],[data-symbol=saved])::before {content:'✓';}
+.checks [data-answer-state]::after,.checks .markerKey i::after {display:none;}
+.checks .markerKey i::before {bottom:18%!important;}
+.paper [data-answer-state]::before,.paper .markerKey i::before {width:72%;height:3px;border:0;border-bottom:1px solid #777;background:transparent;border-radius:0;}
+.paper :is([data-answer-state=saved],[data-symbol=saved])::after {
+ content:''; position:absolute;bottom:.26rem;left:50%;width:.3rem;height:.7rem; border:solid #333;border-width:0 2px 2px 0;transform:rotate(35deg);background:none;border-radius:0;
+}
+.paper .markerKey i::after {bottom:45%;}
+@media(max-width:760px){
+ .markerCard [data-i] {display:none;}
+ .markerCard [data-i][aria-current],.markerCard [data-i]:has(+ [aria-current]),.markerCard [data-i]:has(+ [data-i] + [aria-current]),.markerCard [aria-current]+[data-i],.markerCard [aria-current]+[data-i]+[data-i] {display:block;}
+}
