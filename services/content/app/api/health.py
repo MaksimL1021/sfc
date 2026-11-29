@@ -29,9 +29,12 @@ async def import_health(session: SessionDep):
     )
     published = await session.scalar(text("SELECT count(*) FROM content_variant_publication"))
     bank_updated = await session.scalar(text("SELECT last_success FROM content_bank_state"))
+    summary = dict(row) if row else None
+    if summary:
+        summary["media_failures"] = summary["counts"].pop("media_failures", {})
     return {
         "completed": row is not None,
-        "last_run": row,
+        "last_run": summary,
         "published": published,
         "bank_updated_at": bank_updated,
     }

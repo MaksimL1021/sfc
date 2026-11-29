@@ -1,3 +1,4 @@
+import json
 from copy import deepcopy
 
 import pytest
@@ -45,3 +46,18 @@ def test_evening_boundary_uses_moscow_calendar():
     at_start = before.replace(hour=20, minute=0)
     assert schedule(before) == ("2026-11-30", at_start)
     assert schedule(at_start) == ("2026-12-01", at_start.replace(day=2))
+
+
+def test_bank_visibility_and_variant_answer_visibility_are_independent(tmp_path, monkeypatch):
+    from app import variant_source
+
+    monkeypatch.setattr(variant_source.bank, "PUBLIC", tmp_path / "stage")
+    (tmp_path / "stage/media").mkdir(parents=True)
+    (tmp_path / "media").mkdir()
+    exam = {
+        "kim": 7,
+        "tasks": [{"text": "<p>условие</p>", "number": 1, "taskId": 5, "hide": True, "key": "5"}],
+    }
+    for hidden, expected in [(False, "5"), (True, None)]:
+        snapshot, _ = variant_source.normalize(7, dict(exam, hideAnswer=hidden), tmp_path)
+        assert json.loads(snapshot.read_bytes())["keys"] == [expected]

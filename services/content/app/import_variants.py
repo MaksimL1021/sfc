@@ -57,6 +57,7 @@ async def import_catalog():
     profile = Path("/var/lib/kompege-account")
     needs_login = not (profile / "Default").is_dir()
     report = {}
+    media_failures = Counter()
     for item in items:
         try:
             if not item.kim:
@@ -97,9 +98,11 @@ async def import_catalog():
                 (bank.PUBLIC / "media").mkdir(parents=True)
                 media = root / "media"
                 media.mkdir()
-                snapshot, missing = await asyncio.to_thread(
+                snapshot, failures = await asyncio.to_thread(
                     normalize, kim, source, root, account_conditions=account_read
                 )
+                media_failures.update(failures)
+                missing = sum(failures.values())
                 reason = None
                 if account_read or source.get("hideAnswer"):
                     reason = "Открыты только условия"
@@ -147,7 +150,7 @@ async def import_catalog():
             text("""INSERT INTO content_variant_sync_summary(singleton,finished_at,counts)
             VALUES(true,now(),CAST(:counts AS jsonb)) ON CONFLICT(singleton) DO UPDATE
             SET finished_at=excluded.finished_at,counts=excluded.counts"""),
-            {"counts": json.dumps(counts)},
+            {"counts": json.dumps(dict(counts, media_failures=dict(media_failures)))},
         )
     print("Archive complete", counts, flush=True)
 

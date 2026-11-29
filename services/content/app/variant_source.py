@@ -4,6 +4,8 @@ import json
 import os
 import re
 import subprocess
+import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from urllib.parse import urljoin, urlsplit
@@ -48,7 +50,7 @@ def fetch(kim):
     return json.loads(body)
 
 
-def download_media(client, item):
+def download_once(client, item):
     name, original_url = item
     path = bank.PUBLIC / "media" / name
     url = original_url
@@ -80,7 +82,21 @@ def download_media(client, item):
         raise ValueError("Слишком много перенаправлений")
     except (httpx.HTTPError, ValueError, KeyError) as error:
         path.unlink(missing_ok=True)
-        return name, original_url, str(error)
+        return (
+            name,
+            original_url,
+            type(error).__name__ if isinstance(error, httpx.HTTPError) else str(error),
+        )
+
+
+def download_media(client, item):
+    for delay in (0, 2, 8):
+        if delay:
+            time.sleep(delay)
+        failure = download_once(client, item)
+        if not failure or failure[2] in {"HTTP 404", "HTTP 410", "Недопустимый адрес вложения"}:
+            break
+    return failure
 
 
 def normalize(kim, source, cache, *, account_conditions=False):
@@ -97,11 +113,9 @@ def normalize(kim, source, cache, *, account_conditions=False):
     bank.resources.clear()
     bank.formulae.clear()
     for task in positions:
-        key = (
-            None
-            if account_conditions or source.get("hideAnswer") or task.get("hide")
-            else task.get("key")
-        )
+        # task.hide governs the separate task-bank listing. The exam controls
+        # its own answer visibility through hideAnswer.
+        key = None if account_conditions or source.get("hideAnswer") else task.get("key")
         table = task.get("table") or {}
         rows, columns = int(table.get("rows", 1)), int(table.get("cols", 1))
         if min(rows, columns) < 1:
@@ -143,6 +157,7 @@ def normalize(kim, source, cache, *, account_conditions=False):
             )
 
     unavailable = {}
+    failures = Counter()
     with (
         httpx.Client(timeout=httpx.Timeout(60, connect=10)) as client,
         ThreadPoolExecutor(max_workers=4) as pool,
@@ -151,6 +166,7 @@ def normalize(kim, source, cache, *, account_conditions=False):
             if failure:
                 name, url, reason = failure
                 unavailable["/task-bank/media/" + name] = url
+                failures[f"{urlsplit(url).hostname} | {reason}"] += 1
 
     # A replacement at the same upstream URL must not alter an older snapshot.
     urls = unavailable.copy()
@@ -182,4 +198,4 @@ def normalize(kim, source, cache, *, account_conditions=False):
     snapshot = bank.packed(material)
     target = cache / "exam.json"
     bank.atomic(target, snapshot)
-    return target, len(unavailable)
+    return target, failures
