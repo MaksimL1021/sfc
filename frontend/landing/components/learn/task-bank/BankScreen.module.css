@@ -1,7 +1,7 @@
 .filters {
   --panel-padding: clamp(.75rem, 1.5vw, 1.25rem);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(13.25rem, 21vw, 17rem);
+  grid-template-columns: minmax(0, 1fr) clamp(13.25rem, 18vw, 14.5rem);
   gap: .75rem;
   margin: 0 0 clamp(20px, 3vw, 36px);
   color: var(--graphite);
