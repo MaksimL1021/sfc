@@ -20,6 +20,7 @@ async def open_profile(browser, profile, *, headed=False):
     return await browser.chromium.launch_persistent_context(
         str(profile),
         headless=not headed,
+        channel="chromium",
         accept_downloads=False,
     )
 

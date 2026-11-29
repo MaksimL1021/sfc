@@ -19,7 +19,7 @@ CMD ["python", "-m", "app.sync_bank", "--every", "604800"]
 FROM bank AS variant-import
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/chromium
 RUN pip install --no-cache-dir playwright==1.56.0 \
-    && python -m playwright install --with-deps --only-shell chromium \
+    && python -m playwright install --with-deps --no-shell chromium \
     && rm -rf /var/lib/apt/lists/*
 CMD ["python", "-m", "app.daily_import", "variants", "/var/cache/variant-import"]
 
