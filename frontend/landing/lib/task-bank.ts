@@ -3,6 +3,7 @@ import { getAccessToken } from './auth-api';
 
 export interface BankEntry {
   sourceId: number;
+  sourceLabel?: string | null;
   version: number;
   number: string;
   difficulty: number;

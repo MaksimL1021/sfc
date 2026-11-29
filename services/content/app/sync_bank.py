@@ -78,6 +78,8 @@ def prepare(tasks, media):
             "answer": t["answer"],
             "files": [],
         }
+        if t.get("sourceLabel"):
+            body["sourceLabel"] = t["sourceLabel"]
         for f in t["files"]:
             ref = MEDIA.fullmatch(f["url"])
             if not ref:

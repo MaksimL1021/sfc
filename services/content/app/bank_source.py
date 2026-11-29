@@ -256,6 +256,7 @@ def build(feed_dir):
             groups.setdefault(group, []).append(
                 {
                     "sourceId": task_id,
+                    "sourceLabel": (r.get("comment") or "").strip(),
                     "number": group,
                     "difficulty": r["difficulty"],
                     "created": r["createdAt"],

@@ -27,7 +27,7 @@ ORDER = {
 }
 SELECT = """
     SELECT i.source_id, r.number, COALESCE(o.difficulty,r.difficulty) AS difficulty,
-           COALESCE(o.body,r.body) AS body
+           COALESCE(o.body,r.body) AS body, r.body->>'sourceLabel' AS source_label
     FROM content_bank_item i JOIN content_bank_revision r USING(digest)
     LEFT JOIN content_bank_override o ON o.source_id=i.source_id
     WHERE i.release_id=:v AND NOT COALESCE(o.hidden,false)
@@ -43,6 +43,7 @@ def card(row, settings, version):
     body = row.body
     return {
         "sourceId": row.source_id,
+        "sourceLabel": row.source_label,
         "version": version,
         "number": row.number,
         "difficulty": row.difficulty,
