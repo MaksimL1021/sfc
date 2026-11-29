@@ -85,6 +85,7 @@ export function BankCard({
     >
       <div
         className={`${q.condText} ${styles.body}`}
+        data-number={task.number}
         dangerouslySetInnerHTML={{ __html: task.html }}
       />
     </WorkTaskCard>

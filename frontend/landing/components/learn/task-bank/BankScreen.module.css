@@ -93,6 +93,9 @@
   height: auto;
   margin-block: 0.75rem;
 }
+.body[data-number="1"] img:not([align="middle"]) {
+  zoom: 1.15;
+}
 .body img[align="middle"] {
   display: inline-block;
   margin: 0;
