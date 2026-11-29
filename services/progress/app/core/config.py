@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
 
     root_path: str = ""
+    internal_token: str = ""
+    content_url: str = "http://content:8000"
 
 
 @lru_cache

@@ -33,8 +33,15 @@ import styles from './VariantsScreen.module.css';
  */
 export function VariantsScreen({ courseId }: { courseId: string }) {
   const { solved, toggle } = useSolvedVariants(courseId);
-  const { years, ready, create, update, remove, saveVideo } = useVariants();
+  const { years, items, error, refresh, ready, create, update, remove, saveVideo } = useVariants();
   const { editor, canDelete } = useEditMode();
+  const [showAll, setShowAll] = useState(false);
+  const available = items.filter((item) => item.can_solve).length;
+  const filter = available > 0 && !editor && !showAll;
+  const visibleYears = filter ? years.map(y => ({
+    ...y, sections: y.sections.map(s => ({ ...s, items: s.items.filter(v => v.can_solve) }))
+      .filter(s => s.items.length),
+  })).filter(y => y.sections.length) : years;
   // Админка: 'new' — форма добавления, иначе правка варианта с этим id.
   const [editing, setEditing] = useState<VariantRow | 'new' | null>(null);
   // Вариант создан, а его разбор не доехал: форму закрываем (вариант-то уже в
@@ -98,8 +105,13 @@ export function VariantsScreen({ courseId }: { courseId: string }) {
             {notice}
           </p>
         )}
-        {ready && years.length === 0 && <p className={styles.empty}>Вариантов пока нет.</p>}
-        {years.map((y) => (
+        {error && <p role="alert">{error} <button onClick={() => void refresh().catch(() => {})}>Повторить</button></p>}
+        {available > 0 && !editor && <div className={styles.filters} role="group" aria-label="Где решать вариант">
+          <button aria-pressed={!showAll} onClick={() => setShowAll(false)}>Решать в SFC · {available}</button>
+          <button aria-pressed={showAll} onClick={() => setShowAll(true)}>Все варианты</button>
+        </div>}
+        {ready && !error && years.length === 0 && <p className={styles.empty}>Вариантов пока нет.</p>}
+        {visibleYears.map((y) => (
           <section key={y.year} className={styles.yearBlock}>
             <header className={styles.hero}>
               <h2 className={styles.title}>

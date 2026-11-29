@@ -307,10 +307,10 @@ async def delete_announcement(
 
 @router.get("/variants", response_model=list[VariantSchema])
 async def list_variants(
-    user_id: CurrentUserIdDep, _access: CourseAccessDep, service: VariantServiceDep
+    course: str, user_id: CurrentUserIdDep, _access: CourseAccessDep, service: VariantServiceDep
 ) -> list[VariantSchema]:
     """Вся витрина вариантов: свежий год сверху."""
-    return await service.list_all()
+    return await service.list_all(include_publications=course == "ege-full-2027")
 
 
 @router.post("/variants", response_model=VariantSchema, status_code=status.HTTP_201_CREATED)

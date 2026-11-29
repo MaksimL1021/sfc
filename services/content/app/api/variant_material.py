@@ -2,13 +2,16 @@
 
 import re
 from html import escape
+from secrets import compare_digest
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy import text
 
 from app.api.deps import CourseAccessDep, SessionDep, SettingsDep
 from app.core.storage import presigned_get_url
+from sfc_schemas.variant import AnswerGrid
 
 
 def require_variant_course(course: str, _access: CourseAccessDep):
@@ -108,3 +111,72 @@ async def publication(variant_id: str, session: SessionDep):
     if not rows:
         raise HTTPException(404, "Вариант недоступен")
     return {"version": rows[0].release_id, "layout": [[r.rows, r.columns] for r in rows]}
+
+
+def require_grader(settings: SettingsDep, x_internal_token: Annotated[str | None, Header()] = None):
+    if not settings.internal_token or not compare_digest(
+        (x_internal_token or "").encode(), settings.internal_token.encode()
+    ):
+        raise HTTPException(403, "Требуется сервисный доступ")
+
+
+@router.post("/{variant_id}/releases/{revision}/grade", dependencies=[Depends(require_grader)])
+async def grade(variant_id: str, revision: UUID, answers: list[AnswerGrid], session: SessionDep):
+    rows = (
+        await session.execute(
+            text("""
+        SELECT t.number,t.answer,t.body,r.grading FROM content_variant_publication p
+        JOIN content_variant_release active ON active.id=p.release_id
+        JOIN content_variant_release r ON r.kim=active.kim AND r.id=:revision
+        JOIN content_variant_release_item i ON i.release_id=r.id
+        JOIN content_variant_task_revision t ON t.id=i.task_id
+        WHERE p.variant_id=:variant ORDER BY i.number
+    """),
+            {"revision": revision, "variant": variant_id},
+        )
+    ).all()
+    if not rows:
+        raise HTTPException(404, "Редакция недоступна")
+    if len(answers) != len(rows):
+        raise HTTPException(422, "Неполный набор ответов")
+    if rows[0].grading["rules"] != "ege-27-v1":
+        raise HTTPException(503, "Правила проверки недоступны")
+    scores = []
+    for row, grid in zip(rows, answers, strict=True):
+        if len(grid) > row.body["rows"] or any(len(line) > row.body["columns"] for line in grid):
+            raise HTTPException(422, f"Размер ответа для № {row.number} превышает размер таблицы")
+        cells = [[v.strip().casefold() for v in line] for line in grid]
+        while cells and not any(cells[-1]):
+            cells.pop()
+        expected = (
+            [[row.answer.strip().casefold()]]
+            if row.body["rows"] == row.body["columns"] == 1
+            else [line.casefold().split() for line in row.answer.splitlines()]
+        )
+        maximum = 2 if row.number in (26, 27) else 1
+        points = 0
+        if cells == expected:
+            points = maximum
+        elif row.number == 26 and cells:
+            points = int(
+                any(a == b for a, b in zip(cells[0], expected[0], strict=False))
+                or cells[0] == expected[0][::-1]
+            )
+        elif row.number == 27:
+            points = int(
+                sum(
+                    a == b
+                    for actual, correct in zip(cells, expected, strict=False)
+                    for a, b in zip(actual, correct, strict=False)
+                )
+                >= 2
+            )
+        scores.append({"number": row.number, "points": points, "max": maximum, "key": row.answer})
+    total = sum(item["points"] for item in scores)
+    scale = rows[0].grading["secondary"]
+    return {"rows": scores, "primary": total, "secondary": scale[total] if scale else None}
+
+
+@router.head("/course-access", status_code=204)
+async def course_access():
+    """Allow progress to gate a learner's history even after a catalog card is removed."""
