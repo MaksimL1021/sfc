@@ -52,7 +52,6 @@ interface VariantsValue {
   /** Он же, разложенный по годам и разделам, — для витрины. */
   years: VariantYear[];
   ready: boolean;
-  error: string;
   create: (draft: VariantDraft) => Promise<void>;
   update: (id: string, draft: Omit<VariantDraft, 'id'>) => Promise<void>;
   remove: (id: string) => Promise<void>;
@@ -108,19 +107,12 @@ export function VariantsProvider({
   const { user, loading } = useAuth();
   const [items, setItems] = useState<VariantRow[]>([]);
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState('');
   const loadedKey = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     const token = getAccessToken();
     if (!token) return;
-    try {
-      setItems(await getVariants(courseId, token));
-      setError('');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось загрузить варианты');
-      throw e;
-    }
+    setItems(await getVariants(courseId, token));
   }, [courseId]);
 
   useEffect(() => {
@@ -136,8 +128,6 @@ export function VariantsProvider({
     const key = `${courseId}:${token}`;
     if (loadedKey.current === key) return;
     loadedKey.current = key;
-    setError('');
-    setItems([]);
     setReady(false);
     getVariants(courseId, token)
       .then((rows) => {
@@ -145,10 +135,8 @@ export function VariantsProvider({
         setItems(rows);
         setReady(true);
       })
-      .catch((e) => {
-        if (loadedKey.current !== key) return;
-        loadedKey.current = null;
-        setError(e instanceof Error ? e.message : 'Не удалось загрузить варианты');
+      .catch(() => {
+        if (loadedKey.current === key) loadedKey.current = null;
         setReady(true);
       });
   }, [courseId, user, loading]);
@@ -177,7 +165,7 @@ export function VariantsProvider({
   // Разбор отдаёт в ответе сам вариант, уже со свежей подписанной ссылкой на
   // файл, — поэтому витрину не перезапрашиваем, а подменяем одну строку.
   const replace = useCallback((row: VariantRow) => {
-    setItems((prev) => prev.map((v) => (v.id === row.id ? { ...row, can_solve: v.can_solve } : v)));
+    setItems((prev) => prev.map((v) => (v.id === row.id ? row : v)));
   }, []);
 
   const saveVideo = useCallback(
@@ -202,7 +190,6 @@ export function VariantsProvider({
     () => ({
       items,
       years: toYears(items),
-      error,
       ready,
       create,
       update,
@@ -211,7 +198,7 @@ export function VariantsProvider({
       removeVideo,
       refresh,
     }),
-    [items, ready, error, create, update, remove, saveVideo, removeVideo, refresh],
+    [items, ready, create, update, remove, saveVideo, removeVideo, refresh],
   );
 
   return <VariantsContext.Provider value={value}>{children}</VariantsContext.Provider>;

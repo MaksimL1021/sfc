@@ -193,7 +193,6 @@ class VariantSchema(BaseModel):
     section: str
     name: str
     source_url: str
-    can_solve: bool = False
     video_url: str | None = None
     timecodes: list[Timecode] = Field(default_factory=list)
     position: int

@@ -312,35 +312,28 @@ services:
         condition: service_started
     command: python -m app.dump_seeds --every ${SEED_DUMP_INTERVAL:-86400}
 
-  # First material import on startup, then both workers follow 20:00 Europe/Moscow.
+  # Раз в сутки сверяет витрину «Варианты» с архивом KompEGE и заводит новые
+  # варианты (app/sync_variants.py). Тот же образ, что у content, но без сервера.
   variants-sync:
     build:
       context: .
-      dockerfile: services/content/BankSync.Dockerfile
-      target: variant-import
+      dockerfile: services/content/Dockerfile
     container_name: sfc-variants-sync
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: ${DATABASE_URL:?нужен в .env}
-      S3_INTERNAL_ENDPOINT: http://minio:9000
-      KEGE_MIN_YEAR: 2025/2026
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
     depends_on:
       postgres:
         condition: service_healthy
       content:
         condition: service_started
-      minio:
-        condition: service_started
-    volumes:
-      - variant_sync_state:/var/cache/variant-import
-      - kompege_account:/var/lib/kompege-account
+    command: python -m app.sync_variants --every 86400
 
   task-bank-sync:
     build:
       context: .
       dockerfile: services/content/BankSync.Dockerfile
-    command: python -m app.daily_import bank /var/cache/task-bank
     restart: unless-stopped
     env_file: .env
     environment:
@@ -477,8 +470,6 @@ services:
     command: -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done'
 
 volumes:
-  variant_sync_state:
-  kompege_account:
   bank_cache:
   pgdata:
   backups:

@@ -119,11 +119,11 @@ def resource(url, filename=None):
 
 def clean(source):
     tree = html.fragment_fromstring(source or "", create_parent="div")
-    etree.strip_elements(
-        tree, "script", "style", "iframe", etree.Comment, etree.PI, with_tail=False
-    )
     for el in list(tree.iterdescendants()):
         tag = el.tag
+        if not isinstance(tag, str) or tag in {"script", "style", "iframe"}:
+            etree.strip_elements(el.getparent(), tag, with_tail=False)
+            continue
         attrs = dict(el.attrib)
         el.attrib.clear()
         if tag == "img":

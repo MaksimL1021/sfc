@@ -5,8 +5,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useFavoriteTasks } from '@/lib/favorites';
 import { bankKey, getBankFavorites, type BankEntry } from '@/lib/task-bank';
 import { BANK_COURSE } from '@/lib/course-profile';
-import { examFavoriteKey, getExamFavorites, type FavoriteExamTask } from '@/lib/variant-exam';
-import { FavoriteExamCard } from '../variants/FavoriteExamCard';
 import { BankCard } from '../task-bank/BankCard';
 import { getCard } from '@/lib/numbers-data';
 
@@ -37,32 +35,26 @@ const shortLabel = (cardId: string, full: string) => {
 export function FavoritesScreen({ courseId }: { courseId: string }) {
   const { items: courseItems, ready: courseReady, remove, ids } = useFavoriteTasks(courseId);
   const keys = courseId === BANK_COURSE ? [...ids].filter((id) => /^kompege\/\d+$/.test(id)).sort().join(',') : '';
-  const examKeys = courseId === BANK_COURSE ? [...ids].filter(id => /^variant-task\/[0-9a-f-]{36}$/.test(id)).sort().join(',') : '';
-  const [loaded, setLoaded] = useState<{keys: string; examKeys: string; tasks: BankEntry[]; exams: FavoriteExamTask[]} | null>(null);
+  const [loaded, setLoaded] = useState<{keys: string; tasks: BankEntry[]} | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     setFailed(false);
-    if (keys || examKeys) Promise.all([
-      keys ? getBankFavorites(courseId, keys.split(',').map(id => Number(id.split('/')[1]))) : [],
-      examKeys ? getExamFavorites(courseId, examKeys.split(',').map(id => id.split('/')[1])) : [],
-    ]).then(([tasks, exams]) => { if (current) setLoaded({keys, examKeys, tasks, exams}); })
+    if (keys) getBankFavorites(courseId, keys.split(',').map((id) => Number(id.split('/')[1])))
+      .then((tasks) => { if (current) setLoaded({keys, tasks}); })
       .catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
-  }, [courseId, keys, examKeys, attempt]);
-  const ready = courseReady && ((!keys && !examKeys) || (loaded?.keys === keys && loaded.examKeys === examKeys));
+  }, [courseId, keys, attempt]);
+  const ready = courseReady && (!keys || loaded?.keys === keys);
   const items = useMemo(
     () => [
       ...courseItems,
       ...(keys && loaded?.keys === keys ? loaded.tasks : [])
-        .filter(t => ids.has(bankKey(t)))
-        .map(bank => ({id: bankKey(bank), number: bank.number, bank})),
-      ...(examKeys && loaded?.examKeys === examKeys ? loaded.exams : [])
-        .filter(t => ids.has(examFavoriteKey(t.id)))
-        .map(exam => ({id: examFavoriteKey(exam.id), number: String(exam.number), exam})),
+        .filter((t) => ids.has(bankKey(t)))
+        .map((bank) => ({ id: bankKey(bank), number: bank.number, bank })),
     ],
-    [courseItems, ids, keys, examKeys, loaded],
+    [courseItems, ids, keys, loaded],
   );
   const tabKey = `sfc:fav:${courseId}:tab`;
   // Запомненную вкладку читаем сразу при первом рендере, а не эффектом после него:
@@ -180,9 +172,7 @@ export function FavoritesScreen({ courseId }: { courseId: string }) {
         <ul className={styles.list}>
           {shown.map((it) => (
             <li key={it.id}>
-              {'exam' in it ? (
-                <FavoriteExamCard course={courseId} task={it.exam} remove={() => remove(it.id)} />
-              ) : 'bank' in it ? (
+              {'bank' in it ? (
                 <BankCard courseId={courseId} task={it.bank} starred toggle={() => remove(it.id)} />
               ) : (
                 <FavoriteTaskCard

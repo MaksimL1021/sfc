@@ -44,13 +44,9 @@ class VariantService:
             position=variant.position,
         )
 
-    async def list_all(self, *, include_publications: bool = False) -> list[VariantSchema]:
+    async def list_all(self) -> list[VariantSchema]:
         """Вся витрина: год → раздел → варианты."""
-        published = await self._repo.published_ids() if include_publications else set()
-        items = [self._to_out(v) for v in await self._repo.list_all()]
-        for item in items:
-            item.can_solve = item.id in published
-        return items
+        return [self._to_out(v) for v in await self._repo.list_all()]
 
     async def create(self, draft: VariantIn) -> VariantSchema:
         """Добавить вариант. Слаг должен быть свободен: он же ключ отметки
