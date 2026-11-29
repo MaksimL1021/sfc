@@ -4,7 +4,6 @@
   grid-template-columns: minmax(0, 1fr) clamp(13.25rem, 21vw, 17rem);
   gap: .75rem;
   margin: 0 0 clamp(20px, 3vw, 36px);
-  margin-inline-end: clamp(-24px, -2%, -4px);
   color: var(--graphite);
 }
 .numberCard, .idCard {
