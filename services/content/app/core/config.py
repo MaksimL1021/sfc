@@ -26,7 +26,6 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
 
     root_path: str = ""
-    internal_token: str = ""
 
     # Access service: content is paid, so requests are gated by the user's course
     # access grant (checked over HTTP, forwarding the caller's token). Compose net

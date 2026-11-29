@@ -9,11 +9,9 @@ export function WorkTaskCard({
   task,
   children,
   fileActions,
-  footer,
   heading,
   index,
   favored,
-  favoriteEnabled = Boolean(task),
   toggleFavorite,
   open,
   onToggle,
@@ -21,11 +19,9 @@ export function WorkTaskCard({
   task: Pick<ContentTask, 'file_url' | 'file_url_b' | 'answer'> | undefined;
   children: ReactNode;
   fileActions?: ReactNode;
-  footer?: ReactNode;
   heading: ReactNode;
   index: number;
   favored: boolean;
-  favoriteEnabled?: boolean;
   toggleFavorite: React.MouseEventHandler<HTMLButtonElement>;
   open: boolean;
   onToggle: () => void;
@@ -39,7 +35,7 @@ export function WorkTaskCard({
           className={`${styles.favStar}${favored ? ` ${styles.favStarOn}` : ''}`}
           aria-pressed={favored}
           aria-label={favored ? 'Убрать из избранного' : 'Добавить в избранное'}
-          disabled={!favoriteEnabled}
+          disabled={!task}
           onClick={toggleFavorite}
         >
           <StarIcon />
@@ -48,7 +44,7 @@ export function WorkTaskCard({
       <div className={styles.qRule} />
       <div className={styles.qCond}>{children}</div>
       <div className={styles.qRule} />
-      {footer ?? <TaskActions fileActions={fileActions} task={task} index={index} open={open} onToggle={onToggle} />}
+      <TaskActions fileActions={fileActions} task={task} index={index} open={open} onToggle={onToggle} />
     </article>
   );
 }
@@ -62,33 +58,15 @@ export function Stepper({
   count,
   index,
   onSelect,
-  markers,
-  fitToWidth = false,
 }: {
   count: number;
   index: number;
   onSelect: (i: number) => void;
-  fitToWidth?: boolean;
-  markers?: ReadonlyArray<{ state: string; label: string }>;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const prevIndex = useRef(index);
   const [resizeTick, setResizeTick] = useState(0);
-
-  const [trackWidth, setTrackWidth] = useState(0);
-  const visible = fitToWidth
-    ? Math.min(count, Math.max(1, Math.floor((trackWidth + 3) / 27)))
-    : count;
-  const first = Math.max(0, Math.min(index - Math.floor(visible / 2), count - visible));
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!fitToWidth || !track) return;
-    const observer = new ResizeObserver(([entry]) => setTrackWidth(entry.contentRect.width));
-    observer.observe(track);
-    return () => observer.disconnect();
-  }, [fitToWidth]);
 
   useEffect(() => {
     const onResize = () => setResizeTick((t) => t + 1);
@@ -117,7 +95,7 @@ export function Stepper({
       thumb.classList.add(styles.flow);
     }
     prevIndex.current = index;
-  }, [index, count, resizeTick, visible, trackWidth]);
+  }, [index, count, resizeTick]);
 
   return (
     <div className={styles.carousel}>
@@ -142,22 +120,19 @@ export function Stepper({
           </svg>
         </button>
         <div className={styles.stepTrack} ref={trackRef}>
-          {Array.from({ length: visible }, (_, offset) => first + offset).map(k => (
+          {Array.from({ length: count }, (_, k) => (
             <button
               key={k}
               type="button"
               className={styles.stepTick}
               data-i={k}
-              data-answer-state={markers?.[k]?.state}
-              title={markers?.[k] ? `Задача ${k + 1} · ${markers[k].label}` : undefined}
-              aria-current={k === index ? 'step' : undefined}
               onClick={() => onSelect(k)}
-              aria-label={markers?.[k] ? `Задача ${k + 1}, ${markers[k].label}` : `Задача ${k + 1}`}
+              aria-label={`Задача ${k + 1}`}
             >
               <span className={styles.stepNum}>{k + 1}</span>
             </button>
           ))}
-          <div className={styles.stepThumb} data-active-answer={markers?.[index]?.state} ref={thumbRef}>
+          <div className={styles.stepThumb} ref={thumbRef}>
             {index + 1}
           </div>
         </div>

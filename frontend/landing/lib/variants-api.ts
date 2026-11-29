@@ -22,7 +22,6 @@ export interface VariantRow {
   /** Подписанная ссылка на файл нашего разбора; null — разбора нет, страница
    *  покажет пунктирную рамку вместо плеера. */
   video_url: string | null;
-  can_solve: boolean;
   /** Метки разбора. Пусто — разбор идёт без таймкодов. */
   timecodes: Timecode[];
   position: number;

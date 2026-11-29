@@ -294,7 +294,3 @@
     inset: -0.625rem;
   }
 }
-
-.filters { display:flex; flex-wrap:wrap; gap:.5rem; margin-block:1rem; }
-.filters button { padding:.55rem 1rem; border:1px solid var(--border); border-radius:var(--radius-pill); color:var(--graphite); }
-.filters button[aria-pressed="true"] { background:var(--green); color:white; border-color:var(--green); }

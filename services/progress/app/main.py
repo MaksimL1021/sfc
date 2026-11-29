@@ -4,7 +4,6 @@ from fastapi import FastAPI
 
 from app.api.health import router as health_router
 from app.api.routes import router as progress_router
-from app.api.variant_attempts import router as attempts_router
 from app.core.config import get_settings
 
 
@@ -16,7 +15,6 @@ def create_app() -> FastAPI:
         root_path=get_settings().root_path,
     )
     app.include_router(health_router)
-    app.include_router(attempts_router)
     app.include_router(progress_router)
     return app
 

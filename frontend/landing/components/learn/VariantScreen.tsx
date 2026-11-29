@@ -3,13 +3,11 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
-import { BANK_COURSE } from '@/lib/course-profile';
 import { normalizeTimecodes } from '@/lib/razbor';
 import { useSolvedVariants } from '@/lib/use-solved-variants';
 import { sourceLabel, useVariants } from '@/lib/variants';
 import type { VariantRow } from '@/lib/variants-api';
 
-import { ExamWorkspace } from './variants/ExamWorkspace';
 import { KompegeBar } from './KompegeBar';
 import numberStyles from './numbers/NumberScreen.module.css';
 import { WorkMedia } from './numbers/WorkMedia';
@@ -30,7 +28,8 @@ const DONE_LABEL = 'Вариант пройден';
  * пунктирная рамка (тот же приём, что у работы без разбора), а панель таймкодов
  * остаётся пустой. Раскладка при этом не меняется.
  *
- * У опубликованного варианта задания и попытки доступны внутри курса.
+ * Сам вариант ученик решает на источнике, поэтому здесь нет ни таймера, ни
+ * ввода ответов, ни автопроверки.
  *
  * Отметка живёт в том же множестве, что и галочка «решено» на плитке в списке
  * (`useSolvedVariants`, ключ `sfc:var:<курс>:solved`), то есть это одна и та же
@@ -46,7 +45,7 @@ const DONE_LABEL = 'Вариант пройден';
  */
 export function VariantScreen({ courseId, variantId }: { courseId: string; variantId: string }) {
   const { solved, toggle } = useSolvedVariants(courseId);
-  const { items, ready, error, saveVideo, removeVideo, refresh } = useVariants();
+  const { items, ready, saveVideo, removeVideo, refresh } = useVariants();
 
   const v = items.find((x) => x.id === variantId);
   if (!v) {
@@ -55,12 +54,18 @@ export function VariantScreen({ courseId, variantId }: { courseId: string; varia
         <Link href={`/learn/${courseId}/variants`} className={numberStyles.back}>
           ← К вариантам
         </Link>
-        <p className={numberStyles.empty}>{error || (ready ? 'Такого варианта нет' : 'Загрузка…')}</p>
+        <p className={numberStyles.empty}>{ready ? 'Такого варианта нет' : 'Загрузка…'}</p>
       </div>
     );
   }
 
-  const media = v.video_url ? (
+  return (
+    <div className={`container ${numberStyles.detail}`}>
+      {/* Возврат называет место назначения, как «← К номеру» в разборе работы. */}
+      <Link href={`/learn/${courseId}/variants`} className={numberStyles.back}>
+        ← К вариантам
+      </Link>
+      {v.video_url ? (
         <Razbor
           variant={v}
           videoUrl={v.video_url}
@@ -70,16 +75,7 @@ export function VariantScreen({ courseId, variantId }: { courseId: string; varia
         />
       ) : (
         <NoRazbor variant={v} isDone={solved.has(v.id)} onToggleDone={() => toggle(v.id)} />
-      );
-  return (
-    <div className={`container ${numberStyles.detail}`}>
-      {/* Возврат называет место назначения, как «← К номеру» в разборе работы. */}
-      <Link href={`/learn/${courseId}/variants`} className={numberStyles.back}>
-        ← К вариантам
-      </Link>
-      {!v.can_solve && courseId === BANK_COURSE && <p>Этот вариант доступен для решения на сайте источника. <Link href={`/learn/${courseId}/variants`}>Выбрать вариант для решения в SFC</Link></p>}
-      {v.can_solve && <ExamWorkspace key={courseId + v.id} course={courseId} variant={v} />}
-      {v.can_solve ? <details><summary>Разбор варианта</summary>{media}</details> : media}
+      )}
 
       {/* Разбор варианта заводится здесь же, где он виден: файл и таймкоды.
             Полоса та же, что под разбором работы номера. */}
@@ -91,7 +87,8 @@ export function VariantScreen({ courseId, variantId }: { courseId: string; varia
         onDelete={() => removeVideo(v.id)}
       />
 
-      {!v.can_solve && <KompegeBar href={v.source_url} text={sourceLabel(v.source_url)} />}
+      {/* Сам вариант решается на источнике: одна длинная плашка под видео. */}
+      <KompegeBar href={v.source_url} text={sourceLabel(v.source_url)} />
     </div>
   );
 }
