@@ -51,7 +51,8 @@ export function BankCard({
       index={0}
       heading={
         <span className={styles.source}>
-          №{task.number.replace('-', '–')} · ID_{task.sourceId} · {difficultyLabels[task.difficulty] ?? 'Сложность не указана'}
+          {[`ID_${task.sourceId}`, task.sourceLabel, difficultyLabels[task.difficulty] ?? 'Сложность не указана']
+            .filter(Boolean).join(' · ')}
         </span>
       }
       fileActions={
