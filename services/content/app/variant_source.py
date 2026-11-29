@@ -6,6 +6,9 @@ import re
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
+from urllib.parse import urljoin, urlsplit
+
+import httpx
 
 from app import bank_source as bank
 
@@ -43,6 +46,41 @@ def fetch(kim):
         raise RemovedVariant(f"КомпЕГЭ вернул HTTP {status.decode()}")
     result.check_returncode()
     return json.loads(body)
+
+
+def download_media(client, item):
+    name, original_url = item
+    path = bank.PUBLIC / "media" / name
+    url = original_url
+    try:
+        for _ in range(6):
+            parts = urlsplit(url)
+            if (
+                parts.scheme != "https"
+                or parts.hostname not in bank.MEDIA_HOSTS
+                or parts.port not in (None, 443)
+                or parts.username
+                or parts.password
+            ):
+                raise ValueError("Недопустимый адрес вложения")
+            with client.stream("GET", url) as response:
+                if response.is_redirect:
+                    url = urljoin(url, response.headers["location"])
+                    continue
+                if response.status_code != 200:
+                    raise ValueError(f"HTTP {response.status_code}")
+                with path.open("wb") as out:
+                    for chunk in response.iter_bytes():
+                        out.write(chunk)
+                with path.open("rb") as inp:
+                    prefix = inp.read(80).lower().lstrip()
+                if not prefix or prefix.startswith((b"<!doctype html", b"<html")):
+                    raise ValueError("Источник вернул пустой файл или HTML")
+                return None
+        raise ValueError("Слишком много перенаправлений")
+    except (httpx.HTTPError, ValueError, KeyError) as error:
+        path.unlink(missing_ok=True)
+        return name, original_url, str(error)
 
 
 def normalize(kim, source, cache, *, account_conditions=False):
@@ -105,8 +143,11 @@ def normalize(kim, source, cache, *, account_conditions=False):
             )
 
     unavailable = {}
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        for failure in pool.map(bank.download, bank.resources.items()):
+    with (
+        httpx.Client(timeout=httpx.Timeout(60, connect=10)) as client,
+        ThreadPoolExecutor(max_workers=4) as pool,
+    ):
+        for failure in pool.map(lambda item: download_media(client, item), bank.resources.items()):
             if failure:
                 name, url, reason = failure
                 unavailable["/task-bank/media/" + name] = url

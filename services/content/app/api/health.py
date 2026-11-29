@@ -27,4 +27,11 @@ async def import_health(session: SessionDep):
         .mappings()
         .first()
     )
-    return {"completed": row is not None, "last_run": row}
+    published = await session.scalar(text("SELECT count(*) FROM content_variant_publication"))
+    bank_updated = await session.scalar(text("SELECT last_success FROM content_bank_state"))
+    return {
+        "completed": row is not None,
+        "last_run": row,
+        "published": published,
+        "bank_updated_at": bank_updated,
+    }
