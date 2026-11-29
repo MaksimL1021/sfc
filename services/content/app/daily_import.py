@@ -25,6 +25,9 @@ def run(job, state_dir):
     while True:
         now = datetime.now(MOSCOW)
         slot, next_run = schedule(now)
+        if job == "variants":
+            # Reprocess the current slot after changes to the exam normalization format.
+            slot += "/v2"
         if not marker.exists() or marker.read_text() != slot:
             result = subprocess.run([sys.executable, "-m", MODULES[job]])
             if result.returncode:
