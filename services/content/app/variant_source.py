@@ -16,6 +16,7 @@ from app import bank_source as bank
 
 # Additional image origins found in the public 2025/26 and 2026/27 exam archive.
 bank.MEDIA_HOSTS = bank.MEDIA_HOSTS | {
+    "bank-kege.ru",
     "enrepet.com",
     "lh7-rt.googleusercontent.com",
     "latex.codecogs.com",
