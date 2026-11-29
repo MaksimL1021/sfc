@@ -37,7 +37,7 @@ export function VariantsScreen({ courseId }: { courseId: string }) {
   const { editor, canDelete } = useEditMode();
   const [showAll, setShowAll] = useState(false);
   const available = items.filter((item) => item.can_solve).length;
-  const filter = available > 0 && !editor && !showAll;
+  const filter = available > 0 && !showAll;
   const visibleYears = filter ? years.map(y => ({
     ...y, sections: y.sections.map(s => ({ ...s, items: s.items.filter(v => v.can_solve) }))
       .filter(s => s.items.length),
@@ -106,7 +106,7 @@ export function VariantsScreen({ courseId }: { courseId: string }) {
           </p>
         )}
         {error && <p role="alert">{error} <button onClick={() => void refresh().catch(() => {})}>Повторить</button></p>}
-        {available > 0 && !editor && <div className={styles.filters} role="group" aria-label="Где решать вариант">
+        {available > 0 && <div className={styles.filters} role="group" aria-label="Где решать вариант">
           <button aria-pressed={!showAll} onClick={() => setShowAll(false)}>Решать в SFC · {available}</button>
           <button aria-pressed={showAll} onClick={() => setShowAll(true)}>Все варианты</button>
         </div>}

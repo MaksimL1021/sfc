@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
+import { BANK_COURSE } from '@/lib/course-profile';
 import { normalizeTimecodes } from '@/lib/razbor';
 import { useSolvedVariants } from '@/lib/use-solved-variants';
 import { sourceLabel, useVariants } from '@/lib/variants';
@@ -76,6 +77,7 @@ export function VariantScreen({ courseId, variantId }: { courseId: string; varia
       <Link href={`/learn/${courseId}/variants`} className={numberStyles.back}>
         ← К вариантам
       </Link>
+      {!v.can_solve && courseId === BANK_COURSE && <p>Этот вариант доступен для решения на сайте источника. <Link href={`/learn/${courseId}/variants`}>Выбрать вариант для решения в SFC</Link></p>}
       {v.can_solve && <ExamWorkspace key={courseId + v.id} course={courseId} variant={v} />}
       {v.can_solve ? <details><summary>Разбор варианта</summary>{media}</details> : media}
 
