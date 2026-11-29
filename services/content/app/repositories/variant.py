@@ -3,7 +3,7 @@ session for this table."""
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.variant import ContentVariant
@@ -23,6 +23,12 @@ class VariantRepository:
             )
         )
         return result.scalars().all()
+
+    async def published_ids(self) -> set[str]:
+        rows = await self._session.scalars(
+            text("SELECT variant_id FROM content_variant_publication")
+        )
+        return set(rows)
 
     async def get(self, variant_id: str) -> ContentVariant | None:
         """Один вариант по слагу; None, если такого нет."""
